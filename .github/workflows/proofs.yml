@@ -523,6 +523,14 @@ jobs:
               verified_mlir/vitbin_emaaccdp2x128x4wxdropeps0000001smxerfbf16_train_step.mlir \
               verified_mlir/vitbin_emaaccdp2x128x4wxdropeps0000001smxbf16_fwd.mlir \
               verified_mlir/vitbin_emaaccdp2x128x4wxdropeps0000001smxbf16_train_step.mlir \
+              verified_mlir/vitsin_emadp512wxdropeps0000001smxerfbf16_fwd.mlir \
+              verified_mlir/vitsin_emadp512wxdropeps0000001smxerfbf16_train_step.mlir \
+              verified_mlir/vitsin_emadp512wxdropeps0000001smxbf16_fwd.mlir \
+              verified_mlir/vitsin_emadp512wxdropeps0000001smxbf16_train_step.mlir \
+              verified_mlir/vitbin_emaaccdp2x256wxdropeps0000001smxerfbf16_fwd.mlir \
+              verified_mlir/vitbin_emaaccdp2x256wxdropeps0000001smxerfbf16_train_step.mlir \
+              verified_mlir/vitbin_emaaccdp2x256wxdropeps0000001smxbf16_fwd.mlir \
+              verified_mlir/vitbin_emaaccdp2x256wxdropeps0000001smxbf16_train_step.mlir \
               verified_mlir/vitin_emadp128x4wxclipdroperfbf16_train_step.mlir \
               verified_mlir/vitin_erf_fwd.mlir \
               verified_mlir/vitsin_adamdp128x4wxclipdroperf_train_step.mlir \
@@ -627,6 +635,8 @@ jobs:
               verified_mlir/resnet50in_momdp64wxbf16_train_step.mlir \
               verified_mlir/resnet50in_emalambaccdp4x128wxclipdropbcebf16_train_step.mlir \
               verified_mlir/resnet50in_lambaccdp4x128wxclipdropbcebf16_train_step.mlir \
+              verified_mlir/resnet50in_lambaccdp4x256wxclipdropbcebf16_train_step.mlir \
+              verified_mlir/resnet50in_lambaccdp4x256wxclipdropbcewd001bf16_train_step.mlir \
               verified_mlir/resnet50in_lambaccdp4x128wxclipdropbce_train_step.mlir \
               verified_mlir/resnet50in_lambaccdp4x128wxclipdropbcewd001bf16_train_step.mlir \
               verified_mlir/resnet50in_lambaccdp4x128wxclipdropbcewd001_train_step.mlir \

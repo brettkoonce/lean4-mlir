@@ -297,6 +297,17 @@ NO_PARTNER = {
   "vitbin_emaaccdp2x128x4wxdropeps0000001smxerfbf16_fwd.mlir":
                            "the same at the exact GELU; its only step is the smx bf16 drop "
                            "accumulated 2 x at 4 x 128",
+  "vitsin_emadp512wxdropeps0000001smxbf16_fwd.mlir":
+                           "ViT-S's two-card eval forward with the attention softmax max-shifted: drop-free "
+                           "f32 at B=256; its only step is the smx bf16 drop at 2 x 512",
+  "vitsin_emadp512wxdropeps0000001smxerfbf16_fwd.mlir":
+                           "the same at the exact GELU; its only step is the smx bf16 drop at 2 x 512",
+  "vitbin_emaaccdp2x256wxdropeps0000001smxbf16_fwd.mlir":
+                           "ViT-B's two-card eval forward with the attention softmax max-shifted: drop-free "
+                           "f32 at B=32; its only step is the smx bf16 drop accumulated 2 x at 2 x 256",
+  "vitbin_emaaccdp2x256wxdropeps0000001smxerfbf16_fwd.mlir":
+                           "the same at the exact GELU; its only step is the smx bf16 drop "
+                           "accumulated 2 x at 2 x 256",
   "vitsin_emadp128x4wxclipdropeps0000001bf16_fwd.mlir":
                            "the LN-ε-1e-6 eval forward: drop-free f32 at B=32, vitsin_fwd.mlir's "
                            "geometry at DeiT's ε; its only step is bf16 drop at B=128",
