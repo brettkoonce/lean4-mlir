@@ -418,6 +418,10 @@ jobs:
               verified_mlir/convnextin_emaaccdp16xwxdroperfbf16_train_step.mlir \
               verified_mlir/convnextin_emaaccdp16xwxdropbf16_train_step.mlir \
               verified_mlir/convnextsin_emaaccdp16xwxdroperfbf16_train_step.mlir \
+              verified_mlir/convnextsin_emaaccdp16x128wxdroperfbf16_train_step.mlir \
+              verified_mlir/convnextsin_emaaccdp16x128wxdropbf16_train_step.mlir \
+              verified_mlir/convnextbin_emaaccdp16x128wxdroperfbf16_train_step.mlir \
+              verified_mlir/convnextbin_emaaccdp16x128wxdropbf16_train_step.mlir \
               verified_mlir/convnextsin_emaaccdp16xwxdropbf16_train_step.mlir \
               verified_mlir/convnextbin_emaaccdp16xwxdroperfbf16_train_step.mlir \
               verified_mlir/convnextbin_emaaccdp16xwxdropbf16_train_step.mlir \
