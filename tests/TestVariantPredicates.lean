@@ -742,12 +742,14 @@ private def erfSpellings : List String :=
         checkGeluWorld variant s!"{dir}/{f}" fwd
         pairs := pairs + 1
         if erfOn variant then erfs := erfs + 1
-  -- 59 at each form since ViT-S's and ViT-B's max-shifted-softmax pairs
+  -- 65 at each form since the two-card renders (ConvNeXt-S/B `emaaccdp16x128…`, ViT-S
+  -- `emadp512…smx…`, ViT-B `emaaccdp2x256…smx…`) and ConvNeXt-S/B's once-per-cycle `cyc` renders
+  -- (2026-11), after the 59 of ViT-S's and ViT-B's max-shifted-softmax pairs
   -- (`vit{s,b}in_…eps0000001smx{erf,}bf16`, 2026-10-14), after Ti's 57 (the same day), after ConvNeXt's official-batch pairs' 56 (2026-10-12), the ViT-S / ViT-B
   -- DeiT-recipe pairs' 53 (2026-10-11) and Ti's 51; a new ImageNet ViT / ConvNeXt render lands with
   -- its twin, so the two counts stay equal.
-  unless pairs == 118 && erfs == 59 do
-    throw <| IO.userError s!"{pairs} train steps paired ({erfs} erf, {pairs - erfs} tanh), expected 118 (59 at each form)"
+  unless pairs == 130 && erfs == 65 do
+    throw <| IO.userError s!"{pairs} train steps paired ({erfs} erf, {pairs - erfs} tanh), expected 130 (65 at each form)"
   IO.println s!"✓ checkGeluWorld: {pairs} train steps ({erfs} erf, {pairs - erfs} tanh) score through a forward at their own form"
 
 -- The three mixed pairs, each refused, and refused by the artifact that is wrong. (A Bool
