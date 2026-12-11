@@ -29,20 +29,20 @@ unsafe def main (args : List String) : IO Unit := do
   let mods := (← IO.FS.lines modsFile).filter (· ≠ "") |>.map String.toName
   enableInitializersExecution
   let env ← importModules (mods.map fun m => { module := m }) {} (loadExts := true)
-  let wanted : Std.HashSet Name := .ofArray mods
   let ctx : Core.Context := { fileName := "<decls>", fileMap := default, options := {} }
   let st : Core.State := { env }
   let mut counts : Std.HashMap (Name × String) Nat := {}
-  for (c, ci) in env.constants.map₁.toList do
-    let some idx := env.getModuleIdxFor? c | continue
-    let m := env.header.moduleNames[idx.toNat]!
-    unless wanted.contains m do continue
-    if (privateToUserName c).isInternalDetail then continue
-    if isAuxRecursor env c || isNoConfusion env c then continue
-    let some k := kindOf env c ci | continue
-    let (r?, _) ← (findDeclarationRanges? c : CoreM _).toIO ctx st
-    if r?.isNone then continue
-    counts := counts.alter (m, k) fun n => some (n.getD 0 + 1)
+  -- Per module, from its own `constants` (Lean 4.37 dropped `ImportedConsts.toList`).
+  for m in mods do
+    let some idx := env.getModuleIdx? m | continue
+    for ci in env.header.moduleData[idx.toNat]!.constants do
+      let c := ci.name
+      if (privateToUserName c).isInternalDetail then continue
+      if isAuxRecursor env c || isNoConfusion env c then continue
+      let some k := kindOf env c ci | continue
+      let (r?, _) ← (findDeclarationRanges? c : CoreM _).toIO ctx st
+      if r?.isNone then continue
+      counts := counts.alter (m, k) fun n => some (n.getD 0 + 1)
   let h ← IO.FS.Handle.mk outFile .write
   for m in mods do
     let get k := counts.getD (m, k) 0
