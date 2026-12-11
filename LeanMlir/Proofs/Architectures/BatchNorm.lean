@@ -133,7 +133,9 @@ theorem bnVar_eq_bnMeanSq_sub_sq (n : Nat) (hn : n ≠ 0) (x : Vec n) :
     rw [Finset.sum_add_distrib, Finset.sum_sub_distrib, ← Finset.mul_sum, hsum]
     simp [Finset.card_univ]
     ring
-  rw [bnVar, bnMeanSq, ← hμ, hexp]
+  rw [bnVar, bnMeanSq]
+  dsimp only
+  rw [hexp]
   field_simp
 
 /-- `bnVar_eq_bnMeanSq_sub_sq` solved for `E[x²]` — the form a sync-BN statistics pack

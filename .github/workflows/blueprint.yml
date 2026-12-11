@@ -84,19 +84,6 @@ jobs:
           docker-images: false
           swap-storage: false
 
-      - name: Always overcommit for the doc-gen4 step
-        # ⚠ 2026-11-17, Lean 4.36: a toolchain bump rebuilds every package's docs and four runs died
-        # the moment `coreDocs` finished: Lake could not spawn `git` (the `srcUri.github` facets) or
-        # doc-gen4 — "resource exhausted (error code: 12, not enough memory)" — with most of the
-        # runner's RAM available, swap untouched (run 44144269528), and Lake's mapping count flat
-        # far below vm.max_map_count (run 44151908470). Lean spawns with a plain `fork()`, which
-        # under the runner's heuristic overcommit (mode 0) is refused on address-space accounting
-        # alone; an idle Lake already reserves several GB in 1-2 GB thread-stack mappings. Mode 1
-        # takes that check away; the sampler in the doc step logs Lake's VmSize and largest mapping.
-        run: |
-          echo "vm.overcommit_memory was $(cat /proc/sys/vm/overcommit_memory)"
-          sudo sysctl -w vm.overcommit_memory=1
-
       - name: Checkout project
         uses: actions/checkout@v5
         with:
@@ -399,8 +386,9 @@ jobs:
           rm -f .lake/build/doc-data/declaration-data-LeanMlir*.bmp .lake/build/doc-data/backrefs-LeanMlir*.json
           rm -f .lake/build/doc-data/LeanMlir--library.docs_built* .lake/build/doc-data/Certs--library.docs_built*
           # The sampler logs each Lake process's VmSize, largest writable mapping, mapping and
-          # thread counts with MemAvailable / Committed_AS, so a rerun of the 2026-11-17 error-12
-          # failure shows what Lake looked like when `fork()` was refused.
+          # thread counts with MemAvailable / Committed_AS. Lean 4.36's `fork()` spawn hit error 12
+          # on the runner's heuristic overcommit (2026-11-17); 4.37 spawns with `posix_spawn`
+          # (lean4#16418), so this run is the check that the overcommit step is no longer needed.
           echo "overcommit_memory=$(cat /proc/sys/vm/overcommit_memory) max_map_count=$(cat /proc/sys/vm/max_map_count) nproc=$(nproc)"
           ( while sleep 5; do
               lk=$(for p in $(pgrep -x lake); do

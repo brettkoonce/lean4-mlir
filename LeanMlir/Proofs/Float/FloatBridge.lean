@@ -487,7 +487,7 @@ theorem pow_gamma_bound (u : ℝ) (hu : 0 ≤ u) (k : ℕ)
     (1 + u) ^ k - 1 ≤ (k : ℝ) * u / (1 - (k : ℝ) * u) := by
   -- `(1+u)^k ≤ e^(k·u)`, then the γ-form of `e^x − 1`
   have hexp : (1 + u) ^ k ≤ Real.exp (k * u) := by
-    rw [Real.exp_nat_mul]
+    rw [Real.exp_natCast_mul]
     exact pow_le_pow_left₀ (by linarith) (by linarith [Real.add_one_le_exp u]) k
   linarith [exp_sub_one_le hk]
 
