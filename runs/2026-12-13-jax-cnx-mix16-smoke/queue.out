@@ -1,0 +1,11 @@
+start Sun Dec 13 04:17:40 AM UTC 2026 on 977abef9 (jax/cnx-sb-mix16)
+✅ box in sync with jax/generated/ (70 artifacts)
+== cnxs mix16 Sun Dec 13 04:17:41 AM UTC 2026
+cnxs_mix16 exit 124
+no windows
+== cnxb mix16 Sun Dec 13 04:33:13 AM UTC 2026
+cnxb_mix16 exit 124
+windows=1 first_step=100 last_step=200
+ms/step per window: 5516
+steady (skip 2): median 5516  mean 5516  max 5516  min 5516
+done Sun Dec 13 04:53:46 AM UTC 2026

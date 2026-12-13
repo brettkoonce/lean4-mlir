@@ -1,0 +1,6 @@
+== cnxs mix16 30min Sun Dec 13 04:53:56 AM UTC 2026
+cnxs_mix16_30m exit 124
+windows=3 first_step=100 last_step=400
+ms/step per window: 3765 3762 3782
+steady (skip 2): median 3765  mean 3770  max 3782  min 3762
+done2 Sun Dec 13 05:24:29 AM UTC 2026

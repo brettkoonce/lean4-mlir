@@ -41,7 +41,7 @@ def convNeXtSImagenetConfig : TrainConfig where
   -- The official recipe's batch and schedule (2026-10-12, as `convNeXtTinyImagenetConfig`, whose
   -- docstring cites each value to facebookresearch/ConvNeXt `main.py`): lr 4e-3 at the effective
   -- 4096 = 256 × 16 accumulated (exact without BatchNorm), min_lr 1e-6, no clip, Mixup-or-CutMix
-  -- drawn per batch, RandAugment's fill at img_mean, timm's ModelEma constant from step 0, f32 eval.
+  -- drawn per 256-row micro-batch (`mixChunks`), RandAugment's fill at img_mean, timm's ModelEma constant from step 0, f32 eval.
   learningRate   := 0.004
   batchSize      := 256
   gradAccumSteps := 16
@@ -51,6 +51,10 @@ def convNeXtSImagenetConfig : TrainConfig where
   wdExcludeNormBias := true
   minLR          := 0.000001
   mixSwitchProb  := 0.5
+  mixChunks      := 16      -- Mixup/CutMix drawn per 256-row chunk = per micro-batch, 16 draws a step, as
+                            -- the verified conf's shim draws per 256-row record; one draw per 4096-row
+                            -- step cost R50-A3's reference half a point (`rsb-faithful-mix8`). The
+                            -- official trainer draws per 128-row GPU batch.
   randAugmentFillMean := true
   evalF32        := true
   emaWarmup      := false

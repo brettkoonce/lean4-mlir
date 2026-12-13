@@ -1,0 +1,11 @@
+1797136396.745197430	ConvNeXt-B (ImageNet, bf16) · Lean 4 → JAX
+1797136396.747106366	  CNXStem(3→128,4x4)+LN → ConvNeXt3(c=128) → CNXDown(128→256) → ConvNeXt3(c=256) → CNXDown(256→512) → ConvNeXt27(c=512) → CNXDown(512→1024) → ConvNeXt3(c=1024) → GAP → LN(1024) → 1024→1000
+1797136396.748134052	
+1797136396.749188539	ImageNet (1000-class) — tfds streaming pipeline
+1797136396.750210303	lr=0.004000  batch_size=4096 (4 devices x 1024)  epochs=300  params=88591464
+1797136396.751217210	steps_per_epoch=312  total_steps=93600
+1797136396.752220520	grad-accum=16x  micro_batch=256 (4 devices x 64)  -> effective_batch=4096  (LR targets effective)
+1797136396.753267913	backend=gpu  devices=[CudaDevice(id=0), CudaDevice(id=1), CudaDevice(id=2), CudaDevice(id=3)]
+1797136396.754258579	Starting training...
+1797136990.055102289	  step 100/93600  loss=6.8823  lr=6e-05  (5835.0ms/step avg)
+1797137541.670272400	  step 200/93600  loss=6.8653  lr=0.00013  (5676.0ms/step avg)
