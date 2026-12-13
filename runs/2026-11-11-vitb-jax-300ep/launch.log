@@ -1,0 +1,47 @@
+[sup] 2026-11-11 17:19:06 START job=vitb-accum-jax-4gpu devs=0,1,2,3 epochs=300 rest_after=[none] temp_max=0 stall=1800s logs=runs/2026-11-11-vitb-jax-300ep
+[sup] 2026-11-11 17:19:06 cmd: bash -c 
+  set -u
+  base=/home/skoonce/vit_b_jax_2611/vit_b_imagenet_accum
+  last=""; n=0
+  for f in "${base}"_e*.state.npz; do
+    [ -e "$f" ] || continue
+    k="${f##*_e}"; k="${k%.state.npz}"
+    [ "$k" -gt "$n" ] && { n="$k"; last="$f"; }
+  done
+  resume=()
+  if [ -n "$last" ]; then echo "[jax] resuming from epoch $n ($last)"; resume=(LEAN_MLIR_RESUME="$last")
+  else echo "[jax] fresh start"; fi
+  cd jax || exit 1
+  exec env JAX_COMPILATION_CACHE_DIR=/home/skoonce/.jax_cache \
+    LEAN_MLIR_PARAMS_OUT="$base" LEAN_MLIR_CKPT_EVERY=1 \
+    TFDS_DATA_DIR="${TFDS_DATA_DIR:-/home/skoonce/tensorflow_datasets}" \
+    "${resume[@]}" ../.venv/bin/python -u .lake/build/generated_vit_b_imagenet_accum.py
+
+[sup] 2026-11-11 17:19:06 eta: ~180 h on ares at 512 x 2 (2026-10-11 smoke, runs/2026-10-11-vitb-jax-smoke/: 1.63-1.78 s a 1024-row optimizer step under XLA_PYTHON_CLIENT_MEM_FRACTION=0.97, 1,251 steps + ~40 s eval an epoch, 300 ep); at 128 x 4 the trainer read 739 ms a 512-row step, ~154 h (2026-10-07); the 3060 box is unmeasured at this shape
+[sup] 2026-11-11 17:19:06 attempt 1: resuming at epoch 0/300 (next rest: 999)
+[sup] 2026-11-11 17:19:06   launched PID=3039695 PGID=3039695
+Terminated
+[sup] 2026-11-14 17:15:46 supervisor exiting — taking the run down (PID=3039695 PGID=3039695)
+[sup] 2026-11-14 18:25:03 START job=vitb-accum-jax-4gpu devs=0,1,2,3 epochs=300 rest_after=[none] temp_max=0 stall=1800s logs=runs/2026-11-11-vitb-jax-300ep
+[sup] 2026-11-14 18:25:03 cmd: bash -c 
+  set -u
+  base=/home/skoonce/vit_b_jax_2611/vit_b_imagenet_accum
+  last=""; n=0
+  for f in "${base}"_e*.state.npz; do
+    [ -e "$f" ] || continue
+    k="${f##*_e}"; k="${k%.state.npz}"
+    [ "$k" -gt "$n" ] && { n="$k"; last="$f"; }
+  done
+  resume=()
+  if [ -n "$last" ]; then echo "[jax] resuming from epoch $n ($last)"; resume=(LEAN_MLIR_RESUME="$last")
+  else echo "[jax] fresh start"; fi
+  cd jax || exit 1
+  exec env JAX_COMPILATION_CACHE_DIR=/home/skoonce/.jax_cache \
+    LEAN_MLIR_PARAMS_OUT="$base" LEAN_MLIR_CKPT_EVERY=1 \
+    TFDS_DATA_DIR="${TFDS_DATA_DIR:-/home/skoonce/tensorflow_datasets}" \
+    "${resume[@]}" ../.venv/bin/python -u .lake/build/generated_vit_b_imagenet_accum.py
+
+[sup] 2026-11-14 18:25:03 eta: ~180 h on ares at 512 x 2 (2026-10-11 smoke, runs/2026-10-11-vitb-jax-smoke/: 1.63-1.78 s a 1024-row optimizer step under XLA_PYTHON_CLIENT_MEM_FRACTION=0.97, 1,251 steps + ~40 s eval an epoch, 300 ep); at 128 x 4 the trainer read 739 ms a 512-row step, ~154 h (2026-10-07); the 3060 box is unmeasured at this shape
+[sup] 2026-11-14 18:25:03 attempt 1: resuming at epoch 126/300 (next rest: 999)
+[sup] 2026-11-14 18:25:03   launched PID=13749 PGID=13749
+[sup] 2026-11-18 21:05:25 ✅ COMPLETE — 300/300 epochs

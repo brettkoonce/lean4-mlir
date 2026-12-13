@@ -1,0 +1,12 @@
+===== 2026-11-11 16:58:44 attempt 1 (from epoch 0) =====
+[jax] fresh start
+ViT-B/16 (ImageNet, bf16) · Lean 4 → JAX
+  Patch(3→768,16x16) → Trans(12x[12h,768]) → 768→1000
+
+ImageNet (1000-class) — tfds streaming pipeline
+lr=0.001000  batch_size=1024 (4 devices x 256)  epochs=300  params=86567656
+steps_per_epoch=1251  total_steps=375300
+grad-accum=2x  micro_batch=512 (4 devices x 128)  -> effective_batch=1024  (LR targets effective)
+backend=gpu  devices=[CudaDevice(id=0), CudaDevice(id=1), CudaDevice(id=2), CudaDevice(id=3)]
+repeated-aug=3x (timm RASampler placement: the copies adjacent, in one optimizer step)
+Starting training...

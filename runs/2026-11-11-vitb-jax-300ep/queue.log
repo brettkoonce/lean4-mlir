@@ -1,0 +1,9 @@
+2026-11-11 16:58:43 JAX start
+2026-11-11 16:59:35 stopped on the user's word ('hang on a sec stop') before any checkpoint
+2026-11-11 17:19:05 dirs renamed to match ViT-S's (…-vitb-jax-300ep / …-vitb-verified-300ep); the aborted first start's logs moved to aborted_first_start/; relaunch after pulling e3a27a17
+2026-11-11 17:19:05 JAX start
+2026-11-14 17:16:04 stopped at the epoch-126 checkpoint (e126.state.npz, 802 arrays) on the user's word — moving the box physically; cards empty; resume on their word
+2026-11-14 18:25:02 resume on the user's word after the box move (rebooted 18:22); from e126.state.npz
+2026-11-14 18:25:02 JAX start
+2026-11-18 21:05:25 JAX COMPLETE 300/300 — e300 val 81.84 / 95.79 (trainer eval); queue.sh had been SIGSTOPped at 21:00 on the user's word (verified half to run in the cloud, not on ares)
+2026-11-20 01:56:40 unit vitb-pair stopped; verified half NOT started here (cloud)

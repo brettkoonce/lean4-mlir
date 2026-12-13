@@ -165,6 +165,15 @@ if REGION == "ema" and "ema_params" not in got:
     sys.exit(f"REGION=ema but this checkpoint has no EMA slot: {names}")
 params = got["ema_params"] if use_ema else got["params"]
 bn     = got.get("ema_bn", got.get("bn_state", ())) if use_ema else got.get("bn_state", ())
+# PARAMS_BIN=<file>.bin: score these weights instead of the state's (the state then supplies only the
+# layout). For a BN-free net whose final .state.npz is gone but whose final .bin survives — the trainer
+# writes `<base>.bin` from the EMA shadow — so the scored weights are exactly that file's.
+PARAMS_BIN = os.environ.get("PARAMS_BIN")
+if PARAMS_BIN:
+    if B:
+        sys.exit("PARAMS_BIN: this net has BN buffers, which a params-only .bin does not carry")
+    params = m.init_params_from_file(PARAMS_BIN)
+    print(f"  weights overridden from {PARAMS_BIN} (the state above supplies the layout only)")
 print(f"scoring the {'EMA shadow' if use_ema else 'live weights'} + "
       + ("no BN (BN-free net)" if not B else
          f"{'EMA-lagged' if use_ema and 'ema_bn' in got else 'running'} BN buffers"))
