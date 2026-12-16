@@ -1,0 +1,55 @@
+A2 VERIFIED START 2026-11-15T07:04:32
+box=ares plugin=.venv/lib/python3.12/site-packages/jax_plugins/xla_cuda12/xla_cuda_plugin.so python=.venv/bin/python3
+  per-image bitmaps -> runs/2026-11-15-r50-a2-bf16-4gpu/bitmaps/a2_lambaccdp4x128wxclipdropbcebf16_e{N}.bin (LEAN_MLIR_DUMP_CORRECT)
+[sup] 2026-11-15 07:04:35 START job=r50-a2-bf16-4gpu devs=0,1,2,3 epochs=300 rest_after=[none] temp_max=78 stall=1800s logs=runs/2026-11-15-r50-a2-bf16-4gpu
+[sup] 2026-11-15 07:04:35 cmd: .lake/build/bin/resnet50-imagenet-verified data
+[sup] 2026-11-15 07:04:35 eta: bf16 ~99 h for 300 ep on 4x 4060 Ti (mean 476 / median 474 / floor 432 ms per micro-batch, 2,500 per epoch, 42 ms starved — X5's bicubic RandAugment geometry in the shim; measured 2026-10-07, runs/2026-10-07-d17-reprobe; 446 / 446 / 415 on 10-05)
+[sup] 2026-11-15 07:04:35 attempt 1: resuming at epoch 0/300 (next rest: 999)
+[sup] 2026-11-15 07:04:35   launched PID=99572 PGID=99572
+A2 VERIFIED RESUME 2026-11-15T09:00:52
+box=ares plugin=.venv/lib/python3.12/site-packages/jax_plugins/xla_cuda12/xla_cuda_plugin.so python=.venv/bin/python3
+⚠ .lake/build/resnet50in_lambaccdp4x128wxclipdropbcebf16_ckpt_xla.bin.epoch exists (epoch 11) — this run will RESUME from it, not start fresh.
+  per-image bitmaps -> runs/2026-11-15-r50-a2-bf16-4gpu/bitmaps/a2_lambaccdp4x128wxclipdropbcebf16_e{N}.bin (LEAN_MLIR_DUMP_CORRECT)
+[sup] 2026-11-15 09:00:56 START job=r50-a2-bf16-4gpu devs=0,1,2,3 epochs=300 rest_after=[none] temp_max=78 stall=1800s logs=runs/2026-11-15-r50-a2-bf16-4gpu
+[sup] 2026-11-15 09:00:56 cmd: .lake/build/bin/resnet50-imagenet-verified data
+[sup] 2026-11-15 09:00:56 eta: bf16 ~99 h for 300 ep on 4x 4060 Ti (mean 476 / median 474 / floor 432 ms per micro-batch, 2,500 per epoch, 42 ms starved — X5's bicubic RandAugment geometry in the shim; measured 2026-10-07, runs/2026-10-07-d17-reprobe; 446 / 446 / 415 on 10-05)
+[sup] 2026-11-15 09:00:56 attempt 1: resuming at epoch 11/300 (next rest: 999)
+[sup] 2026-11-15 09:00:56   launched PID=131412 PGID=131412
+A2 VERIFIED RESUME 2026-11-15T14:09:59
+box=ares plugin=.venv/lib/python3.12/site-packages/jax_plugins/xla_cuda12/xla_cuda_plugin.so python=.venv/bin/python3
+⚠ .lake/build/resnet50in_lambaccdp4x128wxclipdropbcebf16_ckpt_xla.bin.epoch exists (epoch 43) — this run will RESUME from it, not start fresh.
+  per-image bitmaps -> runs/2026-11-15-r50-a2-bf16-4gpu/bitmaps/a2_lambaccdp4x128wxclipdropbcebf16_e{N}.bin (LEAN_MLIR_DUMP_CORRECT)
+[sup] 2026-11-15 14:10:03 START job=r50-a2-bf16-4gpu devs=0,1,2,3 epochs=300 rest_after=[none] temp_max=78 stall=1800s logs=runs/2026-11-15-r50-a2-bf16-4gpu
+[sup] 2026-11-15 14:10:03 cmd: .lake/build/bin/resnet50-imagenet-verified data
+[sup] 2026-11-15 14:10:03 eta: bf16 ~99 h for 300 ep on 4x 4060 Ti (mean 476 / median 474 / floor 432 ms per micro-batch, 2,500 per epoch, 42 ms starved — X5's bicubic RandAugment geometry in the shim; measured 2026-10-07, runs/2026-10-07-d17-reprobe; 446 / 446 / 415 on 10-05)
+[sup] 2026-11-15 14:10:03 attempt 1: resuming at epoch 43/300 (next rest: 999)
+[sup] 2026-11-15 14:10:03   launched PID=217176 PGID=217176
+A2 VERIFIED RESUME 2026-11-15T18:24:06
+box=ares plugin=.venv/lib/python3.12/site-packages/jax_plugins/xla_cuda12/xla_cuda_plugin.so python=.venv/bin/python3
+⚠ .lake/build/resnet50in_lambaccdp4x128wxclipdropbcebf16_ckpt_xla.bin.epoch exists (epoch 70) — this run will RESUME from it, not start fresh.
+  per-image bitmaps -> runs/2026-11-15-r50-a2-bf16-4gpu/bitmaps/a2_lambaccdp4x128wxclipdropbcebf16_e{N}.bin (LEAN_MLIR_DUMP_CORRECT)
+[sup] 2026-11-15 18:24:10 START job=r50-a2-bf16-4gpu devs=0,1,2,3 epochs=300 rest_after=[none] temp_max=78 stall=1800s logs=runs/2026-11-15-r50-a2-bf16-4gpu
+[sup] 2026-11-15 18:24:10 cmd: .lake/build/bin/resnet50-imagenet-verified data
+[sup] 2026-11-15 18:24:10 eta: bf16 ~99 h for 300 ep on 4x 4060 Ti (mean 476 / median 474 / floor 432 ms per micro-batch, 2,500 per epoch, 42 ms starved — X5's bicubic RandAugment geometry in the shim; measured 2026-10-07, runs/2026-10-07-d17-reprobe; 446 / 446 / 415 on 10-05)
+[sup] 2026-11-15 18:24:10 attempt 1: resuming at epoch 70/300 (next rest: 999)
+[sup] 2026-11-15 18:24:10   launched PID=267989 PGID=267989
+A2 VERIFIED RESUME 2026-11-15T19:44:39
+box=ares plugin=.venv/lib/python3.12/site-packages/jax_plugins/xla_cuda12/xla_cuda_plugin.so python=.venv/bin/python3
+⚠ .lake/build/resnet50in_lambaccdp4x128wxclipdropbcebf16_ckpt_xla.bin.epoch exists (epoch 78) — this run will RESUME from it, not start fresh.
+  per-image bitmaps -> runs/2026-11-15-r50-a2-bf16-4gpu/bitmaps/a2_lambaccdp4x128wxclipdropbcebf16_e{N}.bin (LEAN_MLIR_DUMP_CORRECT)
+[sup] 2026-11-15 19:44:42 START job=r50-a2-bf16-4gpu devs=0,1,2,3 epochs=300 rest_after=[none] temp_max=78 stall=1800s logs=runs/2026-11-15-r50-a2-bf16-4gpu
+[sup] 2026-11-15 19:44:42 cmd: .lake/build/bin/resnet50-imagenet-verified data
+[sup] 2026-11-15 19:44:42 eta: bf16 ~99 h for 300 ep on 4x 4060 Ti (mean 476 / median 474 / floor 432 ms per micro-batch, 2,500 per epoch, 42 ms starved — X5's bicubic RandAugment geometry in the shim; measured 2026-10-07, runs/2026-10-07-d17-reprobe; 446 / 446 / 415 on 10-05)
+[sup] 2026-11-15 19:44:42 attempt 1: resuming at epoch 78/300 (next rest: 999)
+[sup] 2026-11-15 19:44:42   launched PID=290825 PGID=290825
+A2 VERIFIED RESUME 2026-11-15T20:00:00
+box=ares plugin=.venv/lib/python3.12/site-packages/jax_plugins/xla_cuda12/xla_cuda_plugin.so python=.venv/bin/python3
+⚠ .lake/build/resnet50in_lambaccdp4x128wxclipdropbcebf16_ckpt_xla.bin.epoch exists (epoch 79) — this run will RESUME from it, not start fresh.
+  per-image bitmaps -> runs/2026-11-15-r50-a2-bf16-4gpu/bitmaps/a2_lambaccdp4x128wxclipdropbcebf16_e{N}.bin (LEAN_MLIR_DUMP_CORRECT)
+[sup] 2026-11-15 20:00:03 START job=r50-a2-bf16-4gpu devs=0,1,2,3 epochs=300 rest_after=[none] temp_max=78 stall=1800s logs=runs/2026-11-15-r50-a2-bf16-4gpu
+[sup] 2026-11-15 20:00:03 cmd: .lake/build/bin/resnet50-imagenet-verified data
+[sup] 2026-11-15 20:00:03 eta: bf16 ~99 h for 300 ep on 4x 4060 Ti (mean 476 / median 474 / floor 432 ms per micro-batch, 2,500 per epoch, 42 ms starved — X5's bicubic RandAugment geometry in the shim; measured 2026-10-07, runs/2026-10-07-d17-reprobe; 446 / 446 / 415 on 10-05)
+[sup] 2026-11-15 20:00:03 attempt 1: resuming at epoch 79/300 (next rest: 999)
+[sup] 2026-11-15 20:00:03   launched PID=302499 PGID=302499
+[sup] 2026-11-17 05:33:54 ✅ COMPLETE — 300/300 epochs
+A2 VERIFIED DONE rc=0 2026-11-17T05:33:54

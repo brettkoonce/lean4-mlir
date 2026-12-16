@@ -1,0 +1,70 @@
+[sup] 2026-11-17 05:34:13 START job=r50-a2accum-jax-4gpu devs=0,1,2,3 epochs=300 rest_after=[none] temp_max=0 stall=1800s logs=runs/2026-11-17-r50-a2accum-jax-4gpu
+[sup] 2026-11-17 05:34:13 cmd: bash -c 
+  set -u
+  base=/home/skoonce/r50_a2_300ep/resnet50_imagenet_a2accum
+  last=""; n=0
+  for f in "${base}"_e*.state.npz; do
+    [ -e "$f" ] || continue
+    k="${f##*_e}"; k="${k%.state.npz}"
+    [ "$k" -gt "$n" ] && { n="$k"; last="$f"; }
+  done
+  resume=()
+  if [ -n "$last" ]; then echo "[jax] resuming from epoch $n ($last)"; resume=(LEAN_MLIR_RESUME="$last")
+  else echo "[jax] fresh start"; fi
+  cd jax || exit 1
+  exec env JAX_COMPILATION_CACHE_DIR=$HOME/.jax_cache \
+    LEAN_MLIR_PARAMS_OUT="$base" LEAN_MLIR_CKPT_EVERY=1 \
+    TFDS_DATA_DIR="${TFDS_DATA_DIR:-$HOME/tensorflow_datasets}" \
+    "${resume[@]}" ../.venv/bin/python -u .lake/build/generated_resnet50_imagenet_a2accum.py
+
+[sup] 2026-11-17 05:34:13 eta: ~75 h for 300 ep on 4x 4060 Ti (1,440 ms per optimizer step, flat; measured 2026-10-07 post-X5 + torchvision crop, runs/2026-10-07-d17-reprobe; 1,467 on 10-05)
+[sup] 2026-11-17 05:34:13 attempt 1: resuming at epoch 0/300 (next rest: 999)
+[sup] 2026-11-17 05:34:13   launched PID=590576 PGID=590576
+[sup] 2026-11-17 13:02:38 ⛔ hit MAX_ATTEMPTS=60 at epoch 59 — giving up
+[sup] 2026-11-17 13:02:38 supervisor exiting — taking the run down (PID=590576 PGID=590576)
+[sup] 2026-11-17 13:02:47 START job=r50-a2accum-jax-4gpu devs=0,1,2,3 epochs=300 rest_after=[none] temp_max=0 stall=1800s logs=runs/2026-11-17-r50-a2accum-jax-4gpu
+[sup] 2026-11-17 13:02:47 cmd: bash -c 
+  set -u
+  base=/home/skoonce/r50_a2_300ep/resnet50_imagenet_a2accum
+  last=""; n=0
+  for f in "${base}"_e*.state.npz; do
+    [ -e "$f" ] || continue
+    k="${f##*_e}"; k="${k%.state.npz}"
+    [ "$k" -gt "$n" ] && { n="$k"; last="$f"; }
+  done
+  resume=()
+  if [ -n "$last" ]; then echo "[jax] resuming from epoch $n ($last)"; resume=(LEAN_MLIR_RESUME="$last")
+  else echo "[jax] fresh start"; fi
+  cd jax || exit 1
+  exec env JAX_COMPILATION_CACHE_DIR=$HOME/.jax_cache \
+    LEAN_MLIR_PARAMS_OUT="$base" LEAN_MLIR_CKPT_EVERY=1 \
+    TFDS_DATA_DIR="${TFDS_DATA_DIR:-$HOME/tensorflow_datasets}" \
+    "${resume[@]}" ../.venv/bin/python -u .lake/build/generated_resnet50_imagenet_a2accum.py
+
+[sup] 2026-11-17 13:02:47 eta: ~75 h for 300 ep on 4x 4060 Ti (1,440 ms per optimizer step, flat; measured 2026-10-07 post-X5 + torchvision crop, runs/2026-10-07-d17-reprobe; 1,467 on 10-05)
+[sup] 2026-11-17 13:02:47 attempt 1: resuming at epoch 59/300 (next rest: 999)
+[sup] 2026-11-17 13:02:47   launched PID=629709 PGID=629709
+[sup] 2026-11-17 23:32:44 START job=r50-a2accum-jax-4gpu devs=0,1,2,3 epochs=300 rest_after=[none] temp_max=0 stall=1800s logs=runs/2026-11-17-r50-a2accum-jax-4gpu
+[sup] 2026-11-17 23:32:44 cmd: bash -c 
+  set -u
+  base=/home/skoonce/r50_a2_300ep/resnet50_imagenet_a2accum
+  last=""; n=0
+  for f in "${base}"_e*.state.npz; do
+    [ -e "$f" ] || continue
+    k="${f##*_e}"; k="${k%.state.npz}"
+    [ "$k" -gt "$n" ] && { n="$k"; last="$f"; }
+  done
+  resume=()
+  if [ -n "$last" ]; then echo "[jax] resuming from epoch $n ($last)"; resume=(LEAN_MLIR_RESUME="$last")
+  else echo "[jax] fresh start"; fi
+  cd jax || exit 1
+  exec env JAX_COMPILATION_CACHE_DIR=$HOME/.jax_cache \
+    LEAN_MLIR_PARAMS_OUT="$base" LEAN_MLIR_CKPT_EVERY=1 \
+    TFDS_DATA_DIR="${TFDS_DATA_DIR:-$HOME/tensorflow_datasets}" \
+    "${resume[@]}" ../.venv/bin/python -u .lake/build/generated_resnet50_imagenet_a2accum.py
+
+[sup] 2026-11-17 23:32:44 eta: ~75 h for 300 ep on 4x 4060 Ti (1,440 ms per optimizer step, flat; measured 2026-10-07 post-X5 + torchvision crop, runs/2026-10-07-d17-reprobe; 1,467 on 10-05)
+[sup] 2026-11-17 23:32:44 attempt 1: resuming at epoch 115/300 (next rest: 999)
+[sup] 2026-11-17 23:32:44   launched PID=538 PGID=538
+[sup]   last line: Done. Total time: 79359.6s
+[sup] 2026-11-18 21:35:49 ✅ COMPLETE — 300/300 epochs
