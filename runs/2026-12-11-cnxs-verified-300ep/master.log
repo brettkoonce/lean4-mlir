@@ -1,0 +1,13 @@
+[sup] 2026-12-11 05:17:01 START job=cnxs-default-emabf16-4gpu-l0 devs=0,1,2,3 epochs=300 rest_after=[none] temp_max=78 stall=3600s logs=runs/2026-12-11-cnxs-default-emabf16-4gpu-l0
+[sup] 2026-12-11 05:17:01 cmd: .lake/build/bin/convnext-s-imagenet-verified data
+[sup] 2026-12-11 05:17:01 eta: bf16 ~144 h on 4x 4060 Ti at 16 x (4 x 64) (2026-10-12 smoke, runs/2026-10-12-cnxs-default-emabf16-4gpu/: med 323 / min 320 / p90 324 ms per 256-row MICRO-step at w4, starvation 3 ms — compute-bound; 4,992 micro-steps + ~2 min eval/ckpt an epoch, 300 ep); bare device 300 ms; the one-shot clip render read 318 ms/step on 2026-10-07
+[sup] 2026-12-11 05:17:01 attempt 1: resuming at epoch 0/300 (next rest: 999)
+[sup] 2026-12-11 05:17:01   launched PID=217248 PGID=217248
+[sup] 2026-12-11 23:15:35 supervisor exiting — taking the run down (PID=217248 PGID=217248)
+[sup] 2026-12-11 23:34:09 START job=cnxs-default-emabf16-4gpu-l0 devs=0,1,2,3 epochs=300 rest_after=[none] temp_max=78 stall=3600s logs=runs/2026-12-11-cnxs-default-emabf16-4gpu-l0
+[sup] 2026-12-11 23:34:09 cmd: .lake/build/bin/convnext-s-imagenet-verified data
+[sup] 2026-12-11 23:34:09 eta: bf16 ~144 h on 4x 4060 Ti at 16 x (4 x 64) (2026-10-12 smoke, runs/2026-10-12-cnxs-default-emabf16-4gpu/: med 323 / min 320 / p90 324 ms per 256-row MICRO-step at w4, starvation 3 ms — compute-bound; 4,992 micro-steps + ~2 min eval/ckpt an epoch, 300 ep); bare device 300 ms; the one-shot clip render read 318 ms/step on 2026-10-07
+[sup] 2026-12-11 23:34:09 attempt 1: resuming at epoch 63/300 (next rest: 999)
+[sup] 2026-12-11 23:34:09   launched PID=513554 PGID=513554
+[sup]   last line: done (trained ConvNeXt-S (ImageNet-1k) emaaccdp16xcycwxdroperfbf16 + cosine→0.000001/warmup via packed threading).
+[sup] 2026-12-14 21:02:27 ✅ COMPLETE — 300/300 epochs
