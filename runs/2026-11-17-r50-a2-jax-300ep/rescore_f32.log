@@ -1,0 +1,22 @@
+WARNING: All log messages before absl::InitializeLog() is called are written to STDERR
+I0000 00:00:1797431986.107539 2256952 cudart_stub.cc:31] Could not find cuda drivers on your machine, GPU will not be used.
+WARNING: All log messages before absl::InitializeLog() is called are written to STDERR
+I0000 00:00:1797431989.076094 2256952 cudart_stub.cc:31] Could not find cuda drivers on your machine, GPU will not be used.
+E0000 00:00:1797431989.894525 2256952 cuda_platform.cc:52] failed call to cuInit: INTERNAL: CUDA error: Failed call to cuInit: UNKNOWN ERROR (303)
+=== r50-a2 jax 2611 e300 f32 ===
+eval dtype: f32 forward (EVAL_DTYPE=f32); the module's DT=bfloat16 CONV_DT=bfloat16
+backend=cpu devices=1
+gen=generated/generated_resnet50_imagenet_a2accum.py
+state=/home/skoonce/lean/lean4-mlir-vast/runs/2026-11-15-vast-5080-california/a2-jax-ckpt/resnet50_imagenet_a2accum_e300.state.npz
+eval protocol: 224px, crop_pct=0.950000 (timm resize-then-crop, antialiased)
+state tuple (from the module): (params, opt_state, bn_state)
+  params=161 bn=106 opt=323 leaves -> 590 total (file has 590) ✓
+loaded step=187500
+scoring the live weights + running BN buffers
+
+── scoring at 224px, crop_pct 0.95 — train (the module's own)
+   per-image top-1 bitmap -> ../runs/2026-11-17-r50-a2-jax-300ep/bitmaps/r50-a2_jax_e300_f32.bin (50000 bytes, 39711 set) — pair with scripts/demos/mcnemar.py
+   top-1: 39711/50000 = 79.42%   top-5: 47160/50000 = 94.32%
+
+=== FULL VAL (f32 forward (EVAL_DTYPE=f32)) ===
+224px crop 0.95   top-1  79.42%  top-5  94.32%  (50000 images)  train (the module's own)

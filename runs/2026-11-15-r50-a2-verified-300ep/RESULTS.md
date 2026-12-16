@@ -21,13 +21,22 @@
 | verified | 58.79 | 63.68 | 69.59 | 75.24 | 78.96 | 79.80 | 79.78 | 79.79 |
 | JAX | 54.04 | 64.13 | 69.41 | 74.96 | 78.52 | 79.40 | 79.43 | 79.42 |
 
+## Paired test (`scripts/demos/mcnemar.py`, the e300 bitmap against the JAX e300 re-score)
+
+| against | discordant | McNemar exact p |
+|---|---|---|
+| JAX e300 (79.42) | 3,728 (1,957 verified only / 1,771 JAX only) | 0.0024 |
+
+`mcnemar_vs_jax.txt`. Both bitmaps reproduce their logs' counts exactly (39,897 and 39,711). The JAX
+bitmap comes from `../2026-11-17-r50-a2-jax-300ep/rescore.sh`.
+
 ## Reading
 
 * The verified run lands on the paper's number. It finishes 186 images (0.37 points) above the JAX run,
-  but the two did not draw Mixup/CutMix alike: verified once per 256 rows, JAX once per 2,048-row
-  optimizer step. The gap is not a like-for-like comparison of the two paths.
-* No paired test: the JAX run dumped no per-image bitmap. Its e300 checkpoint is kept, so a re-score
-  can supply one.
+  and paired on the same 50,000 images that gap is significant (p = 0.0024).
+* The two did not draw Mixup/CutMix alike: verified once per 256 rows, JAX once per 2,048-row
+  optimizer step. So this is a difference between these two runs, not a like-for-like comparison of
+  the two paths, and one pair cannot say how much of it the draw accounts for.
 
 ## Not here
 

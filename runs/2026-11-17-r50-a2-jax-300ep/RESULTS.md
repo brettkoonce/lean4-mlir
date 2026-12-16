@@ -23,9 +23,15 @@ rows, and the reference recipe draws per loader batch. The trainer that ran pred
 |---|---|---|---|---|---|---|---|---|
 | top-1 | 54.04 | 64.13 | 69.41 | 74.96 | 78.52 | 79.40 | 79.43 | 79.42 |
 
+## Re-score and paired test
+
+`rescore.sh` scores the e300 weights over all 50,000 images through an f32 forward and writes the
+per-image bitmap the run did not dump: 39,711, the trainer's own count (`rescore_f32.log`). Paired
+against the verified run's e300 bitmap: 3,728 discordant (1,771 JAX only / 1,957 verified only),
+McNemar exact p = 0.0024 — see `../2026-11-15-r50-a2-verified-300ep/mcnemar_vs_jax.txt`. With the
+draws mismatched, that is a difference between these two runs, not between the two paths.
+
 ## Not here
 
-* No per-image bitmap was dumped, so there is no paired test against the verified run yet. The e300
-  weights and full train state are kept off-tree with the run's archive; `jax/scripts/eval_full50k.py`
-  can re-score them.
+* The e300 weights, the full train state and the bitmap are kept off-tree with the run's archive.
 * Whether to rerun this side with the chunked draw, or keep it with the mismatch disclosed, is open.
