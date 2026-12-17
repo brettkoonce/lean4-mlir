@@ -38,7 +38,7 @@ without re-deriving it:
   certificate makes TauCeti's `lipSDPMatrix` positive semidefinite, and `pair_sq_bound_mlp`
   follows from `lipschitzWith_gap_of_posSemidef_lipSDPMatrix`.
 
-Opt-in, as `Foundation/MatBridge.lean` is: no other proof module imports this file, so TauCeti
+Opt-in, as `LeanMlir.Proofs.Foundation.MatBridge` is: no other proof module imports this file, so TauCeti
 enters the build only here, through the `Certs` root that names it.
 -/
 
