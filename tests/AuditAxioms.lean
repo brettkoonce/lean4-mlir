@@ -208,6 +208,7 @@ import LeanMlir.Proofs.Architectures.ListConv
 import LeanMlir.Proofs.Certificates.IntervalBound
 import LeanMlir.Proofs.Certificates.IntervalBoundConv.Basic
 import LeanMlir.Proofs.Certificates.CrownBound
+import LeanMlir.Proofs.Certificates.TauCetiBridge
 import LeanMlir.Proofs.Certificates.Smoothing.MC
 import LeanMlir.Proofs.Certificates.Smoothing.CP
 import LeanMlir.Proofs.Certificates.Smoothing.CPScorecard
@@ -1966,6 +1967,18 @@ open Proofs
 #audit_axioms Proofs.Robustness.linf_lower_bound
 #audit_axioms Proofs.Robustness.crown_margin_ge
 #audit_axioms Proofs.Robustness.crown2_certified_at_eps
+
+-- THE ENGINES READ AGAINST TAUCETI (Certificates/TauCetiBridge.lean)
+#audit_axioms Proofs.Robustness.certifiedAt_iff_certifiedOn_ball
+#audit_axioms Proofs.Robustness.certifiedAtLinf_iff_certifiedOn_Icc
+#audit_axioms Proofs.Robustness.mlp2_eq_realizeWeights
+#audit_axioms Proofs.Robustness.mlp2_ibpBounds
+#audit_axioms Proofs.Robustness.ibp2_certifiedAtLinf
+#audit_axioms Proofs.Robustness.CertifiedAt.of_lipschitzWith_margin
+#audit_axioms Proofs.Robustness.mlp2_lipschitzWith_l2_opNNNorm
+#audit_axioms Proofs.Robustness.mlp2_lipschitzL2_of_frobenius
+#audit_axioms Proofs.Robustness.posSemidef_lipSDPMatrix_of_slack
+#audit_axioms Proofs.Robustness.pair_sq_bound_mlp_of_lipSDP
 
 -- IBP PAST THE TWO-LAYER DENSE WALL (Certificates/IntervalBoundConv/Basic.lean)
 #audit_axioms Proofs.IBP.BoxSound3.comp
