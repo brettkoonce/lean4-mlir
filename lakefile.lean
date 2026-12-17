@@ -22,6 +22,12 @@ meta if get_config? env = some "dev" then
 require «doc-gen4» from git
   "https://github.com/leanprover/doc-gen4" @ "v4.37.0"
 
+-- TauCeti's robustness library (IBP, the product bound, LipSDP, CROWN), which
+-- `Proofs/Certificates/TauCetiBridge.lean` connects to the engine's own statements.
+-- Tagged at the Mathlib release it builds against, the same as the pin below.
+require TauCeti from git
+  "https://github.com/TauCetiProject/TauCeti" @ "v4.37.0"
+
 require mathlib from git
   "https://github.com/leanprover-community/mathlib4" @ "v4.37.0"
 
@@ -296,6 +302,7 @@ lean_lib «Certs» where
              `LeanMlir.Proofs.Certificates.IntervalBound,
              `LeanMlir.Proofs.Certificates.IntervalBoundConv.Basic,
              `LeanMlir.Proofs.Certificates.CrownBound,
+             `LeanMlir.Proofs.Certificates.TauCetiBridge,
              `LeanMlir.Proofs.Float.Binary32Instance,
              `LeanMlir.Proofs.Training.Trained.LinearDescent,
              `LeanMlir.Proofs.Training.Trained.MlpDescent,
