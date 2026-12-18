@@ -1,0 +1,5 @@
+[sup] 2026-12-17 01:15:58 START job=vitb-default-emabf16-4gpu devs=0,1,2,3 epochs=12 rest_after=[none] temp_max=78 stall=3600s logs=runs/2026-12-17-vitb-verified-stall-repro
+[sup] 2026-12-17 01:15:58 cmd: .lake/build/bin/vit-b-imagenet-verified data
+[sup] 2026-12-17 01:15:58 eta: bf16 ~185-190 h on ares at 2 x (4 x 128) (2026-10-11 smoke, runs/2026-10-11-vitb-default-emabf16-4gpu/: med 859 / min 854 / p90 863 ms per 512-row MICRO-step at w4, starvation 5 ms — compute-bound; 2 micro-steps an optimizer step, 2,502 + the streamed eval an epoch, 300 ep); the 4 x 128 clip render read 876 ms a 512-row step on 2026-10-07 (~183 h)
+[sup] 2026-12-17 01:15:58 attempt 1: resuming at epoch 0/12 (next rest: 999)
+[sup] 2026-12-17 01:15:58   launched PID=2674779 PGID=2674779

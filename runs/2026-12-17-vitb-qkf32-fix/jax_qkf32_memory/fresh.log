@@ -1,0 +1,40 @@
+ViT-B/16 (ImageNet, bf16) · Lean 4 → JAX
+  Patch(3→768,16x16) → Trans(12x[12h,768]) → 768→1000
+
+ImageNet (1000-class) — tfds streaming pipeline
+lr=0.001000  batch_size=1024 (4 devices x 256)  epochs=300  params=86567656
+steps_per_epoch=1251  total_steps=375300
+grad-accum=2x  micro_batch=512 (4 devices x 128)  -> effective_batch=1024  (LR targets effective)
+backend=gpu  devices=[CudaDevice(id=0), CudaDevice(id=1), CudaDevice(id=2), CudaDevice(id=3)]
+repeated-aug=3x (timm RASampler placement: the copies adjacent, in one optimizer step)
+Starting training...
+W1218 03:36:12.258366 2953946 bfc_allocator.cc:590] Allocator (GPU_0_bfc) ran out of memory trying to allocate 12.24GiB (rounded to 13142693632) from the lower end requested by op 
+If this is caused by memory fragmentation, the environment variable 'TF_GPU_ALLOCATOR=cuda_malloc_async' may improve the situation.
+Current allocation summary follows.
+W1218 03:36:12.259277 2953955 bfc_allocator.cc:590] Allocator (GPU_3_bfc) ran out of memory trying to allocate 12.24GiB (rounded to 13142693632) from the lower end requested by op 
+If this is caused by memory fragmentation, the environment variable 'TF_GPU_ALLOCATOR=cuda_malloc_async' may improve the situation.
+Current allocation summary follows.
+W1218 03:36:12.259522 2953952 bfc_allocator.cc:590] Allocator (GPU_2_bfc) ran out of memory trying to allocate 12.24GiB (rounded to 13142693632) from the lower end requested by op 
+If this is caused by memory fragmentation, the environment variable 'TF_GPU_ALLOCATOR=cuda_malloc_async' may improve the situation.
+Current allocation summary follows.
+W1218 03:36:12.259565 2953949 bfc_allocator.cc:590] Allocator (GPU_1_bfc) ran out of memory trying to allocate 12.24GiB (rounded to 13142693632) from the lower end requested by op 
+If this is caused by memory fragmentation, the environment variable 'TF_GPU_ALLOCATOR=cuda_malloc_async' may improve the situation.
+Current allocation summary follows.
+W1218 03:36:12.260694 2953946 bfc_allocator.cc:601] ************************____________________________________________________________________________
+W1218 03:36:12.261260 2953955 bfc_allocator.cc:601] ************************____________________________________________________________________________
+W1218 03:36:12.262774 2953952 bfc_allocator.cc:601] ************************____________________________________________________________________________
+W1218 03:36:12.262773 2953949 bfc_allocator.cc:601] ************************____________________________________________________________________________
+Traceback (most recent call last):
+  File "/home/skoonce/lean/klawd_max_power/lean4-jax/jax/.lake/build/generated_vit_b_imagenet_accumqkf32.py", line 2075, in <module>
+    "  loss=" + str(round(float(loss), 4)) +
+                          ^^^^^^^^^^^
+  File "/home/skoonce/lean/klawd_max_power/lean4-jax/.venv/lib/python3.12/site-packages/jax/_src/array.py", line 300, in __float__
+    return self._value.__float__()
+           ^^^^^^^^^^^
+  File "/home/skoonce/lean/klawd_max_power/lean4-jax/.venv/lib/python3.12/site-packages/jax/_src/profiler.py", line 420, in wrapper
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "/home/skoonce/lean/klawd_max_power/lean4-jax/.venv/lib/python3.12/site-packages/jax/_src/array.py", line 642, in _value
+    npy_value, did_copy = self._single_device_array_to_np_array_did_copy()
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+jax.errors.JaxRuntimeError: RESOURCE_EXHAUSTED: Out of memory while trying to allocate 12.24GiB. [tf-allocator-allocation-error=''] [executable_name='jit_train_step']

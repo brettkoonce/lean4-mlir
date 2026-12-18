@@ -1,0 +1,472 @@
+[pjrt_ffi] allocator: 1 create option(s), memory_fraction=0.970
+I1217 04:36:22.058359 2758456 service.cc:154] XLA service 0x7e0d1004da90 initialized for platform CUDA (this does not guarantee that XLA will be used). Devices:
+I1217 04:36:22.058398 2758456 service.cc:170]   StreamExecutor [0]: NVIDIA GeForce RTX 4060 Ti, Compute Capability 8.9 (Driver: 12.9.0[575.57.8]; Runtime: 12.9.0; Toolkit: 12.9.0; DNN: 9.23.2)
+I1217 04:36:22.058411 2758456 service.cc:170]   StreamExecutor [1]: NVIDIA GeForce RTX 4060 Ti, Compute Capability 8.9 (Driver: 12.9.0[575.57.8]; Runtime: 12.9.0; Toolkit: 12.9.0; DNN: 9.23.2)
+I1217 04:36:22.058414 2758456 service.cc:170]   StreamExecutor [2]: NVIDIA GeForce RTX 4060 Ti, Compute Capability 8.9 (Driver: 12.9.0[575.57.8]; Runtime: 12.9.0; Toolkit: 12.9.0; DNN: 9.23.2)
+I1217 04:36:22.058417 2758456 service.cc:170]   StreamExecutor [3]: NVIDIA GeForce RTX 4060 Ti, Compute Capability 8.9 (Driver: 12.9.0[575.57.8]; Runtime: 12.9.0; Toolkit: 12.9.0; DNN: 9.23.2)
+I1217 04:36:22.061539 2758456 se_gpu_pjrt_client.cc:1342] Using BFC allocator.
+I1217 04:36:22.061568 2758456 gpu_helpers.cc:162] XLA backend allocating 15.11GiB (16221470720 bytes) on device 0 for BFCAllocator.
+I1217 04:36:22.061606 2758456 gpu_helpers.cc:162] XLA backend allocating 15.11GiB (16221470720 bytes) on device 1 for BFCAllocator.
+I1217 04:36:22.061618 2758456 gpu_helpers.cc:162] XLA backend allocating 15.11GiB (16221470720 bytes) on device 2 for BFCAllocator.
+I1217 04:36:22.061629 2758456 gpu_helpers.cc:162] XLA backend allocating 15.11GiB (16221470720 bytes) on device 3 for BFCAllocator.
+I1217 04:36:22.071485 2758456 cuda_dnn.cc:440] Loaded cuDNN version 92302
+[pjrt_ffi] XLA backend: PJRT 0.114, 4 device(s)
+[pjrt_ffi] command buffers: enabled (default)
+[pjrt_ffi] h2d: batched (default)
+[pjrt_ffi] d2h: batched (default)
+[pjrt_ffi] residency: on — parameters stay on the device between steps (default)
+I1217 04:36:28.102325 2758507 subprocess_compilation.cc:349] ptxas warning : Registers are spilled to local memory in function 'gemm_fusion_dot_73', 32 bytes spill stores, 32 bytes spill loads
+
+I1217 04:36:28.227702 2758534 subprocess_compilation.cc:349] ptxas warning : Registers are spilled to local memory in function 'gemm_fusion_dot_73', 32 bytes spill stores, 32 bytes spill loads
+
+I1217 04:36:28.271977 2758522 subprocess_compilation.cc:349] ptxas warning : Registers are spilled to local memory in function 'gemm_fusion_dot_144', 44 bytes spill stores, 44 bytes spill loads
+
+I1217 04:36:28.363147 2758517 subprocess_compilation.cc:349] ptxas warning : Registers are spilled to local memory in function 'gemm_fusion_dot_216', 12 bytes spill stores, 12 bytes spill loads
+
+I1217 04:36:28.484649 2758515 subprocess_compilation.cc:349] ptxas warning : Registers are spilled to local memory in function 'gemm_fusion_dot_144', 8612 bytes spill stores, 8596 bytes spill loads
+
+I1217 04:36:29.126692 2758513 subprocess_compilation.cc:349] ptxas warning : Registers are spilled to local memory in function 'gemm_fusion_dot_75', 8160 bytes spill stores, 8256 bytes spill loads
+
+I1217 04:36:29.173134 2758508 subprocess_compilation.cc:349] ptxas warning : Registers are spilled to local memory in function 'gemm_fusion_dot_3', 44 bytes spill stores, 44 bytes spill loads
+
+I1217 04:36:29.251102 2758527 subprocess_compilation.cc:349] ptxas warning : Registers are spilled to local memory in function 'gemm_fusion_dot_1032', 88 bytes spill stores, 56 bytes spill loads
+
+I1217 04:36:29.575201 2758528 subprocess_compilation.cc:349] ptxas warning : Registers are spilled to local memory in function 'gemm_fusion_dot_75', 72 bytes spill stores, 72 bytes spill loads
+
+I1217 04:36:29.660299 2758510 subprocess_compilation.cc:349] ptxas warning : Registers are spilled to local memory in function 'gemm_fusion_dot_1032', 72 bytes spill stores, 40 bytes spill loads
+
+I1217 04:36:30.154729 2758506 subprocess_compilation.cc:349] ptxas warning : Registers are spilled to local memory in function 'gemm_fusion_dot_3', 8836 bytes spill stores, 8872 bytes spill loads
+
+I1217 04:36:30.240760 2758515 subprocess_compilation.cc:349] ptxas warning : Registers are spilled to local memory in function 'gemm_fusion_dot_147', 48 bytes spill stores, 48 bytes spill loads
+
+I1217 04:36:30.690755 2758526 subprocess_compilation.cc:349] ptxas warning : Registers are spilled to local memory in function 'gemm_fusion_dot_1453', 12 bytes spill stores, 12 bytes spill loads
+
+I1217 04:36:30.698301 2758533 subprocess_compilation.cc:349] ptxas warning : Registers are spilled to local memory in function 'gemm_fusion_dot_1033', 132 bytes spill stores, 72 bytes spill loads
+
+W1217 04:36:33.387399 2758456 hlo_rematerialization.cc:3282] Can't reduce memory use below 10.32GiB (11077013892 bytes) by rematerialization; only reduced to 13.36GiB (14348265092 bytes), down from 18.24GiB (19589869608 bytes) originally
+[pjrt_ffi] compiled verified_mlir/vitbin_emaaccdp2x128x4wxdropeps0000001smxerfbf16_train_step.mlir (@vitbin_emaaccdp2x128x4wxdropeps0000001smxerfbf16_train_step, 1031 outputs, 4 replicas) in 12637 ms
+I1217 04:36:37.393837 2758504 subprocess_compilation.cc:349] ptxas warning : Registers are spilled to local memory in function 'gemm_fusion_dot_5', 4 bytes spill stores, 4 bytes spill loads
+
+I1217 04:36:37.458324 2758532 subprocess_compilation.cc:349] ptxas warning : Registers are spilled to local memory in function 'gemm_fusion_dot_5', 60 bytes spill stores, 60 bytes spill loads
+
+I1217 04:36:37.728630 2758527 subprocess_compilation.cc:349] ptxas warning : Registers are spilled to local memory in function 'gemm_fusion_dot_3', 4 bytes spill stores, 4 bytes spill loads
+
+I1217 04:36:37.834189 2758524 subprocess_compilation.cc:349] ptxas warning : Registers are spilled to local memory in function 'gemm_fusion_dot_5', 9120 bytes spill stores, 9176 bytes spill loads
+
+I1217 04:36:38.275778 2758514 subprocess_compilation.cc:349] ptxas warning : Registers are spilled to local memory in function 'gemm_fusion_dot_3', 9080 bytes spill stores, 9196 bytes spill loads
+
+I1217 04:36:38.422267 2758524 subprocess_compilation.cc:349] ptxas warning : Registers are spilled to local memory in function 'gemm_fusion_dot_3', 60 bytes spill stores, 60 bytes spill loads
+
+I1217 04:36:38.456286 2758522 subprocess_compilation.cc:349] ptxas warning : Registers are spilled to local memory in function 'gemm_fusion_dot_228', 12 bytes spill stores, 4 bytes spill loads
+
+I1217 04:36:38.533431 2758512 subprocess_compilation.cc:349] ptxas warning : Registers are spilled to local memory in function 'gemm_fusion_dot_4', 92 bytes spill stores, 92 bytes spill loads
+
+I1217 04:36:38.750995 2758513 subprocess_compilation.cc:349] ptxas warning : Registers are spilled to local memory in function 'gemm_fusion_dot_4', 1360 bytes spill stores, 1120 bytes spill loads
+
+I1217 04:36:38.775622 2758515 subprocess_compilation.cc:349] ptxas warning : Registers are spilled to local memory in function 'gemm_fusion_dot_228', 240 bytes spill stores, 224 bytes spill loads
+
+I1217 04:36:39.619782 2758505 subprocess_compilation.cc:349] ptxas warning : Registers are spilled to local memory in function 'gemm_fusion_dot_228', 4220 bytes spill stores, 3700 bytes spill loads
+
+[pjrt_ffi] compiled verified_mlir/vitbin_emaaccdp2x128x4wxdropeps0000001smxerfbf16_fwd.mlir (@vitbin_emaaccdp2x128x4wxdropeps0000001smxerfbf16_fwd, 1 outputs, 4 replicas, SHARDED — outputs gathered from every replica) in 5682 ms
+ViT-Base on full 1000-class ImageNet via the VERIFIED renderer → XLA/PJRT → GPU
+  xla/pjrt verified_mlir/vitbin_emaaccdp2x128x4wxdropeps0000001smxerfbf16_train_step.mlir
+  xla/pjrt verified_mlir/vitbin_emaaccdp2x128x4wxdropeps0000001smxerfbf16_fwd.mlir  (eval, SHARDED over 4 replicas)
+  imagenet: val streams per pass (50,000 images at eval width 150528) — nothing is held
+  train 1281167, test 50000; bs 128, ViT-Base (ImageNet-1k) emaaccdp2x128x4wxdropeps0000001smxerfbf16 (cosine→0.000010+warmup 5ep, baseLR 0.001000), He init
+  ▸ LR SCHEDULE: per epoch (timm CosineLRScheduler, t_in_epochs) — warmup 0.000001→0.001000 over 5 epochs, then cosine over all 300 epochs to the floor 0.000010; the rate is constant within an epoch
+  ▸ STOCHASTIC DEPTH: 24 drop sites, keeps #[1.000000, 1.000000, 0.991000, 0.991000, 0.982000, 0.982000, 0.973000, 0.973000, 0.964000, 0.964000, 0.955000, 0.955000, 0.945000, 0.945000, 0.936000, 0.936000, 0.927000, 0.927000, 0.918000, 0.918000, 0.909000, 0.909000, 0.900000, 0.900000] — host-drawn per step, 1/keep folded in, NOT on the resident path. Eval is the identity (drop-free forward).
+  ▸ EMA: region 4 of 5 [θ|m|v|G|ema], shadow starts AT the weights, decay 0.999960 constant from step 0 (timm ModelEma, as DeiT scores; emaWarmup := false). EVAL AND CHECKPOINT SCORE THE SHADOW. ⚠ It advances on APPLY micro-batches only — once per optimizer step, as the reference does.
+  ▸ GRADIENT ACCUMULATION: k = 2, blob region 3 of 5 [θ|m|v|G|ema]. Micro-batch 512 x 2 = EFFECTIVE BATCH 1024. 2502 micro-batches/epoch = 1251 updates/epoch; the LR schedule and Adam's bias correction run on UPDATES, the augmentation and the prefetch on micro-batches.
+  eval batch 32 (the batch @vitbin_fwd was RENDERED at) != train batch 128 — sound because eval is class-batch-independent
+  DATA-PARALLEL: 4 replicas x bs 128 = global batch 512, 2502 steps/epoch
+  EVAL SHARDED: 4 replicas x 32 = 128 test images per invoke, 391 invokes, last one 80 real + 48 pad
+  ▸ INIT: timm/DeiT (σ=0.02 weights + CLS/pos-embed, patch-embed WEIGHT on PyTorch Conv2d default; its bias 0 unless the kind-8 line below)
+  ▸ INIT: patch-embed bias on PyTorch's Conv2d default U(±1/√fan_in) (DeiT leaves it there), not 0
+  ▸ resuming from checkpoint at epoch 3
+WARNING: All log messages before absl::InitializeLog() is called are written to STDERR
+I0000 00:00:1797482202.986399 2759273 cpu_feature_guard.cc:227] This TensorFlow binary is optimized to use available CPU instructions in performance-critical operations.
+To enable the following instructions: AVX2 FMA, in other operations, rebuild TensorFlow with the appropriate compiler flags.
+WARNING: All log messages before absl::InitializeLog() is called are written to STDERR
+I0000 00:00:1797482208.175357 2759385 cpu_feature_guard.cc:227] This TensorFlow binary is optimized to use available CPU instructions in performance-critical operations.
+To enable the following instructions: AVX2 FMA, in other operations, rebuild TensorFlow with the appropriate compiler flags.
+I0000 00:00:1797482208.502802 2759437 tf_record_dataset_op.cc:396] The default buffer size is 262144, which is overridden by the user specified `buffer_size` of 8388608
+WARNING: All log messages before absl::InitializeLog() is called are written to STDERR
+I0000 00:00:1797482214.962595 2759604 cpu_feature_guard.cc:227] This TensorFlow binary is optimized to use available CPU instructions in performance-critical operations.
+To enable the following instructions: AVX2 FMA, in other operations, rebuild TensorFlow with the appropriate compiler flags.
+I0000 00:00:1797482215.331420 2759668 tf_record_dataset_op.cc:396] The default buffer size is 262144, which is overridden by the user specified `buffer_size` of 8388608
+WARNING: All log messages before absl::InitializeLog() is called are written to STDERR
+I0000 00:00:1797482221.738883 2759826 cpu_feature_guard.cc:227] This TensorFlow binary is optimized to use available CPU instructions in performance-critical operations.
+To enable the following instructions: AVX2 FMA, in other operations, rebuild TensorFlow with the appropriate compiler flags.
+I0000 00:00:1797482222.107895 2759890 tf_record_dataset_op.cc:396] The default buffer size is 262144, which is overridden by the user specified `buffer_size` of 8388608
+I0000 00:00:1797482230.532442 2760089 tf_record_dataset_op.cc:396] The default buffer size is 262144, which is overridden by the user specified `buffer_size` of 8388608
+[pjrt_ffi] RESIDENT: @vitbin_emaaccdp2x128x4wxdropeps0000001smxerfbf16_train_step holds 1000 parameter tensors (1651.1 MB) on 4 devices; they stop crossing PCIe from here
+I1217 04:37:15.063432 2758497 cuda_dnn.cc:440] Loaded cuDNN version 92302
+I1217 04:37:15.063508 2758500 cuda_dnn.cc:440] Loaded cuDNN version 92302
+I1217 04:37:15.063542 2758494 cuda_dnn.cc:440] Loaded cuDNN version 92302
+  ▸ MIXUP/CUTMIX: this net's recipe declares SHIM_MIX=both; ON (wire v2, soft float32 targets — the reference recipe). ⚠ λ is drawn from numpy's Generator, not jax.random — agreement with the reference is DISTRIBUTIONAL, never per-step.
+  imagenet shim: jax/.lake/build/generated_vit_tiny_imagenet_shim.py — train split, batch 512, 150528 floats/img (seed 1), wire v4 soft targets [512x1000]
+  imagenet shim: jax/.lake/build/generated_vit_tiny_imagenet_shim.py — train split, batch 512, 150528 floats/img (seed 2), wire v4 soft targets [512x1000]
+  imagenet shim: jax/.lake/build/generated_vit_tiny_imagenet_shim.py — train split, batch 512, 150528 floats/img (seed 3), wire v4 soft targets [512x1000]
+  imagenet shim: jax/.lake/build/generated_vit_tiny_imagenet_shim.py — train split, batch 512, 150528 floats/img (seed 4), wire v4 soft targets [512x1000]
+  imagenet shim: 4 sharded producers (round-robin over batches)
+  ▸ SHIM RESPAWN: one producer every 10 epoch(s), round-robin over 4 — no loader lives past 40 epochs.
+  ▸ SHIM PREFETCH: ON (depth 4 over 4 producer handle(s) — each step's read is issued before the previous step's invoke, one in flight PER HANDLE, so every producer drains during compute instead of blocking in write()). Measured 377 → 224 ms/step on R34/ImageNet 4×bs64 for depth 1. Batch buffers are allocated and freed on the main thread; the pool only fills them.
+  step 0/2502: loss=6.488281
+  step 1/2502: loss=6.578345
+  step 2/2502: loss=6.687399
+  step 100/2502: loss=6.325430
+  step 200/2502: loss=6.204080
+  step 300/2502: loss=6.631650
+  step 400/2502: loss=6.427840
+  step 500/2502: loss=6.176701
+  step 600/2502: loss=6.298151
+  step 700/2502: loss=6.684752
+  step 800/2502: loss=6.527602
+  step 900/2502: loss=6.469029
+  step 1000/2502: loss=6.658454
+  step 1100/2502: loss=6.637753
+  step 1200/2502: loss=6.490497
+  step 1300/2502: loss=6.709074
+  step 1400/2502: loss=6.577376
+  step 1500/2502: loss=6.490148
+  step 1600/2502: loss=6.524708
+  step 1700/2502: loss=6.598558
+  step 1800/2502: loss=6.807357
+  step 1900/2502: loss=6.536543
+  step 2000/2502: loss=6.359558
+  step 2100/2502: loss=6.190191
+  step 2200/2502: loss=6.470208
+  step 2300/2502: loss=6.506413
+  step 2400/2502: loss=6.339285
+  step 2500/2502: loss=6.593955
+WARNING: All log messages before absl::InitializeLog() is called are written to STDERR
+I0000 00:00:1797485041.270582 2765857 cpu_feature_guard.cc:227] This TensorFlow binary is optimized to use available CPU instructions in performance-critical operations.
+To enable the following instructions: AVX2 FMA, in other operations, rebuild TensorFlow with the appropriate compiler flags.
+I0000 00:00:1797485043.391085 2765996 tf_record_dataset_op.cc:396] The default buffer size is 262144, which is overridden by the user specified `buffer_size` of 8388608
+WARNING: All log messages before absl::InitializeLog() is called are written to STDERR
+I0000 00:00:1797485044.223364 2766072 cpu_feature_guard.cc:227] This TensorFlow binary is optimized to use available CPU instructions in performance-critical operations.
+To enable the following instructions: AVX2 FMA, in other operations, rebuild TensorFlow with the appropriate compiler flags.
+I0000 00:00:1797485046.367481 2766227 tf_record_dataset_op.cc:396] The default buffer size is 262144, which is overridden by the user specified `buffer_size` of 8388608
+[pjrt_ffi] RESIDENT: @vitbin_emaaccdp2x128x4wxdropeps0000001smxerfbf16_fwd holds 200 parameter tensors (330.2 MB) on 4 devices; they stop crossing PCIe from here
+Epoch 4/300: loss=6.539723 lr=0.000600
+  imagenet shim: jax/.lake/build/generated_vit_tiny_imagenet_shim.py — validation split, batch 256, 150528 floats/img (seed 0)
+  imagenet shim: jax/.lake/build/generated_vit_tiny_imagenet_shim.py — validation split, batch 256, 150528 floats/img (seed 1)
+  imagenet shim: 2 sharded producers (round-robin over batches)
+  ▸ val: STREAMED per pass — 2 batch-block producer(s), 256-row blocks k, k+2, … read round-robin, nothing held
+  ▸ val = all 50000 streamed (timm's denominator)
+  epoch 4: test_acc = 336/50000 = 0.672000%  top5 = 1192/50000 = 2.384000%  [95% CI 0.60–0.75]
+  step 0/2502: loss=6.439683
+  step 1/2502: loss=6.474334
+  step 2/2502: loss=6.235135
+  step 100/2502: loss=6.344239
+  step 200/2502: loss=6.646703
+  step 300/2502: loss=6.803473
+  step 400/2502: loss=6.729754
+  step 500/2502: loss=6.786834
+  step 600/2502: loss=6.771336
+  step 700/2502: loss=6.667245
+  step 800/2502: loss=6.616549
+  step 900/2502: loss=6.754663
+  step 1000/2502: loss=6.573124
+  step 1100/2502: loss=6.613408
+  step 1200/2502: loss=6.572520
+  step 1300/2502: loss=6.510554
+  step 1400/2502: loss=6.631559
+  step 1500/2502: loss=6.721858
+  step 1600/2502: loss=6.385272
+  step 1700/2502: loss=6.610891
+  step 1800/2502: loss=6.612258
+  step 1900/2502: loss=6.729446
+  step 2000/2502: loss=6.712938
+  step 2100/2502: loss=6.605666
+  step 2200/2502: loss=6.568374
+  step 2300/2502: loss=6.639859
+  step 2400/2502: loss=6.737521
+  step 2500/2502: loss=6.729791
+WARNING: All log messages before absl::InitializeLog() is called are written to STDERR
+I0000 00:00:1797487902.802641 2771173 cpu_feature_guard.cc:227] This TensorFlow binary is optimized to use available CPU instructions in performance-critical operations.
+To enable the following instructions: AVX2 FMA, in other operations, rebuild TensorFlow with the appropriate compiler flags.
+I0000 00:00:1797487904.938599 2771316 tf_record_dataset_op.cc:396] The default buffer size is 262144, which is overridden by the user specified `buffer_size` of 8388608
+WARNING: All log messages before absl::InitializeLog() is called are written to STDERR
+I0000 00:00:1797487905.726684 2771391 cpu_feature_guard.cc:227] This TensorFlow binary is optimized to use available CPU instructions in performance-critical operations.
+To enable the following instructions: AVX2 FMA, in other operations, rebuild TensorFlow with the appropriate compiler flags.
+I0000 00:00:1797487907.874648 2771532 tf_record_dataset_op.cc:396] The default buffer size is 262144, which is overridden by the user specified `buffer_size` of 8388608
+[pjrt_ffi] RESIDENT: @vitbin_emaaccdp2x128x4wxdropeps0000001smxerfbf16_fwd holds 200 parameter tensors (330.2 MB) on 4 devices; they stop crossing PCIe from here
+Epoch 5/300: loss=6.655020 lr=0.000800
+  imagenet shim: jax/.lake/build/generated_vit_tiny_imagenet_shim.py — validation split, batch 256, 150528 floats/img (seed 0)
+  imagenet shim: jax/.lake/build/generated_vit_tiny_imagenet_shim.py — validation split, batch 256, 150528 floats/img (seed 1)
+  imagenet shim: 2 sharded producers (round-robin over batches)
+  ▸ val: STREAMED per pass — 2 batch-block producer(s), 256-row blocks k, k+2, … read round-robin, nothing held
+  ▸ val = all 50000 streamed (timm's denominator)
+  epoch 5: test_acc = 509/50000 = 1.018000%  top5 = 1822/50000 = 3.644000%  [95% CI 0.93–1.11]
+  step 0/2502: loss=6.727083
+  step 1/2502: loss=6.764401
+  step 2/2502: loss=6.786940
+  step 100/2502: loss=6.767835
+  step 200/2502: loss=6.745264
+  step 300/2502: loss=6.546647
+  step 400/2502: loss=6.749137
+  step 500/2502: loss=6.838791
+  step 600/2502: loss=6.834018
+  step 700/2502: loss=6.787535
+  step 800/2502: loss=6.647119
+  step 900/2502: loss=6.727681
+  step 1000/2502: loss=6.477102
+  step 1100/2502: loss=6.765742
+  step 1200/2502: loss=6.882485
+  step 1300/2502: loss=6.823585
+  step 1400/2502: loss=6.839121
+  step 1500/2502: loss=6.709448
+  step 1600/2502: loss=6.638062
+  step 1700/2502: loss=6.687659
+  step 1800/2502: loss=6.651575
+  step 1900/2502: loss=6.770093
+  step 2000/2502: loss=6.737675
+  step 2100/2502: loss=6.690046
+  step 2200/2502: loss=6.847599
+  step 2300/2502: loss=6.656631
+  step 2400/2502: loss=6.722304
+  step 2500/2502: loss=6.798355
+WARNING: All log messages before absl::InitializeLog() is called are written to STDERR
+I0000 00:00:1797490767.157325 2805199 cpu_feature_guard.cc:227] This TensorFlow binary is optimized to use available CPU instructions in performance-critical operations.
+To enable the following instructions: AVX2 FMA, in other operations, rebuild TensorFlow with the appropriate compiler flags.
+I0000 00:00:1797490769.312500 2805339 tf_record_dataset_op.cc:396] The default buffer size is 262144, which is overridden by the user specified `buffer_size` of 8388608
+WARNING: All log messages before absl::InitializeLog() is called are written to STDERR
+I0000 00:00:1797490770.162083 2805414 cpu_feature_guard.cc:227] This TensorFlow binary is optimized to use available CPU instructions in performance-critical operations.
+To enable the following instructions: AVX2 FMA, in other operations, rebuild TensorFlow with the appropriate compiler flags.
+I0000 00:00:1797490772.269104 2805554 tf_record_dataset_op.cc:396] The default buffer size is 262144, which is overridden by the user specified `buffer_size` of 8388608
+[pjrt_ffi] RESIDENT: @vitbin_emaaccdp2x128x4wxdropeps0000001smxerfbf16_fwd holds 200 parameter tensors (330.2 MB) on 4 devices; they stop crossing PCIe from here
+Epoch 6/300: loss=6.710414 lr=0.000999
+  imagenet shim: jax/.lake/build/generated_vit_tiny_imagenet_shim.py — validation split, batch 256, 150528 floats/img (seed 0)
+  imagenet shim: jax/.lake/build/generated_vit_tiny_imagenet_shim.py — validation split, batch 256, 150528 floats/img (seed 1)
+  imagenet shim: 2 sharded producers (round-robin over batches)
+  ▸ val: STREAMED per pass — 2 batch-block producer(s), 256-row blocks k, k+2, … read round-robin, nothing held
+  ▸ val = all 50000 streamed (timm's denominator)
+  epoch 6: test_acc = 681/50000 = 1.362000%  top5 = 2166/50000 = 4.332000%  [95% CI 1.26–1.47]
+  step 0/2502: loss=6.511495
+  step 1/2502: loss=6.824254
+  step 2/2502: loss=6.744338
+  step 100/2502: loss=6.823352
+  step 200/2502: loss=6.739742
+  step 300/2502: loss=6.776948
+  step 400/2502: loss=6.620866
+  step 500/2502: loss=6.807209
+  step 600/2502: loss=6.640688
+  step 700/2502: loss=6.831205
+  step 800/2502: loss=6.491028
+  step 900/2502: loss=6.751338
+  step 1000/2502: loss=6.716620
+  step 1100/2502: loss=6.714549
+  step 1200/2502: loss=6.769184
+  step 1300/2502: loss=6.766521
+  step 1400/2502: loss=6.787458
+  step 1500/2502: loss=6.786251
+  step 1600/2502: loss=6.698702
+  step 1700/2502: loss=6.775606
+  step 1800/2502: loss=6.792172
+  step 1900/2502: loss=6.781838
+  step 2000/2502: loss=6.546321
+  step 2100/2502: loss=6.675086
+  step 2200/2502: loss=6.787479
+  step 2300/2502: loss=6.919389
+  step 2400/2502: loss=6.536991
+  step 2500/2502: loss=6.760379
+WARNING: All log messages before absl::InitializeLog() is called are written to STDERR
+I0000 00:00:1797493630.765472 2811568 cpu_feature_guard.cc:227] This TensorFlow binary is optimized to use available CPU instructions in performance-critical operations.
+To enable the following instructions: AVX2 FMA, in other operations, rebuild TensorFlow with the appropriate compiler flags.
+I0000 00:00:1797493632.942375 2811711 tf_record_dataset_op.cc:396] The default buffer size is 262144, which is overridden by the user specified `buffer_size` of 8388608
+WARNING: All log messages before absl::InitializeLog() is called are written to STDERR
+I0000 00:00:1797493633.764090 2811786 cpu_feature_guard.cc:227] This TensorFlow binary is optimized to use available CPU instructions in performance-critical operations.
+To enable the following instructions: AVX2 FMA, in other operations, rebuild TensorFlow with the appropriate compiler flags.
+I0000 00:00:1797493635.881975 2811927 tf_record_dataset_op.cc:396] The default buffer size is 262144, which is overridden by the user specified `buffer_size` of 8388608
+[pjrt_ffi] RESIDENT: @vitbin_emaaccdp2x128x4wxdropeps0000001smxerfbf16_fwd holds 200 parameter tensors (330.2 MB) on 4 devices; they stop crossing PCIe from here
+Epoch 7/300: loss=6.683423 lr=0.000999
+  imagenet shim: jax/.lake/build/generated_vit_tiny_imagenet_shim.py — validation split, batch 256, 150528 floats/img (seed 0)
+  imagenet shim: jax/.lake/build/generated_vit_tiny_imagenet_shim.py — validation split, batch 256, 150528 floats/img (seed 1)
+  imagenet shim: 2 sharded producers (round-robin over batches)
+  ▸ val: STREAMED per pass — 2 batch-block producer(s), 256-row blocks k, k+2, … read round-robin, nothing held
+  ▸ val = all 50000 streamed (timm's denominator)
+  epoch 7: test_acc = 729/50000 = 1.458000%  top5 = 2312/50000 = 4.624000%  [95% CI 1.36–1.57]
+  step 0/2502: loss=6.576427
+  step 1/2502: loss=6.829664
+  step 2/2502: loss=6.832921
+  step 100/2502: loss=6.740689
+  step 200/2502: loss=6.664559
+  step 300/2502: loss=6.664687
+  step 400/2502: loss=6.743952
+  step 500/2502: loss=6.729774
+  step 600/2502: loss=6.747404
+  step 700/2502: loss=6.527310
+  step 800/2502: loss=6.730605
+  step 900/2502: loss=6.614664
+  step 1000/2502: loss=6.853576
+  step 1100/2502: loss=6.718436
+  step 1200/2502: loss=6.760400
+  step 1300/2502: loss=6.824611
+  step 1400/2502: loss=6.710598
+  step 1500/2502: loss=6.556662
+  step 1600/2502: loss=6.711533
+  step 1700/2502: loss=6.697536
+  step 1800/2502: loss=6.450707
+  step 1900/2502: loss=6.337481
+  step 2000/2502: loss=6.785093
+  step 2100/2502: loss=6.684969
+  step 2200/2502: loss=6.805918
+  step 2300/2502: loss=6.673767
+  step 2400/2502: loss=6.746749
+  step 2500/2502: loss=6.679674
+WARNING: All log messages before absl::InitializeLog() is called are written to STDERR
+I0000 00:00:1797496505.392735 2816689 cpu_feature_guard.cc:227] This TensorFlow binary is optimized to use available CPU instructions in performance-critical operations.
+To enable the following instructions: AVX2 FMA, in other operations, rebuild TensorFlow with the appropriate compiler flags.
+I0000 00:00:1797496507.541709 2816829 tf_record_dataset_op.cc:396] The default buffer size is 262144, which is overridden by the user specified `buffer_size` of 8388608
+WARNING: All log messages before absl::InitializeLog() is called are written to STDERR
+I0000 00:00:1797496508.359030 2816904 cpu_feature_guard.cc:227] This TensorFlow binary is optimized to use available CPU instructions in performance-critical operations.
+To enable the following instructions: AVX2 FMA, in other operations, rebuild TensorFlow with the appropriate compiler flags.
+I0000 00:00:1797496510.496367 2817050 tf_record_dataset_op.cc:396] The default buffer size is 262144, which is overridden by the user specified `buffer_size` of 8388608
+[pjrt_ffi] RESIDENT: @vitbin_emaaccdp2x128x4wxdropeps0000001smxerfbf16_fwd holds 200 parameter tensors (330.2 MB) on 4 devices; they stop crossing PCIe from here
+Epoch 8/300: loss=6.666027 lr=0.000999
+  imagenet shim: jax/.lake/build/generated_vit_tiny_imagenet_shim.py — validation split, batch 256, 150528 floats/img (seed 0)
+  imagenet shim: jax/.lake/build/generated_vit_tiny_imagenet_shim.py — validation split, batch 256, 150528 floats/img (seed 1)
+  imagenet shim: 2 sharded producers (round-robin over batches)
+  ▸ val: STREAMED per pass — 2 batch-block producer(s), 256-row blocks k, k+2, … read round-robin, nothing held
+  ▸ val = all 50000 streamed (timm's denominator)
+  epoch 8: test_acc = 793/50000 = 1.586000%  top5 = 2437/50000 = 4.874000%  [95% CI 1.48–1.70]
+  step 0/2502: loss=6.700423
+  step 1/2502: loss=6.783671
+  step 2/2502: loss=6.793707
+  step 100/2502: loss=6.437380
+  step 200/2502: loss=6.508406
+  step 300/2502: loss=6.578900
+  step 400/2502: loss=6.256783
+  step 500/2502: loss=6.555149
+  step 600/2502: loss=6.426579
+  step 700/2502: loss=6.711995
+  step 800/2502: loss=6.731645
+  step 900/2502: loss=6.809757
+  step 1000/2502: loss=6.631702
+  step 1100/2502: loss=6.377136
+  step 1200/2502: loss=6.306271
+  step 1300/2502: loss=6.656670
+  step 1400/2502: loss=6.600961
+  step 1500/2502: loss=6.578683
+  step 1600/2502: loss=6.390898
+  step 1700/2502: loss=6.622972
+  step 1800/2502: loss=6.656321
+  step 1900/2502: loss=6.684659
+  step 2000/2502: loss=6.650489
+  step 2100/2502: loss=6.450903
+  step 2200/2502: loss=6.624520
+  step 2300/2502: loss=6.452597
+  step 2400/2502: loss=6.506304
+  step 2500/2502: loss=6.315553
+WARNING: All log messages before absl::InitializeLog() is called are written to STDERR
+I0000 00:00:1797499370.170777 2822043 cpu_feature_guard.cc:227] This TensorFlow binary is optimized to use available CPU instructions in performance-critical operations.
+To enable the following instructions: AVX2 FMA, in other operations, rebuild TensorFlow with the appropriate compiler flags.
+I0000 00:00:1797499372.343712 2822183 tf_record_dataset_op.cc:396] The default buffer size is 262144, which is overridden by the user specified `buffer_size` of 8388608
+WARNING: All log messages before absl::InitializeLog() is called are written to STDERR
+I0000 00:00:1797499373.116482 2822258 cpu_feature_guard.cc:227] This TensorFlow binary is optimized to use available CPU instructions in performance-critical operations.
+To enable the following instructions: AVX2 FMA, in other operations, rebuild TensorFlow with the appropriate compiler flags.
+I0000 00:00:1797499375.207304 2822398 tf_record_dataset_op.cc:396] The default buffer size is 262144, which is overridden by the user specified `buffer_size` of 8388608
+[pjrt_ffi] RESIDENT: @vitbin_emaaccdp2x128x4wxdropeps0000001smxerfbf16_fwd holds 200 parameter tensors (330.2 MB) on 4 devices; they stop crossing PCIe from here
+Epoch 9/300: loss=6.609069 lr=0.000998
+  imagenet shim: jax/.lake/build/generated_vit_tiny_imagenet_shim.py — validation split, batch 256, 150528 floats/img (seed 0)
+  imagenet shim: jax/.lake/build/generated_vit_tiny_imagenet_shim.py — validation split, batch 256, 150528 floats/img (seed 1)
+  imagenet shim: 2 sharded producers (round-robin over batches)
+  ▸ val: STREAMED per pass — 2 batch-block producer(s), 256-row blocks k, k+2, … read round-robin, nothing held
+  ▸ val = all 50000 streamed (timm's denominator)
+  epoch 9: test_acc = 869/50000 = 1.738000%  top5 = 2630/50000 = 5.260000%  [95% CI 1.63–1.86]
+  step 0/2502: loss=6.654727
+  step 1/2502: loss=6.567866
+  step 2/2502: loss=6.425025
+  step 100/2502: loss=6.457542
+  step 200/2502: loss=6.666938
+  step 300/2502: loss=6.661879
+  step 400/2502: loss=6.215238
+  step 500/2502: loss=6.625410
+  step 600/2502: loss=6.683484
+  step 700/2502: loss=6.418066
+  step 800/2502: loss=6.703736
+  step 900/2502: loss=6.542186
+  step 1000/2502: loss=6.303226
+  step 1100/2502: loss=6.636344
+  step 1200/2502: loss=6.612464
+  step 1300/2502: loss=6.253032
+  step 1400/2502: loss=6.689316
+  step 1500/2502: loss=6.811279
+  step 1600/2502: loss=6.142665
+  step 1700/2502: loss=6.728692
+  step 1800/2502: loss=6.534382
+  step 1900/2502: loss=6.560327
+  step 2000/2502: loss=6.307818
+  step 2100/2502: loss=6.686600
+  step 2200/2502: loss=6.545084
+  step 2300/2502: loss=6.744115
+  step 2400/2502: loss=6.174422
+  step 2500/2502: loss=6.571431
+WARNING: All log messages before absl::InitializeLog() is called are written to STDERR
+I0000 00:00:1797502232.749462 2827006 cpu_feature_guard.cc:227] This TensorFlow binary is optimized to use available CPU instructions in performance-critical operations.
+To enable the following instructions: AVX2 FMA, in other operations, rebuild TensorFlow with the appropriate compiler flags.
+I0000 00:00:1797502234.944157 2827147 tf_record_dataset_op.cc:396] The default buffer size is 262144, which is overridden by the user specified `buffer_size` of 8388608
+WARNING: All log messages before absl::InitializeLog() is called are written to STDERR
+I0000 00:00:1797502235.650989 2827222 cpu_feature_guard.cc:227] This TensorFlow binary is optimized to use available CPU instructions in performance-critical operations.
+To enable the following instructions: AVX2 FMA, in other operations, rebuild TensorFlow with the appropriate compiler flags.
+I0000 00:00:1797502237.845460 2827368 tf_record_dataset_op.cc:396] The default buffer size is 262144, which is overridden by the user specified `buffer_size` of 8388608
+[pjrt_ffi] RESIDENT: @vitbin_emaaccdp2x128x4wxdropeps0000001smxerfbf16_fwd holds 200 parameter tensors (330.2 MB) on 4 devices; they stop crossing PCIe from here
+Epoch 10/300: loss=6.531014 lr=0.000998
+  imagenet shim: jax/.lake/build/generated_vit_tiny_imagenet_shim.py — validation split, batch 256, 150528 floats/img (seed 0)
+  imagenet shim: jax/.lake/build/generated_vit_tiny_imagenet_shim.py — validation split, batch 256, 150528 floats/img (seed 1)
+  imagenet shim: 2 sharded producers (round-robin over batches)
+  ▸ val: STREAMED per pass — 2 batch-block producer(s), 256-row blocks k, k+2, … read round-robin, nothing held
+  ▸ val = all 50000 streamed (timm's denominator)
+  epoch 10: test_acc = 968/50000 = 1.936000%  top5 = 2930/50000 = 5.860000%  [95% CI 1.82–2.06]
+WARNING: All log messages before absl::InitializeLog() is called are written to STDERR
+I0000 00:00:1797502296.280688 2827637 cpu_feature_guard.cc:227] This TensorFlow binary is optimized to use available CPU instructions in performance-critical operations.
+To enable the following instructions: AVX2 FMA, in other operations, rebuild TensorFlow with the appropriate compiler flags.
+  imagenet shim: jax/.lake/build/generated_vit_tiny_imagenet_shim.py — train split, batch 512, 150528 floats/img (seed 5), wire v4 soft targets [512x1000]
+  ▸ shim respawn: producer 0 of 4 replaced after epoch 10 (generation 1, seed 5)
+I0000 00:00:1797502301.784451 2827788 tf_record_dataset_op.cc:396] The default buffer size is 262144, which is overridden by the user specified `buffer_size` of 8388608
+  step 0/2502: loss=6.253023
+  step 1/2502: loss=6.581682
+  step 2/2502: loss=6.672506
+  step 100/2502: loss=6.588421
+  step 200/2502: loss=6.084626
+  step 300/2502: loss=6.437654
+  step 400/2502: loss=6.707424
+  step 500/2502: loss=5.966842
+  step 600/2502: loss=6.302971
+  step 700/2502: loss=6.495728
+  step 800/2502: loss=6.085070
+  step 900/2502: loss=6.453832
+  step 1000/2502: loss=6.217318
+  step 1100/2502: loss=6.663752
+  step 1200/2502: loss=6.489946
+  step 1300/2502: loss=6.602305
+  step 1400/2502: loss=6.597862
+  step 1500/2502: loss=6.402976
+  step 1600/2502: loss=6.690886
+  step 1700/2502: loss=6.345579
+  step 1800/2502: loss=6.008294
+  step 1900/2502: loss=6.434260
+  step 2000/2502: loss=5.963912
+  step 2100/2502: loss=6.482882
+  step 2200/2502: loss=5.764209
+  step 2300/2502: loss=6.227945
+  step 2400/2502: loss=6.536222
+  step 2500/2502: loss=6.157082
+WARNING: All log messages before absl::InitializeLog() is called are written to STDERR
+I0000 00:00:1797505104.538559 2833017 cpu_feature_guard.cc:227] This TensorFlow binary is optimized to use available CPU instructions in performance-critical operations.
+To enable the following instructions: AVX2 FMA, in other operations, rebuild TensorFlow with the appropriate compiler flags.
+I0000 00:00:1797505106.701672 2833156 tf_record_dataset_op.cc:396] The default buffer size is 262144, which is overridden by the user specified `buffer_size` of 8388608
+WARNING: All log messages before absl::InitializeLog() is called are written to STDERR
+I0000 00:00:1797505107.504783 2833232 cpu_feature_guard.cc:227] This TensorFlow binary is optimized to use available CPU instructions in performance-critical operations.
+To enable the following instructions: AVX2 FMA, in other operations, rebuild TensorFlow with the appropriate compiler flags.
+I0000 00:00:1797505109.645176 2833374 tf_record_dataset_op.cc:396] The default buffer size is 262144, which is overridden by the user specified `buffer_size` of 8388608
+[pjrt_ffi] RESIDENT: @vitbin_emaaccdp2x128x4wxdropeps0000001smxerfbf16_fwd holds 200 parameter tensors (330.2 MB) on 4 devices; they stop crossing PCIe from here
+Epoch 11/300: loss=6.425136 lr=0.000997
+  imagenet shim: jax/.lake/build/generated_vit_tiny_imagenet_shim.py — validation split, batch 256, 150528 floats/img (seed 0)
+  imagenet shim: jax/.lake/build/generated_vit_tiny_imagenet_shim.py — validation split, batch 256, 150528 floats/img (seed 1)
+  imagenet shim: 2 sharded producers (round-robin over batches)
+  ▸ val: STREAMED per pass — 2 batch-block producer(s), 256-row blocks k, k+2, … read round-robin, nothing held
+  ▸ val = all 50000 streamed (timm's denominator)
+  epoch 11: test_acc = 1072/50000 = 2.144000%  top5 = 3360/50000 = 6.720000%  [95% CI 2.02–2.27]
+done (trained ViT-Base (ImageNet-1k) emaaccdp2x128x4wxdropeps0000001smxerfbf16 + cosine→0.000010/warmup via packed threading).
