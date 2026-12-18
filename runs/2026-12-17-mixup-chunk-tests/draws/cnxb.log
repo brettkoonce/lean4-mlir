@@ -1,0 +1,24 @@
+JAX generated_convnext_b_imagenet.py: BATCH_SIZE 4096, MIX_CHUNKS 16 -> 256 rows a chunk, GRAD_ACCUM 16, mixup a=0.8, cutmix a=1.0, p(cutmix)=0.5, label smoothing folded into the target 0.1
+  PASS chunks tile the 256-row accumulation micro-batch (1 chunk(s) each)
+  PASS JAX [4096 rows]: every row of the target sums to 1
+  PASS JAX [4096 rows]: each row mixes only with its mirror row inside its own 256-row chunk
+  PASS JAX [4096 rows]: one lambda per chunk
+  PASS JAX [4096 rows]: each chunk is wholly Mixup or wholly CutMix as its coin says
+  PASS JAX [4096 rows]: pixels match the target weights (one box per CutMix chunk)
+  PASS JAX [4096 rows]: chunks drew different lambdas [0.695, 0.829, 0.158, 0.424, 0.328, 0.783, 0.929, 0.923, 0.427, 0.879, 0.188, 0.509, 0.011, 0.605, 0.924, 0.962]
+shim generated_convnext_tiny_imagenet_shim.py: 256-row record, drawn per 256 rows, mixup a=0.8, cutmix a=1.0, p(cutmix)=0.5
+  PASS the two paths carry the same alphas and switch probability
+  PASS the two paths draw over the same number of rows (256 vs 256)
+  PASS shim [256 rows, step 0]: every row of the target sums to 1
+  PASS shim [256 rows, step 0]: each row mixes only with its mirror row inside its own 256-row chunk
+  PASS shim [256 rows, step 0]: one lambda per chunk
+  PASS shim [256 rows, step 0]: each chunk is wholly Mixup or wholly CutMix as its coin says
+  PASS shim [256 rows, step 0]: pixels match the target weights (one box per CutMix chunk)
+draws: JAX 8000, shim 8000;  CutMix share JAX 0.4918 (z 1.48), shim 0.4934 (z 1.19)
+  PASS CutMix share is 0.5 on both paths
+Mixup lambda: JAX mean 0.4997 quantiles [0.075, 0.219, 0.494, 0.782, 0.932] | shim mean 0.5152 quantiles [0.077, 0.234, 0.53, 0.794, 0.937] | KS D 0.0328 p 0.025
+  PASS Mixup lambda: the two paths draw from the same distribution (two-sample KS)
+  against Beta(0.8,0.8): JAX D 0.0087 p 0.913, shim D 0.0282 p 0.003; exact 0 or 1: JAX 0.0000, shim 0.0000
+CutMix kept area: JAX mean 0.6858 quantiles [0.435, 0.563, 0.703, 0.827, 0.921] | shim mean 0.6808 quantiles [0.423, 0.552, 0.694, 0.828, 0.923] | KS D 0.0202 p 0.392
+  PASS CutMix kept area: the two paths draw from the same distribution (two-sample KS)
+RESULT all checks pass

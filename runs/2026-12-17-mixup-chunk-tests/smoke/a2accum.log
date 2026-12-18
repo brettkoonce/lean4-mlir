@@ -1,0 +1,43 @@
+ResNet-50 (ImageNet) · Lean 4 → JAX
+  Conv(3→64,7x7/2)+BN → Pool(3x3) → BN3(64→256,s1) → BN4(256→512,s2) → BN6(512→1024,s2) → BN3(1024→2048,s2) → GAP → 2048→1000
+
+ImageNet (1000-class) — tfds streaming pipeline
+lr=0.005000  batch_size=2048 (4 devices x 512)  epochs=300  params=25557032
+steps_per_epoch=625  total_steps=187500
+grad-accum=4x  micro_batch=512 (4 devices x 128)  -> effective_batch=2048  (LR targets effective)
+backend=gpu  devices=[CudaDevice(id=0), CudaDevice(id=1), CudaDevice(id=2), CudaDevice(id=3)]
+repeated-aug=3x (timm RASampler placement: the copies adjacent, in one optimizer step)
+Starting training...
+  step 100/187500  loss=0.6045  lr=0.0001  (1536.0ms/step avg)
+  step 200/187500  loss=0.4865  lr=0.0001  (1454.0ms/step avg)
+  step 300/187500  loss=0.3765  lr=0.0001  (1427.0ms/step avg)
+  step 400/187500  loss=0.2781  lr=0.0001  (1414.0ms/step avg)
+  step 500/187500  loss=0.1946  lr=0.0001  (1405.0ms/step avg)
+  step 600/187500  loss=0.1308  lr=0.0001  (1399.0ms/step avg)
+  Running validation ...
+  eval: f32 forward (evalF32)
+[Epoch 1] lr=0.0001 loss(train_avg)=0.383 val_top1=40/50000 (0.0008) val_top5=0.005 val_loss=7.0401  [873.6s train, 20.3s val]
+saved 54 param-groups to /home/skoonce/mix_smoke/a2accum_e1.bin (102228128 bytes)
+  saved full train state -> /home/skoonce/mix_smoke/a2accum_e1.state.npz (590 arrays, step=625)
+  step 700/187500  loss=0.0099  lr=0.00108  (1425.0ms/step avg)
+  step 800/187500  loss=0.0105  lr=0.00108  (1418.0ms/step avg)
+  step 900/187500  loss=0.0127  lr=0.00108  (1413.0ms/step avg)
+  step 1000/187500  loss=0.0102  lr=0.00108  (1409.0ms/step avg)
+  step 1100/187500  loss=0.0101  lr=0.00108  (1405.0ms/step avg)
+  step 1200/187500  loss=0.01  lr=0.00108  (1403.0ms/step avg)
+  Running validation ...
+  eval: f32 forward (evalF32)
+[Epoch 2] lr=0.00108 loss(train_avg)=0.0134 val_top1=1036/50000 (0.0207) val_top5=0.0716 val_loss=6.167  [857.0s train, 18.0s val]
+saved 54 param-groups to /home/skoonce/mix_smoke/a2accum_e2.bin (102228128 bytes)
+  saved full train state -> /home/skoonce/mix_smoke/a2accum_e2.state.npz (590 arrays, step=1250)
+  step 1300/187500  loss=0.0091  lr=0.00206  (1415.0ms/step avg)
+  step 1400/187500  loss=0.0107  lr=0.00206  (1411.0ms/step avg)
+  step 1500/187500  loss=0.009  lr=0.00206  (1409.0ms/step avg)
+  step 1600/187500  loss=0.0097  lr=0.00206  (1406.0ms/step avg)
+  step 1700/187500  loss=0.0089  lr=0.00206  (1404.0ms/step avg)
+  step 1800/187500  loss=0.0114  lr=0.00206  (1402.0ms/step avg)
+  Running validation ...
+  eval: f32 forward (evalF32)
+[Epoch 3] lr=0.00206 loss(train_avg)=0.01 val_top1=2290/50000 (0.0458) val_top5=0.1361 val_loss=5.6425  [856.9s train, 18.7s val]
+saved 54 param-groups to /home/skoonce/mix_smoke/a2accum_e3.bin (102228128 bytes)
+  saved full train state -> /home/skoonce/mix_smoke/a2accum_e3.state.npz (590 arrays, step=1875)
