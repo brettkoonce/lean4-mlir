@@ -297,6 +297,13 @@ NO_PARTNER = {
   "vitbin_emaaccdp2x128x4wxdropeps0000001smxerfbf16_fwd.mlir":
                            "the same at the exact GELU; its only step is the smx bf16 drop "
                            "accumulated 2 x at 4 x 128",
+  "vitbin_emaaccdp2x128x4wxdropeps0000001smxqkf32bf16_fwd.mlir":
+                           "ViT-B's DeiT's-batch eval forward for the f32 query/key render (2026-12-18): "
+                           "the smx forward under this name, drop-free f32 at B=32; its only step is the "
+                           "smx qkf32 bf16 drop accumulated 2 x at 4 x 128",
+  "vitbin_emaaccdp2x128x4wxdropeps0000001smxqkf32erfbf16_fwd.mlir":
+                           "the same at the exact GELU; its only step is the smx qkf32 bf16 drop "
+                           "accumulated 2 x at 4 x 128",
   "vitsin_emadp512wxdropeps0000001smxbf16_fwd.mlir":
                            "ViT-S's two-card eval forward with the attention softmax max-shifted: drop-free "
                            "f32 at B=256; its only step is the smx bf16 drop at 2 x 512",

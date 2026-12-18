@@ -715,6 +715,18 @@ private def erfSpellings : List String :=
 #guard erfOn "emadp256x4wxdropeps0000001smxerfbf16" == true
 #guard erfOn "emadp256x4wxdropeps0000001smxbf16" == false
 #guard VerifiedVariant.evalTag "emadp256x4wxdropeps0000001smxerfbf16" == "_eps0000001"
+-- The f32 query/key path (2026-12-18): `qkf32` between `smx` and `erf`. A render choice like `smx`
+-- — the same operands, regions, scalars and masks — so every predicate reads the `qkf32` spelling
+-- as it reads the `smx` one beside it.
+#guard ["emaaccdp2x128x4wxdropeps0000001smxqkf32erfbf16",
+    "emaaccdp2x128x4wxdropeps0000001smxqkf32bf16"].all (fun v =>
+  let t := v.replace "qkf32" ""
+  nRegions v == nRegions t && nScalars v == nScalars t && emaRegion v == emaRegion t &&
+  sdOn v == sdOn t && cdOn v == cdOn t && accOn v == accOn t && rmsOn v == rmsOn t &&
+  lambOn v == lambOn t && bceOn v == bceOn t && erfOn v == erfOn t && accK v == accK t &&
+  VerifiedVariant.evalTag v == VerifiedVariant.evalTag t)
+#guard erfOn "emaaccdp2x128x4wxdropeps0000001smxqkf32erfbf16" == true
+#guard erfOn "emaaccdp2x128x4wxdropeps0000001smxqkf32bf16" == false
 -- `fwdStem`: the forward a variant with none of its own scores through.
 #guard fwdStem "convnextin" "emadpwxclipdroperfbf16" == "convnextin_erf_fwd"
 #guard fwdStem "convnextin" "emadpwxclipdropbf16" == "convnextin_fwd"
@@ -742,14 +754,14 @@ private def erfSpellings : List String :=
         checkGeluWorld variant s!"{dir}/{f}" fwd
         pairs := pairs + 1
         if erfOn variant then erfs := erfs + 1
-  -- 65 at each form since the two-card renders (ConvNeXt-S/B `emaaccdp16x128…`, ViT-S
+  -- 66 at each form since ViT-B's f32 query/key render (`…smxqkf32…`, 2026-12-18); 65 since the two-card renders (ConvNeXt-S/B `emaaccdp16x128…`, ViT-S
   -- `emadp512…smx…`, ViT-B `emaaccdp2x256…smx…`) and ConvNeXt-S/B's once-per-cycle `cyc` renders
   -- (2026-11), after the 59 of ViT-S's and ViT-B's max-shifted-softmax pairs
   -- (`vit{s,b}in_…eps0000001smx{erf,}bf16`, 2026-10-14), after Ti's 57 (the same day), after ConvNeXt's official-batch pairs' 56 (2026-10-12), the ViT-S / ViT-B
   -- DeiT-recipe pairs' 53 (2026-10-11) and Ti's 51; a new ImageNet ViT / ConvNeXt render lands with
   -- its twin, so the two counts stay equal.
-  unless pairs == 130 && erfs == 65 do
-    throw <| IO.userError s!"{pairs} train steps paired ({erfs} erf, {pairs - erfs} tanh), expected 130 (65 at each form)"
+  unless pairs == 132 && erfs == 66 do
+    throw <| IO.userError s!"{pairs} train steps paired ({erfs} erf, {pairs - erfs} tanh), expected 132 (66 at each form)"
   IO.println s!"✓ checkGeluWorld: {pairs} train steps ({erfs} erf, {pairs - erfs} tanh) score through a forward at their own form"
 
 -- The three mixed pairs, each refused, and refused by the artifact that is wrong. (A Bool

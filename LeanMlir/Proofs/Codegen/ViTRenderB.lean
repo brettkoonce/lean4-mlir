@@ -104,7 +104,17 @@ def vBlockFwdB (gf : GeluForm) (V : VitDims) (vbB : Nat) (pfx xin : String) (dro
     -- plain `exp` overflows f32 above a score of 88.72; the DeiT-recipe verified ViT-Ti hit 90.0
     -- at epoch 3 and went NaN (runs/2026-10-14-vit-deit-verified-nan-diag). Same function
     -- (`rowSoftmaxShiftFlat_eq`, `den_softmaxRowBackShiftB_eq`); variant marker `smx`.
-    (smShift : Bool := false) :
+    (smShift : Bool := false)
+    -- **The query/key path in f32 inside a bf16 render**, TRAILING and defaulted `false`, so every
+    -- committed artifact re-renders byte-identically. At `bf16 && qkF32` the Wq and Wk
+    -- projections and each head's `Q·Kᵀ` are emitted as the f32 dots an f32 render emits; Wv, the
+    -- `P·V` product, the out-projection and the MLP stay bf16. Measured on ViT-B at DeiT's recipe
+    -- (2026-12-17, verified and JAX, the same epoch-3 state): the block-0 scores reach the
+    -- thousands in warmup, a bf16 score at that size is rounded to steps the softmax cannot
+    -- resolve, the early blocks' gradient is noise and the run sits at loss 6.75; with these
+    -- sites in f32 it leaves the plateau, at +14% step time against +27% for all of attention.
+    -- Variant marker `qkf32`, after `smx`. No effect at `bf16 := false`.
+    (qkF32 : Bool := false) :
     StateM Proofs.StableHLO.EmitS (String × BSaves) := do
   let vbTok := V.tok
   let vbD := V.d
@@ -117,13 +127,15 @@ def vBlockFwdB (gf : GeluForm) (V : VitDims) (vbB : Nat) (pfx xin : String) (dro
   let dpA := drop.map (fun i => dpName (vitSiteIdx i 0))
   let dpM := drop.map (fun i => dpName (vitSiteIdx i 1))
   let (c1, ln1) ← vecLnSiteB vbB V.tok V.d eps s!"%{pfx}g1" s!"%{pfx}bt1" xin
-  let qkv := fun (w b : String) => pretty vbB (.batchOp (N := vbB)
-      (.denseRowAt bf16 (N := vbTok) (a := vbD) (c := vbD) zrnd w b (0 : Mat vbD vbD)
+  -- the precision of the query/key sites: bf16 only where the render is and `qkF32` is not set
+  let bfQK := bf16 && !qkF32
+  let qkv := fun (bf : Bool) (w b : String) => pretty vbB (.batchOp (N := vbB)
+      (.denseRowAt bf (N := vbTok) (a := vbD) (c := vbD) zrnd w b (0 : Mat vbD vbD)
           (0 : Vec vbD))
       (.operand ln1 (0 : Vec (vbB*(vbTok*vbD)))))
-  let (cq, q) ← qkv s!"%{pfx}Wq" s!"%{pfx}bq"
-  let (ck, k) ← qkv s!"%{pfx}Wk" s!"%{pfx}bk"
-  let (cv, v) ← qkv s!"%{pfx}Wv" s!"%{pfx}bv"
+  let (cq, q) ← qkv bfQK s!"%{pfx}Wq" s!"%{pfx}bq"
+  let (ck, k) ← qkv bfQK s!"%{pfx}Wk" s!"%{pfx}bk"
+  let (cv, v) ← qkv bf16 s!"%{pfx}Wv" s!"%{pfx}bv"
   let mut code := c1 ++ cq ++ ck ++ cv
   let mut acc : String := ""
   let mut qss : Array String := #[]; let mut kss : Array String := #[]; let mut vss : Array String := #[]
@@ -141,7 +153,7 @@ def vBlockFwdB (gf : GeluForm) (V : VitDims) (vbB : Nat) (pfx xin : String) (dro
     let (cvs, vs) ← hslice v
     let (ckt, kt) ← pretty vbB (.batchOp (N := vbB) (.transpose (m := vbTok) (n := vbHd))
         (.operand ks (0 : Vec (vbB*(vbTok*vbHd)))))
-    let (cmm, qk) ← pretty vbB (.matmulFBAt bf16 (N := vbB) (m := vbTok) (k := vbHd) (n := vbTok)
+    let (cmm, qk) ← pretty vbB (.matmulFBAt bfQK (N := vbB) (m := vbTok) (k := vbHd) (n := vbTok)
           zrnd
           (.operand qs (0 : Vec (vbB*(vbTok*vbHd))))
           (.operand kt (0 : Vec (vbB*(vbHd*vbTok)))))
@@ -220,7 +232,9 @@ def vitFwd12B (gf : GeluForm) (V : VitDims) (vbB : Nat) (nClasses : Nat) (sd : B
     -- LayerNorm ε, `vBlockFwdB`'s; it reaches all 25 LN sites (2 per block + the final one).
     (eps : String := vEPS)
     -- `vBlockFwdB`'s, to all 12 blocks.
-    (smShift : Bool := false) :
+    (smShift : Bool := false)
+    -- `vBlockFwdB`'s, to all 12 blocks.
+    (qkF32 : Bool := false) :
     StateM Proofs.StableHLO.EmitS (String × FwdSaves) := do
   let vbTk := V.tk
   let vbTok := V.tok
@@ -236,7 +250,7 @@ def vitFwd12B (gf : GeluForm) (V : VitDims) (vbB : Nat) (nClasses : Nat) (sd : B
   let mut cur := embed
   let mut blocks : Array BSaves := #[]
   for i in [0:vDEPTH] do
-    let (cb, sv) ← vBlockFwdB gf V vbB s!"b{i}_" cur (if sd then some i else none) bf16 eps smShift
+    let (cb, sv) ← vBlockFwdB gf V vbB s!"b{i}_" cur (if sd then some i else none) bf16 eps smShift qkF32
     code := code ++ cb; cur := sv.bout; blocks := blocks.push sv
   let (cf, fl) ← vecLnSiteB vbB V.tok V.d eps "%gF" "%btF" cur
   -- `(N := vbTk)` is the PATCH count (196), so the operand's token axis is 197 and the result is
@@ -349,7 +363,12 @@ def vBlockBackB (gf : GeluForm) (V : VitDims) (vbB : Nat) (pfx : String) (sv : B
     (eps : String := vEPS)
     -- `vBlockFwdB`'s: the backward recomputes `p` from the saved scores, so it overflows where
     -- the forward does.
-    (smShift : Bool := false) : StateM Proofs.StableHLO.EmitS (String × String × List String) := do
+    (smShift : Bool := false)
+    -- `vBlockFwdB`'s: here it reaches the two score-gradient products of each head
+    -- (`dqs = dqk·ks`, `dkt = qsᵀ·dqk`) and Wq's and Wk's input-VJP and weight gradient, the
+    -- backward of exactly the sites the forward keeps f32. `dsm` and `dvs` stay bf16.
+    (qkF32 : Bool := false) : StateM Proofs.StableHLO.EmitS (String × String × List String) := do
+  let bfQK := bf16 && !qkF32
   let vbTok := V.tok
   let vbD := V.d
   let vbH := V.heads
@@ -437,12 +456,12 @@ def vBlockBackB (gf : GeluForm) (V : VitDims) (vbB : Nat) (pfx : String) (sv : B
         (sv.scs[hh]!) zAtt (.operand dsm zAtt))
     let (cg2, dqk) ← pretty vbB (.scaleB (N := vbB) (n := vbTok*vbTok) vSCALE 0
         (.operand dsc zAtt))
-    let (ch, dqs) ← pretty vbB (.matmulFBAt bf16 (N := vbB) (m := vbTok) (k := vbTok) (n := vbHd)
+    let (ch, dqs) ← pretty vbB (.matmulFBAt bfQK (N := vbB) (m := vbTok) (k := vbTok) (n := vbHd)
           zrnd
           (.operand dqk zAtt) (.operand (sv.kss[hh]!) zHd))
     let (ci, qsT) ← pretty vbB (.batchOp (N := vbB) (.transpose (m := vbTok) (n := vbHd))
         (.operand (sv.qss[hh]!) zHd))
-    let (cj, dkt) ← pretty vbB (.matmulFBAt bf16 (N := vbB) (m := vbHd) (k := vbTok) (n := vbTok)
+    let (cj, dkt) ← pretty vbB (.matmulFBAt bfQK (N := vbB) (m := vbHd) (k := vbTok) (n := vbTok)
           zrnd
           (.operand qsT zHdT) (.operand dqk zAtt))
     let (ck, dks) ← pretty vbB (.batchOp (N := vbB) (.transpose (m := vbHd) (n := vbTok))
@@ -461,19 +480,19 @@ def vBlockBackB (gf : GeluForm) (V : VitDims) (vbB : Nat) (pfx : String) (sv : B
       let (cs, dvs2) ← pretty vbB (.addVB (.operand dvAcc zTok) (.operand dvH zTok))
       code := code ++ cq ++ cr ++ cs; dqAcc := dqs2; dkAcc := dks2; dvAcc := dvs2
   -- Q/K/V dense backward
-  let qkvBack := fun (w acc : String) => do
+  let qkvBack := fun (bf : Bool) (w acc : String) => do
     let (c1', dln) ← pretty vbB (.batchOp (N := vbB)
-        (.denseRowBackAt bf16 (rows := vbTok) (a := vbD) (c := vbD) zrnd w (0 : Mat vbD vbD))
+        (.denseRowBackAt bf (rows := vbTok) (a := vbD) (c := vbD) zrnd w (0 : Mat vbD vbD))
         (.operand acc zTok))
-    let (c2', nW) ← pretty vbB (.rowDenseWeightGradBAt bf16 (N := vbB) (tk := vbTok) (a := vbD)
+    let (c2', nW) ← pretty vbB (.rowDenseWeightGradBAt bf (N := vbB) (tk := vbTok) (a := vbD)
           (c := vbD) zrnd
           sv.ln1 zTok (.operand acc zTok))
     let (c3', nb') ← pretty vbB (.rowDenseBiasGradB (N := vbB) (R := vbTok) (c := vbD)
         (.operand acc zTok))
     pure (c1' ++ c2' ++ c3', dln, nW, nb')
-  let (cQ, dln1q, nWq, nbq) ← qkvBack s!"%{p}Wq" dqAcc
-  let (cK, dln1k, nWk, nbk) ← qkvBack s!"%{p}Wk" dkAcc
-  let (cV, dln1v, nWv, nbv) ← qkvBack s!"%{p}Wv" dvAcc
+  let (cQ, dln1q, nWq, nbq) ← qkvBack bfQK s!"%{p}Wq" dqAcc
+  let (cK, dln1k, nWk, nbk) ← qkvBack bfQK s!"%{p}Wk" dkAcc
+  let (cV, dln1v, nWv, nbv) ← qkvBack bf16 s!"%{p}Wv" dvAcc
   let (cs1, dln1a) ← pretty vbB (.addVB (.operand dln1q zTok) (.operand dln1k zTok))
   let (cs2, dln1) ← pretty vbB (.addVB (.operand dln1a zTok) (.operand dln1v zTok))
   let (cl1, dxinLn1, ng1, nbt1) ← vlnBackB V vbB s!"%{p}g1" s!"%{p}bt1" sv.xin dln1 eps
@@ -519,12 +538,14 @@ def vitBackAllB (gf : GeluForm) (vbB : Nat) (nClasses : Nat) (smooth : Option (S
     (eps : String := vEPS)
     -- The max-shifted attention softmax (`vBlockFwdB`'s note), one flag for both halves, for
     -- `eps`'s reason.
-    (smShift : Bool := false) :
+    (smShift : Bool := false)
+    -- The f32 query/key path (`vBlockFwdB`'s note), one flag for both halves.
+    (qkF32 : Bool := false) :
     StateM Proofs.StableHLO.EmitS (String × List String × String) := do
     let vbTk := V.tk
     let vbTok := V.tok
     let vbD := V.d
-    let (fwd, sv) ← vitFwd12B gf V vbB nClasses sd bf16 bf16Conv eps smShift
+    let (fwd, sv) ← vitFwd12B gf V vbB nClasses sd bf16 bf16Conv eps smShift qkF32
     let zCls : Vec (vbB*nClasses) := fun _ => 0
     let (cSm, nSm) ← pretty vbB (.batchOp (N := vbB) (.softmaxDiv (n := nClasses))
         (.batchOp (N := vbB) (.expe (n := nClasses)) (.operand sv.logits zCls)))
@@ -548,7 +569,7 @@ def vitBackAllB (gf : GeluForm) (vbB : Nat) (nClasses : Nat) (smooth : Option (S
     for j in [0:vDEPTH] do
       let i := vDEPTH - 1 - j
       let (cb, dx, names) ← vBlockBackB gf V vbB s!"b{i}_" (sv.blocks[i]!) dcur
-        (if sd then some i else none) bf16 eps smShift
+        (if sd then some i else none) bf16 eps smShift qkF32
       code := code ++ cb; dcur := dx; blkNames := blkNames.push names
     -- patch-embed params
     let zTok : Vec (vbB*(vbTok*vbD)) := fun _ => 0
@@ -623,7 +644,10 @@ def vitAdamTrainStepBText (gf : GeluForm) (funcName : String := "vit_adam_train_
     -- The max-shifted attention softmax (`vBlockFwdB`'s note), TRAILING and defaulted. Its name
     -- marker is `smx`, after the ε marker and before `erf`, spelled into `funcName` by the
     -- caller and pinned by the `#guard`s under its `#eval`.
-    (smShift : Bool := false) : String :=
+    (smShift : Bool := false)
+    -- The f32 query/key path (`vBlockFwdB`'s note), TRAILING and defaulted. Its name marker is
+    -- `qkf32`, after `smx` and before `erf`, spelled into `funcName` by the caller.
+    (qkF32 : Bool := false) : String :=
   let alphaStr := fmt6 alpha
   let negAlphaKStr := "-" ++ alphaOverK nClasses alpha
   -- `sd` IS SPELLED ONCE AND REACHES BOTH HALVES FROM HERE — the traversal (which places the 24
@@ -633,7 +657,7 @@ def vitAdamTrainStepBText (gf : GeluForm) (funcName : String := "vit_adam_train_
   vitAdamTrainStepText gf funcName bStr replicas vbB nClasses alpha ema wdExclude wdStr clip clipStr
     -- AND HERE. `bf16` reaching this traversal is what makes the graph bf16; nothing else in
     -- this function's body needs it, because the AdamW tail is parameter-space and stays f32.
-    (traversal := some (vitBackAllB gf vbB nClasses (some (alphaStr, negAlphaKStr, bStr)) sd V bf16 bf16Conv bf16ConvW eps smShift))
+    (traversal := some (vitBackAllB gf vbB nClasses (some (alphaStr, negAlphaKStr, bStr)) sd V bf16 bf16Conv bf16ConvW eps smShift qkF32))
     (V := V)
     (sd := sd)
     (acc := acc)
@@ -1727,6 +1751,37 @@ end Proofs.StableHLO
     (acc := 2) (smShift := true))
 #eval IO.FS.writeFile "verified_mlir/vitbin_emaaccdp2x128x4wxdropeps0000001smxbf16_fwd.mlir"
   (Proofs.StableHLO.vitFwdRenderB .tanh "vitbin_emaaccdp2x128x4wxdropeps0000001smxbf16_fwd" 1000
+    (V := Proofs.StableHLO.vitBDims) (eps := "1.0e-6") (smShift := true))
+
+-- ── ViT-B at 2 × (4 × 128), accumulated, no clip, `smx`, the query/key path in f32 (`qkf32`) ──
+-- The render above with the Wq / Wk projections, each head's `Q·Kᵀ` and their backward (the two
+-- score-gradient products, Wq's and Wk's input-VJP and weight gradient) emitted as f32 dots:
+-- 42 of a block's 90 bf16 dots, 504 of the step's 1,080 (`vBlockFwdB`'s `qkF32` note carries the
+-- measurement). The eval forward is f32 already, so the `_fwd` files are the `smx` ones under
+-- this name.
+#eval IO.FS.writeFile "verified_mlir/vitbin_emaaccdp2x128x4wxdropeps0000001smxqkf32erfbf16_train_step.mlir"
+  (Proofs.StableHLO.vitAdamTrainStepBText .erf "vitbin_emaaccdp2x128x4wxdropeps0000001smxqkf32erfbf16_train_step"
+    "128.0" 4 1000 0.1 (ema := true) (wdExclude := true) (wdStr := "0.05") (clip := false)
+    (sd := true) (vbB := 128) (V := Proofs.StableHLO.vitBDims) (bf16 := true) (eps := "1.0e-6")
+    (acc := 2) (smShift := true) (qkF32 := true))
+#guard "vitbin_emaaccdp2x128x4wxdropeps0000001smxqkf32erfbf16_train_step" ==
+  "vitbin_" ++ Proofs.StableHLO.vitAdamVariant 128 4 true true false true (acc := 2) ++
+    Proofs.StableHLO.bnEpsMarker "1.0e-6" ++ "smx" ++ "qkf32" ++ "erf" ++ "bf16" ++ "_train_step"
+#guard ((("emaaccdp2x128x4wxdropeps0000001smxqkf32erfbf16".splitOn "acc").getD 1 "").drop 2
+          |>.takeWhile (· != 'x')) == "2"
+#guard ("emaaccdp2x128x4wxdropeps0000001smxqkf32erfbf16".splitOn "drop").length == 2
+#guard ("emaaccdp2x128x4wxdropeps0000001smxqkf32erfbf16".splitOn "erf").length == 2
+#eval IO.FS.writeFile "verified_mlir/vitbin_emaaccdp2x128x4wxdropeps0000001smxqkf32erfbf16_fwd.mlir"
+  (Proofs.StableHLO.vitFwdRenderB .erf "vitbin_emaaccdp2x128x4wxdropeps0000001smxqkf32erfbf16_fwd" 1000
+    (V := Proofs.StableHLO.vitBDims) (eps := "1.0e-6") (smShift := true))
+-- its tanh twin
+#eval IO.FS.writeFile "verified_mlir/vitbin_emaaccdp2x128x4wxdropeps0000001smxqkf32bf16_train_step.mlir"
+  (Proofs.StableHLO.vitAdamTrainStepBText .tanh "vitbin_emaaccdp2x128x4wxdropeps0000001smxqkf32bf16_train_step"
+    "128.0" 4 1000 0.1 (ema := true) (wdExclude := true) (wdStr := "0.05") (clip := false)
+    (sd := true) (vbB := 128) (V := Proofs.StableHLO.vitBDims) (bf16 := true) (eps := "1.0e-6")
+    (acc := 2) (smShift := true) (qkF32 := true))
+#eval IO.FS.writeFile "verified_mlir/vitbin_emaaccdp2x128x4wxdropeps0000001smxqkf32bf16_fwd.mlir"
+  (Proofs.StableHLO.vitFwdRenderB .tanh "vitbin_emaaccdp2x128x4wxdropeps0000001smxqkf32bf16_fwd" 1000
     (V := Proofs.StableHLO.vitBDims) (eps := "1.0e-6") (smShift := true))
 
 #eval IO.FS.writeFile "verified_mlir/vitbin_adam128wxclipdroperf_train_step.mlir"

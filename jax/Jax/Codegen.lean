@@ -1630,11 +1630,17 @@ private def emitHelpers (spec : NetSpec) (cfg : TrainConfig) : String := Id.run 
       "def mhsa(x, wq, bq, wk, bk, wv, bv, wo, bo, n_heads):\n" ++
       "    B, N, D = x.shape\n" ++
       "    head_dim = D // n_heads\n" ++
-      "    q = (mm(x, wq.T) + bq).reshape(B, N, n_heads, head_dim).transpose(0, 2, 1, 3)\n" ++
-      "    k = (mm(x, wk.T) + bk).reshape(B, N, n_heads, head_dim).transpose(0, 2, 1, 3)\n" ++
-      "    v = (mm(x, wv.T) + bv).reshape(B, N, n_heads, head_dim).transpose(0, 2, 1, 3)\n" ++
-      "    scale = jnp.sqrt(jnp.float32(head_dim))\n" ++
-      "    attn = jax.nn.softmax(mm(q, k.transpose(0, 1, 3, 2)) / scale, axis=-1)\n" ++
+      -- `qkF32`: the query/key path at f32 inside a bf16 trainer (`TrainConfig.qkF32`), a plain
+      -- `jnp.matmul` as `f32StemHead`'s. Off spells the old three lines byte for byte.
+      (let qk := if cfg.qkF32 then "jnp.matmul" else "mm"
+       (if cfg.qkF32 then
+          "    # qkF32: Wq, Wk and Q·Kᵀ in f32 (bf16 rounds scores in the thousands past the softmax)\n"
+        else "") ++
+       "    q = (" ++ qk ++ "(x, wq.T) + bq).reshape(B, N, n_heads, head_dim).transpose(0, 2, 1, 3)\n" ++
+       "    k = (" ++ qk ++ "(x, wk.T) + bk).reshape(B, N, n_heads, head_dim).transpose(0, 2, 1, 3)\n" ++
+       "    v = (mm(x, wv.T) + bv).reshape(B, N, n_heads, head_dim).transpose(0, 2, 1, 3)\n" ++
+       "    scale = jnp.sqrt(jnp.float32(head_dim))\n" ++
+       "    attn = jax.nn.softmax(" ++ qk ++ "(q, k.transpose(0, 1, 3, 2)) / scale, axis=-1)\n") ++
       "    out = mm(attn, v).transpose(0, 2, 1, 3).reshape(B, N, D)\n" ++
       "    return mm(out, wo.T) + bo\n\n" ++
       -- `_drop_branch` is ONE definition for the whole file, emitted above `basic_block` so the

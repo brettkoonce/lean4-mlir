@@ -101,6 +101,17 @@ def vitBImagenetConfigShort : TrainConfig :=
 def vitBImagenetConfigAccum : TrainConfig :=
   { vitBImagenetConfig with batchSize := 512, gradAccumSteps := 2 }
 
+/-- The accumulated pair recipe with the query/key path in fp32 (`TrainConfig.qkF32`), the
+    reference of the verified `vitbin_emaaccdp2x128x4…smxqkf32erfbf16` render. `accum` itself is
+    left as the 2026-11-11 run trained it (81.84 / 95.79); from the epoch-3 state where the
+    verified run stalled it stalls too (2026-12-17), so the pair re-runs on this one. -/
+def vitBImagenetConfigAccumQk : TrainConfig :=
+  -- 4 micro-batches of 256 (4 × 64), not `accum`'s 2 × 512: with the query/key path in fp32 the
+  -- compiled step's temporaries are 12.24 GiB a card at 4 × 128 against `accum`'s 8.71, and
+  -- 12.24 does not fit a 16 GB card beside the train state (RESOURCE_EXHAUSTED at
+  -- XLA_PYTHON_CLIENT_MEM_FRACTION 0.97, 2026-12-18). No BN, so the split is exact either way.
+  { vitBImagenetConfigAccum with qkF32 := true, batchSize := 256, gradAccumSteps := 4 }
+
 def vitBImagenetRecipes : List Recipe := [
   { name := "default", cfg := vitBImagenetConfig,
     out := "generated_vit_b_imagenet.py",
@@ -110,7 +121,10 @@ def vitBImagenetRecipes : List Recipe := [
     desc := "80-epoch tier (comparison point with the Ti/S runs)" },
   { name := "accum",   cfg := vitBImagenetConfigAccum,
     out := "generated_vit_b_imagenet_accum.py",
-    desc := "300ep, effective bs1024 as 2×512 grad-accum (4 × 128 a micro-batch; fits 16 GB)" }
+    desc := "300ep, effective bs1024 as 2×512 grad-accum (4 × 128 a micro-batch; fits 16 GB)" },
+  { name := "accum-qkf32", cfg := vitBImagenetConfigAccumQk,
+    out := "generated_vit_b_imagenet_accumqkf32.py",
+    desc := "accum as 4×256 with the attention query/key path in fp32 (Wq, Wk, Q·Kᵀ); the rest bf16" }
 ]
 
 def main (args : List String) : IO Unit :=

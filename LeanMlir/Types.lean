@@ -1080,6 +1080,14 @@ structure TrainConfig where
       `precision = [DEFAULT, DEFAULT]` f32 `dot_general` lowers to. Off by default, so every
       other trainer is byte-identical. -/
   f32StemHead : Bool := false
+  /-- Under `bf16`, keep the **query/key path of every attention block** in fp32: the Wq and Wk
+      projections and the `Q·Kᵀ` score product (their backward follows by autodiff). Wv, `P·V`, the
+      out-projection and the MLP stay bf16. The verified peer is `ViTRenderB`'s `qkF32` (variant
+      marker `qkf32`), whose note carries the measurement: at DeiT-B's recipe the block-0 scores
+      reach the thousands in warmup, where a bf16 score is rounded past what the softmax can
+      resolve, and both paths then sit at loss 6.75 from the same epoch-3 state. Off by default,
+      so every other trainer is byte-identical. -/
+  qkF32 : Bool := false
   /-- `evaluate()` scores through an f32 forward, as the verified path does and as timm scores:
       `mm` / `convdt` read a module-level dtype that the evaluator swaps for the duration of its
       once-traced `eval_batch`. Off keeps the bf16 training forward at eval, byte for byte. -/
