@@ -107,9 +107,10 @@ def vitBImagenetConfigAccum : TrainConfig :=
     verified run stalled it stalls too (2026-12-17), so the pair re-runs on this one. -/
 def vitBImagenetConfigAccumQk : TrainConfig :=
   -- 4 micro-batches of 256 (4 × 64), not `accum`'s 2 × 512: with the query/key path in fp32 the
-  -- compiled step's temporaries are 12.24 GiB a card at 4 × 128 against `accum`'s 8.71, and
-  -- 12.24 does not fit a 16 GB card beside the train state (RESOURCE_EXHAUSTED at
-  -- XLA_PYTHON_CLIENT_MEM_FRACTION 0.97, 2026-12-18). No BN, so the split is exact either way.
+  -- compiled step's temporaries at 2 × 512 outgrow `accum`'s and do not fit ares's cards beside
+  -- the train state (RESOURCE_EXHAUSTED at XLA_PYTHON_CLIENT_MEM_FRACTION 0.97, 2026-12-18; the
+  -- sizes are in `runs/2026-12-17-vitb-qkf32-fix/jax_qkf32_memory/`). No BN, so the split is
+  -- exact either way.
   { vitBImagenetConfigAccum with qkF32 := true, batchSize := 256, gradAccumSteps := 4 }
 
 def vitBImagenetRecipes : List Recipe := [

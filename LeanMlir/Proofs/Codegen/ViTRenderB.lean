@@ -112,7 +112,8 @@ def vBlockFwdB (gf : GeluForm) (V : VitDims) (vbB : Nat) (pfx xin : String) (dro
     -- (2026-12-17, verified and JAX, the same epoch-3 state): the block-0 scores reach the
     -- thousands in warmup, a bf16 score at that size is rounded to steps the softmax cannot
     -- resolve, the early blocks' gradient is noise and the run sits at loss 6.75; with these
-    -- sites in f32 it leaves the plateau, at +14% step time against +27% for all of attention.
+    -- sites in f32 it leaves the plateau, at a smaller step-time cost than all of attention in
+    -- f32 (`runs/2026-12-17-vitb-qkf32-fix/RESULTS.md` has both).
     -- Variant marker `qkf32`, after `smx`. No effect at `bf16 := false`.
     (qkF32 : Bool := false) :
     StateM Proofs.StableHLO.EmitS (String × BSaves) := do
