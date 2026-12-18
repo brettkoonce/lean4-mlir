@@ -1,15 +1,16 @@
 #!/bin/bash
-# deploy/runpod_setup.sh — from a fresh clone on a rented 2-card CUDA pod (RunPod 2× A100 80 GB,
-# ~120 GB of host RAM per card) to `lake run bench probe`, one rung at a time.
+# deploy/runpod_setup.sh — from a fresh clone on a rented CUDA pod to `lake run bench`, one rung at a
+# time. Written for a RunPod 2× A100 80 GB pod (~120 GB of host RAM per card); the two-card renders
+# it probed were dropped 2026-12-18, and every ImageNet row is now a 4-replica render, so the bench
+# rows want four cards.
 #
 #   bash deploy/runpod_setup.sh             # every stage, in order
 #   bash deploy/runpod_setup.sh data        # start at a stage (check venv jax smoke lean gen data warm)
 #   bash deploy/runpod_setup.sh check warm  # only the stages named
 #
-# Then the probe itself (scripts/bench/probe_2card.sh — memory, bare-card step, loader scaling,
-# a 400k-image window per path per net):
+# Then the bench rows (`lake run bench` lists them):
 #
-#   lake run bench probe
+#   lake run bench plan all
 #
 # Stages, each proving one layer before the next leans on it:
 #   check  two NVIDIA cards, host RAM for the ImageNet tfds tree (~150 GB) in page cache, cores,
@@ -65,10 +66,11 @@ if want check; then
   say "check: the pod"
   command -v nvidia-smi > /dev/null || die "no nvidia-smi — not a CUDA pod"
   n=$(nvidia-smi -L | wc -l)
-  [ "$n" -ge 2 ] || die "$n GPU(s); the 2-card jobs need two"
+  [ "$n" -ge 2 ] || die "$n GPU(s); the data-parallel smoke needs two"
+  [ "$n" -ge 4 ] || warn "$n GPU(s); the ImageNet bench rows are 4-replica renders and will not run here"
   nvidia-smi --query-gpu=index,name,memory.total,driver_version --format=csv,noheader | sed 's/^/  /'
   mem=$(nvidia-smi --query-gpu=memory.total --format=csv,noheader,nounits -i 0)
-  [ "$mem" -ge 70000 ] || warn "card 0 has ${mem} MiB; the probe's budgets assume 80 GB (40 GB fits by estimate, ViT-B tightest)"
+  [ "$mem" -ge 70000 ] || warn "card 0 has ${mem} MiB; this script was sized on 80 GB cards"
   ram=$(awk '/MemTotal/ {printf "%d", $2/1048576}' /proc/meminfo)
   [ "$ram" -ge "$MIN_RAM_GB" ] && ok "host RAM ${ram} GB" \
     || warn "host RAM ${ram} GB < ${MIN_RAM_GB}: the tfds tree will not stay in page cache — reads go to disk every epoch"
@@ -192,4 +194,4 @@ fi
   echo "jax          $(.venv/bin/python3 -c 'import jax; print(jax.__version__)' 2>/dev/null || echo -)"
   echo "tfds         $TFDS_DATA_DIR"
 } > "$LOGDIR/manifest.txt"
-printf '\n════ done: %s. Next: lake run bench probe\n' "$STAGES"
+printf '\n════ done: %s. Next: lake run bench plan all\n' "$STAGES"

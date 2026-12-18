@@ -2847,16 +2847,6 @@ script imagenet (args) do
       return 1
   return 0
 
-/-- The rows rendered for two large cards (`scripts/jobs/_2card.sh`): short name, verified job, JAX
-    job. Each is the four-card row at the same micro-batch and effective batch. -/
-private def twoCardPairs : List (String × String × String) :=
-  [ ("a2",   "r50-a2-bf16-2card",         "r50-a2accum-jax-2card"),
-    ("a1",   "r50-a1-bf16-2card",         "r50-a1-jax-2card"),
-    ("vits", "vits-default-emabf16-2card", "vits-accum-jax-2card"),
-    ("vitb", "vitb-default-emabf16-2card", "vitb-accum-jax-2card"),
-    ("cnxs", "cnxs-default-emabf16-2card", "cnxs-default-jax-2card"),
-    ("cnxb", "cnxb-default-emabf16-2card", "cnxb-default-jax-2card") ]
-
 /-- `lake run bench [plan] <name … | all> [--jax | --verified]` — the ImageNet tier as a benchmark:
     each named net's two jobs (the JAX reference and the verified path, `imagenetPairs`), on the
     real ImageNet stream, `BENCH_EPOCHS` (2) epochs each, timed by `scripts/bench/bench.sh` into
@@ -2865,29 +2855,25 @@ private def twoCardPairs : List (String × String × String) :=
     own conf, so a bench row and a `lake run imagenet start` row run the same command; it trains
     into a scratch checkpoint and never touches the job's lineage. `plan` resolves every row and
     runs its PRECHECK, launching nothing; bare, it lists the names. `--jax` / `--verified` bench
-    one path only. `--2card` benches the two-card rows (`twoCardPairs`), `--images N` stops each
-    row after N images instead of two epochs. `lake run bench feed|device <name …>` time one side
-    alone, the loader on the CPU or the rendered step on the cards (`scripts/bench/feed.sh`,
-    `device.sh`); `lake run bench probe` is the rented-box sequence (`probe_2card.sh`). -/
+    one path only. `--images N` stops each row after N images instead of two epochs.
+    `lake run bench feed <name …>` times the loader alone on the CPU (`scripts/bench/feed.sh`). -/
 script bench (args) do
-  if let some sub := ["feed", "device", "probe"].find? (args.head? == some ·) then
-    let tool := if sub == "probe" then "scripts/bench/probe_2card.sh" else s!"scripts/bench/{sub}.sh"
-    let p ← IO.Process.spawn { cmd := tool, args := args.tail.toArray }
+  if args.head? == some "feed" then
+    let p ← IO.Process.spawn { cmd := "scripts/bench/feed.sh", args := args.tail.toArray }
     return (← p.wait)
-  let twoCard := args.contains "--2card"
   let rec imagesOf : List String → Option String × List String
     | "--images" :: n :: rest => (some n, (imagesOf rest).2)
     | a :: rest => let (i, r) := imagesOf rest; (i, a :: r)
     | [] => (none, [])
-  let (images?, args) := imagesOf (args.filter (· != "--2card"))
-  let table := if twoCard then twoCardPairs else imagenetPairs
+  let (images?, args) := imagesOf args
+  let table := imagenetPairs
   let jaxOnly := args.contains "--jax"
   let verOnly := args.contains "--verified"
   let pos := args.filter fun a => a != "--jax" && a != "--verified"
   let (plan, names) := match pos with
     | "plan" :: rest => (true, rest)
     | rest           => (false, rest)
-  let usage := "usage: lake run bench [plan] <name … | all> [--jax | --verified] [--2card] [--images N]\n       lake run bench feed|device <name …>   ·   lake run bench probe"
+  let usage := "usage: lake run bench [plan] <name … | all> [--jax | --verified] [--images N]\n       lake run bench feed <name …>"
   if names.isEmpty then
     IO.println s!"{usage}\n\nthe nets (each benches its JAX reference and its verified job):\n{imagenetListing}"
     return 0

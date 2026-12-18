@@ -1516,38 +1516,6 @@ end Proofs.StableHLO
     (ema := true) (wdExclude := true) (wdStr := "0.05") (clip := false)
     (sd := true) (V := Proofs.StableHLO.cnxBase) (bf16 := true) (bB := cnxInBS) (acc := 16))
 
--- ── ConvNeXt-S and -B on two large cards: 16 × (2 × 128) ──
--- The same step as the 4 × 64 renders above — 256 rows a micro-batch, 4096 accumulated, exact under
--- LayerNorm at either split — laid out for two cards. The name carries the batch (`16x128`) so the
--- artifact and its checkpoint are not the four-card render's.
-#eval IO.FS.writeFile "verified_mlir/convnextsin_emaaccdp16x128wxdroperfbf16_train_step.mlir"
-  (Proofs.StableHLO.convNextAdamTrainStepBText .erf "0.100000" "" "128.0" 2 1000 "convnextsin"
-    (ema := true) (wdExclude := true) (wdStr := "0.05") (clip := false)
-    (sd := true) (V := Proofs.StableHLO.cnxSmall) (bf16 := true) (bB := 128) (acc := 16)
-    (nameBS := true))
-#eval IO.FS.writeFile "verified_mlir/convnextbin_emaaccdp16x128wxdroperfbf16_train_step.mlir"
-  (Proofs.StableHLO.convNextAdamTrainStepBText .erf "0.100000" "" "128.0" 2 1000 "convnextbin"
-    (ema := true) (wdExclude := true) (wdStr := "0.05") (clip := false)
-    (sd := true) (V := Proofs.StableHLO.cnxBase) (bf16 := true) (bB := 128) (acc := 16)
-    (nameBS := true))
--- their tanh twins, which the GELU-form audit pairs them with
-#eval IO.FS.writeFile "verified_mlir/convnextsin_emaaccdp16x128wxdropbf16_train_step.mlir"
-  (Proofs.StableHLO.convNextAdamTrainStepBText .tanh "0.100000" "" "128.0" 2 1000 "convnextsin"
-    (ema := true) (wdExclude := true) (wdStr := "0.05") (clip := false)
-    (sd := true) (V := Proofs.StableHLO.cnxSmall) (bf16 := true) (bB := 128) (acc := 16)
-    (nameBS := true))
-#eval IO.FS.writeFile "verified_mlir/convnextbin_emaaccdp16x128wxdropbf16_train_step.mlir"
-  (Proofs.StableHLO.convNextAdamTrainStepBText .tanh "0.100000" "" "128.0" 2 1000 "convnextbin"
-    (ema := true) (wdExclude := true) (wdStr := "0.05") (clip := false)
-    (sd := true) (V := Proofs.StableHLO.cnxBase) (bf16 := true) (bB := 128) (acc := 16)
-    (nameBS := true))
-#guard "emaaccdp16x128wxdroperfbf16" ==
-  Proofs.StableHLO.cnxAdamVariant 2 true true false true true .erf 16 128
-#guard ((("emaaccdp16x128wxdroperfbf16".splitOn "acc").getD 1 "").drop 2
-          |>.takeWhile (· != 'x')) == "16"
-#guard !"emaaccdp16x128wxdroperfbf16".contains "do"
-#guard !"emaaccdp16x128wxdroperfbf16".contains "sd"
-
 -- ── ONE EXCHANGE PER CYCLE (2026-11-15): ConvNeXt-S and -B at 16 × (4 × 64) ──
 -- The accumulated step above moves every gradient across the cards on each of its 16 micro-batches
 -- and that exchange costs by the byte, not by the op (`scripts/probes/allreduce_bytes_probe.sh`;

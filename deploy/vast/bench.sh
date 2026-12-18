@@ -106,18 +106,15 @@ if [ "$NGPU" -ge 4 ]; then
       "$(awk '/_train_step.mlir/ && / G / {print $2; exit}' "$OUT/device-$n.txt")" >> "$OUT/device.tsv"
   done
   unset CUDA_VISIBLE_DEVICES
-elif [ "$NGPU" -ge 2 ]; then
-  say "device: $NGPU cards — the 2-card renders (scripts/bench/device.sh)"
-  DEVICE_DIR=$OUT bash scripts/bench/device.sh $NETS
 else
-  warn "one card: every ImageNet render here is 2 or 4 replicas — no device rows"
+  warn "$NGPU card(s): every ImageNet render here is 4 replicas — no device rows"
 fi
 
 summary () {
   echo "lean4-mlir bench — $(sed -n 's/^gpus *//p' "$OUT/box.txt"), $(sed -n 's/^cores *//p' "$OUT/box.txt")"
   [ -s "$OUT/device.tsv" ] || { echo "(no device rows)"; return; }
   echo
-  echo "Bare-card step and the verified pass it implies, loader keeping up (2× A100: a2 130.6, vits 234.2, vitb 294.2 ms on the 2-card renders):"
+  echo "Bare-card step and the verified pass it implies, loader keeping up (2× A100 read a2 130.6, vits 234.2, vitb 294.2 ms on the two-card renders, dropped 2026-12-18):"
   awk -F'\t' -v price="${BENCH_PRICE:-0}" '
     BEGIN { printf "  %-5s %10s %8s %10s %9s %7s%s\n", "net", "ms/step", "img/s", "peak/card", "epochs", "hours", (price > 0 ? "    cost" : "") }
     { h = $4 * 1281167 / $3 * $2 / 3.6e6; tot += h

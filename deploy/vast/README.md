@@ -54,7 +54,7 @@ A vast.ai template with:
 | `TFDS_DATA_DIR` | `/workspace/tensorflow_datasets` | where `imagenet2012/` is looked for |
 
 The rows are the four-card jobs' own renders, so the instance wants four cards of 16 GB or more
-(two cards fall back to the `*-2card` renders).
+(fewer get no device rows).
 
 ## 3. Read it
 
