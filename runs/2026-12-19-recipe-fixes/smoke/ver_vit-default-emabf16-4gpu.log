@@ -1,0 +1,160 @@
+I1219 22:37:17.318156   98298 service.cc:154] XLA service 0x7f145879a240 initialized for platform CUDA (this does not guarantee that XLA will be used). Devices:
+I1219 22:37:17.318230   98298 service.cc:170]   StreamExecutor [0]: NVIDIA GeForce RTX 4060 Ti, Compute Capability 8.9 (Driver: 12.9.0[575.57.8]; Runtime: 12.9.0; Toolkit: 12.9.0; DNN: 9.23.2)
+I1219 22:37:17.318240   98298 service.cc:170]   StreamExecutor [1]: NVIDIA GeForce RTX 4060 Ti, Compute Capability 8.9 (Driver: 12.9.0[575.57.8]; Runtime: 12.9.0; Toolkit: 12.9.0; DNN: 9.23.2)
+I1219 22:37:17.318246   98298 service.cc:170]   StreamExecutor [2]: NVIDIA GeForce RTX 4060 Ti, Compute Capability 8.9 (Driver: 12.9.0[575.57.8]; Runtime: 12.9.0; Toolkit: 12.9.0; DNN: 9.23.2)
+I1219 22:37:17.318251   98298 service.cc:170]   StreamExecutor [3]: NVIDIA GeForce RTX 4060 Ti, Compute Capability 8.9 (Driver: 12.9.0[575.57.8]; Runtime: 12.9.0; Toolkit: 12.9.0; DNN: 9.23.2)
+I1219 22:37:17.321621   98298 se_gpu_pjrt_client.cc:1342] Using BFC allocator.
+I1219 22:37:17.321685   98298 gpu_helpers.cc:162] XLA backend allocating 11.68GiB (12543066112 bytes) on device 0 for BFCAllocator.
+I1219 22:37:17.321759   98298 gpu_helpers.cc:162] XLA backend allocating 11.68GiB (12543066112 bytes) on device 1 for BFCAllocator.
+I1219 22:37:17.321791   98298 gpu_helpers.cc:162] XLA backend allocating 11.68GiB (12543066112 bytes) on device 2 for BFCAllocator.
+I1219 22:37:17.321816   98298 gpu_helpers.cc:162] XLA backend allocating 11.68GiB (12543066112 bytes) on device 3 for BFCAllocator.
+I1219 22:37:17.332578   98298 cuda_dnn.cc:440] Loaded cuDNN version 92302
+[pjrt_ffi] XLA backend: PJRT 0.114, 4 device(s)
+[pjrt_ffi] command buffers: enabled (default)
+[pjrt_ffi] h2d: batched (default)
+[pjrt_ffi] d2h: batched (default)
+[pjrt_ffi] residency: on — parameters stay on the device between steps (default)
+E1219 22:37:22.880530   98345 cuda_timer.cc:88] Delay kernel timed out: measured time has sub-optimal accuracy. There may be a missing warmup execution, please investigate in Nsight Systems.
+I1219 22:37:22.922627   98343 subprocess_compilation.cc:349] ptxas warning : Registers are spilled to local memory in function 'gemm_fusion_dot_5', 12 bytes spill stores, 12 bytes spill loads
+
+I1219 22:37:23.091247   98359 subprocess_compilation.cc:349] ptxas warning : Registers are spilled to local memory in function 'gemm_fusion_dot_967', 4 bytes spill stores, 4 bytes spill loads
+
+I1219 22:37:23.117195   98370 subprocess_compilation.cc:349] ptxas warning : Registers are spilled to local memory in function 'gemm_fusion_dot_438', 16 bytes spill stores, 16 bytes spill loads
+
+I1219 22:37:23.424074   98350 subprocess_compilation.cc:349] ptxas warning : Registers are spilled to local memory in function 'gemm_fusion_dot_72', 32 bytes spill stores, 32 bytes spill loads
+
+I1219 22:37:23.580189   98371 subprocess_compilation.cc:349] ptxas warning : Registers are spilled to local memory in function 'gemm_fusion_dot_3', 12 bytes spill stores, 12 bytes spill loads
+
+I1219 22:37:23.820555   98345 subprocess_compilation.cc:349] ptxas warning : Registers are spilled to local memory in function 'gemm_fusion_dot_965', 4 bytes spill stores, 4 bytes spill loads
+
+I1219 22:37:23.992440   98358 subprocess_compilation.cc:349] ptxas warning : Registers are spilled to local memory in function 'gemm_fusion_dot_581', 40 bytes spill stores, 24 bytes spill loads
+
+I1219 22:37:24.078518   98345 subprocess_compilation.cc:349] ptxas warning : Registers are spilled to local memory in function 'gemm_fusion_dot_5', 4 bytes spill stores, 4 bytes spill loads
+
+I1219 22:37:24.109010   98359 subprocess_compilation.cc:349] ptxas warning : Registers are spilled to local memory in function 'gemm_fusion_dot_74', 32 bytes spill stores, 32 bytes spill loads
+
+I1219 22:37:24.251546   98368 subprocess_compilation.cc:349] ptxas warning : Registers are spilled to local memory in function 'gemm_fusion_dot_963', 32 bytes spill stores, 32 bytes spill loads
+
+I1219 22:37:24.264738   98353 subprocess_compilation.cc:349] ptxas warning : Registers are spilled to local memory in function 'gemm_fusion_dot_72', 32 bytes spill stores, 32 bytes spill loads
+
+I1219 22:37:24.274955   98364 subprocess_compilation.cc:349] ptxas warning : Registers are spilled to local memory in function 'gemm_fusion_dot_579', 72 bytes spill stores, 40 bytes spill loads
+
+I1219 22:37:24.432378   98365 subprocess_compilation.cc:349] ptxas warning : Registers are spilled to local memory in function 'gemm_fusion_dot_963', 712 bytes spill stores, 712 bytes spill loads
+
+I1219 22:37:24.847015   98349 subprocess_compilation.cc:349] ptxas warning : Registers are spilled to local memory in function 'gemm_fusion_dot_3', 4 bytes spill stores, 4 bytes spill loads
+
+I1219 22:37:24.859928   98353 subprocess_compilation.cc:349] ptxas warning : Registers are spilled to local memory in function 'gemm_fusion_dot_73', 32 bytes spill stores, 32 bytes spill loads
+
+I1219 22:37:24.962476   98355 subprocess_compilation.cc:349] ptxas warning : Registers are spilled to local memory in function 'gemm_fusion_dot_579', 72 bytes spill stores, 40 bytes spill loads
+
+I1219 22:37:24.969401   98345 subprocess_compilation.cc:349] ptxas warning : Registers are spilled to local memory in function 'gemm_fusion_dot_74', 32 bytes spill stores, 32 bytes spill loads
+
+I1219 22:37:25.076812   98367 subprocess_compilation.cc:349] ptxas warning : Registers are spilled to local memory in function 'gemm_fusion_dot_966', 4 bytes spill stores, 4 bytes spill loads
+
+I1219 22:37:25.144052   98341 subprocess_compilation.cc:349] ptxas warning : Registers are spilled to local memory in function 'gemm_fusion_dot_73', 32 bytes spill stores, 32 bytes spill loads
+
+I1219 22:37:27.496798   98352 subprocess_compilation.cc:349] ptxas warning : Registers are spilled to local memory in function 'fusion_2501', 144 bytes spill stores, 144 bytes spill loads
+
+I1219 22:37:28.819804   98345 subprocess_compilation.cc:349] ptxas warning : Registers are spilled to local memory in function 'fusion_2541', 180 bytes spill stores, 180 bytes spill loads
+
+I1219 22:37:28.941419   98360 subprocess_compilation.cc:349] ptxas warning : Registers are spilled to local memory in function 'fusion_2543', 136 bytes spill stores, 136 bytes spill loads
+
+[pjrt_ffi] compiled verified_mlir/vitin_emadp256x4wxdropeps0000001smxerfbf16_train_step.mlir (@vitin_emadp256x4wxdropeps0000001smxerfbf16_train_step, 829 outputs, 4 replicas) in 11809 ms
+I1219 22:37:30.714190   98367 subprocess_compilation.cc:349] ptxas warning : Registers are spilled to local memory in function 'gemm_fusion_dot_6', 88 bytes spill stores, 88 bytes spill loads
+
+I1219 22:37:30.896595   98372 subprocess_compilation.cc:349] ptxas warning : Registers are spilled to local memory in function 'gemm_fusion_dot_10', 92 bytes spill stores, 92 bytes spill loads
+
+I1219 22:37:30.950552   98345 subprocess_compilation.cc:349] ptxas warning : Registers are spilled to local memory in function 'gemm_fusion_dot_6', 804 bytes spill stores, 548 bytes spill loads
+
+I1219 22:37:31.129010   98371 subprocess_compilation.cc:349] ptxas warning : Registers are spilled to local memory in function 'gemm_fusion_dot_289', 72 bytes spill stores, 40 bytes spill loads
+
+I1219 22:37:31.483528   98352 subprocess_compilation.cc:349] ptxas warning : Registers are spilled to local memory in function 'gemm_fusion_dot_289', 72 bytes spill stores, 40 bytes spill loads
+
+I1219 22:37:31.524880   98355 subprocess_compilation.cc:349] ptxas warning : Registers are spilled to local memory in function 'gemm_fusion_dot_5', 72 bytes spill stores, 40 bytes spill loads
+
+I1219 22:37:31.577507   98363 subprocess_compilation.cc:349] ptxas warning : Registers are spilled to local memory in function 'gemm_fusion_dot_3', 72 bytes spill stores, 40 bytes spill loads
+
+I1219 22:37:31.623852   98357 subprocess_compilation.cc:349] ptxas warning : Registers are spilled to local memory in function 'gemm_fusion_dot_5', 9108 bytes spill stores, 9020 bytes spill loads
+
+I1219 22:37:31.705634   98366 subprocess_compilation.cc:349] ptxas warning : Registers are spilled to local memory in function 'gemm_fusion_dot_3', 64 bytes spill stores, 32 bytes spill loads
+
+I1219 22:37:31.765042   98367 subprocess_compilation.cc:349] ptxas warning : Registers are spilled to local memory in function 'gemm_fusion_dot_10', 804 bytes spill stores, 548 bytes spill loads
+
+[pjrt_ffi] compiled verified_mlir/vitin_emadp256x4wxdropeps0000001smxerfbf16_fwd.mlir (@vitin_emadp256x4wxdropeps0000001smxerfbf16_fwd, 1 outputs, 4 replicas, SHARDED — outputs gathered from every replica) in 3319 ms
+ViT-Tiny on full 1000-class ImageNet via the VERIFIED renderer → XLA/PJRT → GPU, with the tfds batch shim supplying the same augmentation the Lean→JAX reference trainer uses
+  xla/pjrt verified_mlir/vitin_emadp256x4wxdropeps0000001smxerfbf16_train_step.mlir
+  xla/pjrt verified_mlir/vitin_emadp256x4wxdropeps0000001smxerfbf16_fwd.mlir  (eval, SHARDED over 4 replicas)
+  imagenet: val streams per pass (50,000 images at eval width 150528) — nothing is held
+  train 1281167, test 50000; bs 256, ViT-Tiny (ImageNet-1k) emadp256x4wxdropeps0000001smxerfbf16 (cosine→0.000010+warmup 5ep, baseLR 0.001000), He init
+  ▸ LR SCHEDULE: per epoch (timm CosineLRScheduler, t_in_epochs) — warmup 0.000001→0.001000 over 5 epochs, then cosine over all 300 epochs to the floor 0.000010; the rate is constant within an epoch
+  ▸ EVAL: the LIVE weights are scored (DeiT main.py evaluates the model, not its EMA); the shadow stays in the checkpoint
+  ▸ LR SCHEDULE LAG: the rate trails the epoch by 1 (DeiT main.py steps its scheduler after each epoch): epoch e trains at the rate of e − 1, floored at epoch 0
+  ▸ STOCHASTIC DEPTH: 24 drop sites, keeps #[1.000000, 1.000000, 0.991000, 0.991000, 0.982000, 0.982000, 0.973000, 0.973000, 0.964000, 0.964000, 0.955000, 0.955000, 0.945000, 0.945000, 0.936000, 0.936000, 0.927000, 0.927000, 0.918000, 0.918000, 0.909000, 0.909000, 0.900000, 0.900000] — host-drawn per step, 1/keep folded in, NOT on the resident path. Eval is the identity (drop-free forward).
+  ▸ EMA: region 3 of 4 [θ|m|v|ema], shadow starts AT the weights, decay 0.999960 constant from step 0 (timm ModelEma; emaWarmup := false). EVAL AND CHECKPOINT SCORE THE SHADOW.
+  DATA-PARALLEL: 4 replicas x bs 256 = global batch 1024, 1251 steps/epoch
+  EVAL SHARDED: 4 replicas x 256 = 1024 test images per invoke, 49 invokes, last one 848 real + 176 pad
+WARNING: All log messages before absl::InitializeLog() is called are written to STDERR
+I0000 00:00:1797719852.968872   99184 cpu_feature_guard.cc:227] This TensorFlow binary is optimized to use available CPU instructions in performance-critical operations.
+To enable the following instructions: AVX2 FMA, in other operations, rebuild TensorFlow with the appropriate compiler flags.
+shim: Mixup/CutMix drawn per 256 rows (SHIM_MIX_CHUNK)
+WARNING: All log messages before absl::InitializeLog() is called are written to STDERR
+I0000 00:00:1797719858.139308   99289 cpu_feature_guard.cc:227] This TensorFlow binary is optimized to use available CPU instructions in performance-critical operations.
+To enable the following instructions: AVX2 FMA, in other operations, rebuild TensorFlow with the appropriate compiler flags.
+I0000 00:00:1797719858.510683   99354 tf_record_dataset_op.cc:396] The default buffer size is 262144, which is overridden by the user specified `buffer_size` of 8388608
+shim: Mixup/CutMix drawn per 256 rows (SHIM_MIX_CHUNK)
+WARNING: All log messages before absl::InitializeLog() is called are written to STDERR
+I0000 00:00:1797719865.792428   99503 cpu_feature_guard.cc:227] This TensorFlow binary is optimized to use available CPU instructions in performance-critical operations.
+To enable the following instructions: AVX2 FMA, in other operations, rebuild TensorFlow with the appropriate compiler flags.
+I0000 00:00:1797719866.176320   99566 tf_record_dataset_op.cc:396] The default buffer size is 262144, which is overridden by the user specified `buffer_size` of 8388608
+shim: Mixup/CutMix drawn per 256 rows (SHIM_MIX_CHUNK)
+WARNING: All log messages before absl::InitializeLog() is called are written to STDERR
+I0000 00:00:1797719873.366353   99731 cpu_feature_guard.cc:227] This TensorFlow binary is optimized to use available CPU instructions in performance-critical operations.
+To enable the following instructions: AVX2 FMA, in other operations, rebuild TensorFlow with the appropriate compiler flags.
+I0000 00:00:1797719873.736761   99798 tf_record_dataset_op.cc:396] The default buffer size is 262144, which is overridden by the user specified `buffer_size` of 8388608
+shim: Mixup/CutMix drawn per 256 rows (SHIM_MIX_CHUNK)
+I0000 00:00:1797719881.582258   99982 tf_record_dataset_op.cc:396] The default buffer size is 262144, which is overridden by the user specified `buffer_size` of 8388608
+[pjrt_ffi] RESIDENT: @vitin_emadp256x4wxdropeps0000001smxerfbf16_train_step holds 800 parameter tensors (87.2 MB) on 4 devices; they stop crossing PCIe from here
+I1219 22:38:05.026972   98338 cuda_dnn.cc:440] Loaded cuDNN version 92302
+I1219 22:38:05.027030   98332 cuda_dnn.cc:440] Loaded cuDNN version 92302
+I1219 22:38:05.030582   98335 cuda_dnn.cc:440] Loaded cuDNN version 92302
+  ▸ INIT: timm/DeiT (σ=0.02 weights + CLS/pos-embed, patch-embed WEIGHT on PyTorch Conv2d default; its bias 0 unless the kind-8 line below)
+  ▸ MIXUP/CUTMIX: this net's recipe declares SHIM_MIX=both; ON (wire v2, soft float32 targets — the reference recipe). ⚠ λ is drawn from numpy's Generator, not jax.random — agreement with the reference is DISTRIBUTIONAL, never per-step.
+  imagenet shim: jax/.lake/build/generated_vit_tiny_imagenet_shim.py — train split, batch 1024, 150528 floats/img (seed 1), wire v4 soft targets [1024x1000]
+  imagenet shim: jax/.lake/build/generated_vit_tiny_imagenet_shim.py — train split, batch 1024, 150528 floats/img (seed 2), wire v4 soft targets [1024x1000]
+  imagenet shim: jax/.lake/build/generated_vit_tiny_imagenet_shim.py — train split, batch 1024, 150528 floats/img (seed 3), wire v4 soft targets [1024x1000]
+  imagenet shim: jax/.lake/build/generated_vit_tiny_imagenet_shim.py — train split, batch 1024, 150528 floats/img (seed 4), wire v4 soft targets [1024x1000]
+  imagenet shim: 4 sharded producers (round-robin over batches)
+  ▸ SHIM RESPAWN: one producer every 10 epoch(s), round-robin over 4 — no loader lives past 40 epochs.
+  ▸ SHIM PREFETCH: ON (depth 4 over 4 producer handle(s) — each step's read is issued before the previous step's invoke, one in flight PER HANDLE, so every producer drains during compute instead of blocking in write()). Measured 377 → 224 ms/step on R34/ImageNet 4×bs64 for depth 1. Batch buffers are allocated and freed on the main thread; the pool only fills them.
+  step 0/1251: loss=6.921233
+  step 1/1251: loss=6.991072
+  step 2/1251: loss=6.941521
+  step 100/1251: loss=6.970065
+  step 200/1251: loss=6.954751
+  step 300/1251: loss=6.922205
+  step 400/1251: loss=6.915936
+  step 500/1251: loss=6.912111
+  step 600/1251: loss=6.918956
+  step 700/1251: loss=6.909807
+  step 800/1251: loss=6.879575
+  step 900/1251: loss=6.914247
+  step 1000/1251: loss=6.925034
+  step 1100/1251: loss=6.917410
+  step 1200/1251: loss=6.915552
+WARNING: All log messages before absl::InitializeLog() is called are written to STDERR
+I0000 00:00:1797720776.293055  102299 cpu_feature_guard.cc:227] This TensorFlow binary is optimized to use available CPU instructions in performance-critical operations.
+To enable the following instructions: AVX2 FMA, in other operations, rebuild TensorFlow with the appropriate compiler flags.
+I0000 00:00:1797720778.405417  102446 tf_record_dataset_op.cc:396] The default buffer size is 262144, which is overridden by the user specified `buffer_size` of 8388608
+WARNING: All log messages before absl::InitializeLog() is called are written to STDERR
+I0000 00:00:1797720779.015210  102521 cpu_feature_guard.cc:227] This TensorFlow binary is optimized to use available CPU instructions in performance-critical operations.
+To enable the following instructions: AVX2 FMA, in other operations, rebuild TensorFlow with the appropriate compiler flags.
+I0000 00:00:1797720781.160359  102671 tf_record_dataset_op.cc:396] The default buffer size is 262144, which is overridden by the user specified `buffer_size` of 8388608
+[pjrt_ffi] RESIDENT: @vitin_emadp256x4wxdropeps0000001smxerfbf16_fwd holds 200 parameter tensors (21.8 MB) on 4 devices; they stop crossing PCIe from here
+Epoch 1/300: loss=6.927289 lr=0.000001
+  imagenet shim: jax/.lake/build/generated_vit_tiny_imagenet_shim.py — validation split, batch 256, 150528 floats/img (seed 0)
+  imagenet shim: jax/.lake/build/generated_vit_tiny_imagenet_shim.py — validation split, batch 256, 150528 floats/img (seed 1)
+  imagenet shim: 2 sharded producers (round-robin over batches)
+  ▸ val: STREAMED per pass — 2 batch-block producer(s), 256-row blocks k, k+2, … read round-robin, nothing held
+  ▸ val = all 50000 streamed (timm's denominator)
+  epoch 1: test_acc = 74/50000 = 0.148000%  top5 = 362/50000 = 0.724000%  [95% CI 0.12–0.19]
+done (trained ViT-Tiny (ImageNet-1k) emadp256x4wxdropeps0000001smxerfbf16 + cosine→0.000010/warmup via packed threading).

@@ -833,10 +833,11 @@ def init_params(key):
     scale = jnp.sqrt(6.0 / 2048)
     params.append((random.uniform(k_, (2048, 512, 1, 1), minval=-scale, maxval=scale),
                    jnp.zeros(2048), jnp.zeros(2048)))
-    # Dense 2048→1000
+    # Dense 2048→1000  (PyTorch nn.Linear default: weight and bias U(±1/sqrt(2048)), initHeadTorchLinear)
     key, k_ = random.split(key)
-    scale = jnp.sqrt(6.0 / 3048)
-    params.append((random.uniform(k_, (1000, 2048), minval=-scale, maxval=scale), jnp.zeros(1000)))
+    key, kb_ = random.split(key)
+    scale = 1.0 / jnp.sqrt(2048.0)
+    params.append((random.uniform(k_, (1000, 2048), minval=-scale, maxval=scale), random.uniform(kb_, (1000,), minval=-scale, maxval=scale)))
     return params
 
 def init_params_from_file(path):
@@ -1544,7 +1545,7 @@ def _cutmix(x, y, key):
     ym = lam_adj * y1h + (1.0 - lam_adj) * jnp.flip(y1h, 0)
     return x4m.reshape(B, -1), ym
 
-MIX_CHUNKS = 8
+MIX_CHUNKS = 4
 
 @jit
 def _mix_chunked(x, y, key, cut):
@@ -1675,7 +1676,8 @@ if __name__ == "__main__":
 
     MICRO_BATCH = (512 // n_devices) * n_devices or n_devices
     BATCH_SIZE = MICRO_BATCH * GRAD_ACCUM   # effective batch = micro × accum; train_step accumulates GRAD_ACCUM micro-batches/step
-    EPOCHS = 300
+    SCHED_EPOCHS = 300   # the cosine's one cycle (timm t_initial)
+    EPOCHS = SCHED_EPOCHS + 10   # + cooldownEpochs at lr_min: timm train.py's num_epochs
     LR = 0.005000
     steps_per_epoch = train_examples // BATCH_SIZE
     total_steps = steps_per_epoch * EPOCHS
@@ -1818,8 +1820,11 @@ if __name__ == "__main__":
         # floored at lr_min. schedPerEpoch: the per-step form is not emitted.
         if epoch < 5:
             lr = jnp.float32(0.000100 + epoch * (LR - 0.000100) / 5)
+        elif epoch >= SCHED_EPOCHS:
+            # cooldownEpochs: timm train.py's --cooldown-epochs, the cycle over, the rate at lr_min
+            lr = jnp.float32(0.000001)
         else:
-            lr = jnp.float32(0.000001 + 0.5 * (LR - 0.000001) * (1 + np.cos(np.pi * epoch / EPOCHS)))
+            lr = jnp.float32(0.000001 + 0.5 * (LR - 0.000001) * (1 + np.cos(np.pi * epoch / SCHED_EPOCHS)))
         ep_t0 = time.time()
         epoch_loss = 0.0
         n_batches = 0

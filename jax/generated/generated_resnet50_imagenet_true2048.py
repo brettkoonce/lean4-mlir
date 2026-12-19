@@ -822,10 +822,11 @@ def init_params(key):
     scale = jnp.sqrt(6.0 / 2048)
     params.append((random.uniform(k_, (2048, 512, 1, 1), minval=-scale, maxval=scale),
                    jnp.zeros(2048), jnp.zeros(2048)))
-    # Dense 2048→1000
+    # Dense 2048→1000  (PyTorch nn.Linear default: weight and bias U(±1/sqrt(2048)), initHeadTorchLinear)
     key, k_ = random.split(key)
-    scale = jnp.sqrt(6.0 / 3048)
-    params.append((random.uniform(k_, (1000, 2048), minval=-scale, maxval=scale), jnp.zeros(1000)))
+    key, kb_ = random.split(key)
+    scale = 1.0 / jnp.sqrt(2048.0)
+    params.append((random.uniform(k_, (1000, 2048), minval=-scale, maxval=scale), random.uniform(kb_, (1000,), minval=-scale, maxval=scale)))
     return params
 
 def init_params_from_file(path):
@@ -1517,6 +1518,22 @@ def _cutmix(x, y, key):
     ym = lam_adj * y1h + (1.0 - lam_adj) * jnp.flip(y1h, 0)
     return x4m.reshape(B, -1), ym
 
+MIX_CHUNKS = 4
+
+@jit
+def _mix_chunked(x, y, key, cut):
+    # timm Mixup per GPU batch: MIX_CHUNKS contiguous chunks, each its own coin (cut[c]), lambda
+    # and box, the partner flipped within the chunk
+    B = x.shape[0]; n = B // MIX_CHUNKS
+    xs = x.reshape(MIX_CHUNKS, n, x.shape[1]); ys = y.reshape(MIX_CHUNKS, n)
+    ks = jax.vmap(lambda c: jax.random.fold_in(key, c))(jnp.arange(MIX_CHUNKS))
+    def one(xc, yc, kc, cc):
+        xa, ya = _mixup(xc, yc, kc)
+        xb, yb = _cutmix(xc, yc, kc)
+        return jnp.where(cc, xb, xa), jnp.where(cc, yb, ya)
+    xm, ym = jax.vmap(one)(xs, ys, ks, cut)
+    return xm.reshape(B, -1), ym.reshape(B, -1)
+
 @jit
 def eval_batch(params, bn, x, y, take):
     logits, _ = forward(params, x, bn, False)
@@ -1631,7 +1648,8 @@ if __name__ == "__main__":
     val_examples   = 50000
 
     BATCH_SIZE = (2048 // n_devices) * n_devices or n_devices
-    EPOCHS = 100
+    SCHED_EPOCHS = 100   # the cosine's one cycle (timm t_initial)
+    EPOCHS = SCHED_EPOCHS + 10   # + cooldownEpochs at lr_min: timm train.py's num_epochs
     LR = 0.008000
     steps_per_epoch = train_examples // BATCH_SIZE
     total_steps = steps_per_epoch * EPOCHS
@@ -1771,18 +1789,19 @@ if __name__ == "__main__":
         # floored at lr_min. schedPerEpoch: the per-step form is not emitted.
         if epoch < 5:
             lr = jnp.float32(0.000100 + epoch * (LR - 0.000100) / 5)
+        elif epoch >= SCHED_EPOCHS:
+            # cooldownEpochs: timm train.py's --cooldown-epochs, the cycle over, the rate at lr_min
+            lr = jnp.float32(0.000001)
         else:
-            lr = jnp.float32(0.000001 + 0.5 * (LR - 0.000001) * (1 + np.cos(np.pi * epoch / EPOCHS)))
+            lr = jnp.float32(0.000001 + 0.5 * (LR - 0.000001) * (1 + np.cos(np.pi * epoch / SCHED_EPOCHS)))
         ep_t0 = time.time()
         epoch_loss = 0.0
         n_batches = 0
         for _ in range(steps_per_epoch):
             x, y = next(train_iter)
-            # timm Mixup(switch_prob): CutMix with probability p per batch, seeded from (seed, step)
-            if np.random.default_rng([314159 + _SEED_OFF, _global_step]).random() < 0.500000:
-                x, y = _cutmix(x, y, jax.random.fold_in(jax.random.PRNGKey(314159 + _SEED_OFF), _global_step))
-            else:
-                x, y = _mixup(x, y, jax.random.fold_in(jax.random.PRNGKey(314159 + _SEED_OFF), _global_step))
+            # timm Mixup(switch_prob) per GPU batch: one coin per chunk, seeded from (seed, step)
+            _cut = jnp.asarray(np.random.default_rng([314159 + _SEED_OFF, _global_step]).random(MIX_CHUNKS) < 0.500000)
+            x, y = _mix_chunked(x, y, jax.random.fold_in(jax.random.PRNGKey(314159 + _SEED_OFF), _global_step), _cut)
             params, opt_state, bn_state, loss = train_step(params, opt_state, bn_state, x, y, lr)
             epoch_loss += loss  # jax scalar: defer the device sync to epoch end
             n_batches += 1

@@ -51,6 +51,11 @@ def vitBImagenetConfig : TrainConfig where
   minLR          := 0.00001         -- DeiT `--min-lr 1e-5`, as ViT-Ti (`vitTinyImagenetConfig`)
   schedPerEpoch  := true            -- timm's CosineLRScheduler as DeiT steps it: once per epoch, the
   warmupLRInit   := 0.000001        -- warmup from `--warmup-lr 1e-6`, the cosine over all 300 from epoch 0
+  schedLagEpochs := 1               -- DeiT main.py steps the scheduler AFTER each epoch (`lr_scheduler.step(epoch)`
+                                    -- below `train_one_epoch`): epoch e trains at the rate of e − 1, the first two at 1e-6
+  evalLive       := true            -- DeiT main.py evaluates `model`, not `model_ema`; the shadow is kept, not scored
+  mixChunks      := 16               -- Mixup/CutMix drawn per 64-row chunk: timm's `Mixup` (mode `batch`) draws once
+                                    -- per process batch, and DeiT's launch is 2 nodes × 8 GPUs × main.py's default 64 (README_deit.md)
   augment        := true
   labelSmoothing := 0.1
   gradClipNorm   := 0.0             -- DeiT does NOT clip (`--clip-grad` None), as ViT-Ti since D2
@@ -111,6 +116,7 @@ def vitBImagenetConfigAccumQk : TrainConfig :=
   -- the train state (RESOURCE_EXHAUSTED at XLA_PYTHON_CLIENT_MEM_FRACTION 0.97, 2026-12-18; the
   -- sizes are in `runs/2026-12-17-vitb-qkf32-fix/jax_qkf32_memory/`). No BN, so the split is
   -- exact either way.
+  -- Mixup/CutMix stays at the base config's 64-row draw (`mixChunks := 16` over the 1024-row step).
   { vitBImagenetConfigAccum with qkF32 := true, batchSize := 256, gradAccumSteps := 4 }
 
 def vitBImagenetRecipes : List Recipe := [

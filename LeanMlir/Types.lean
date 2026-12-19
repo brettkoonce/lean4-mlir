@@ -609,6 +609,25 @@ structure TrainConfig where
       byte for byte. The verified peer is `trainAdamSched`'s `schedPerEpoch` / `warmupLRInit`. -/
   schedPerEpoch : Bool := false
   warmupLRInit  : Float := 0.0
+  /-- How many epochs the per-epoch rate trails the epoch being trained (`schedPerEpoch` only).
+      DeiT's `main.py` steps its scheduler AFTER each epoch (`lr_scheduler.step(epoch)` below
+      `train_one_epoch`) and pre-steps only on resume, so epoch `e` trains at the rate of `e − 1`
+      and the first two epochs both train at `warmupLRInit`: a lag of 1. timm's own `train.py`
+      (the RSB tiers) steps to `epoch + 1` and has none. 0 emits the unlagged lines byte for byte.
+      The verified peer is `trainAdamSched`'s `schedLagEpochs`. -/
+  schedLagEpochs : Nat := 0
+  /-- Epochs trained past `epochs` at `minLR`, timm `train.py`'s `--cooldown-epochs` (default 10,
+      and 10 in the published RSB A3 args): `num_epochs = t_initial + cooldown_epochs`, and the
+      cosine returns `lr_min` once its one cycle is over. `schedPerEpoch` only; the cosine's
+      length stays `epochs`. 0 emits no cooldown. The verified peer is `trainAdamSched`'s
+      `cooldownEpochs`. -/
+  cooldownEpochs : Nat := 0
+  /-- Score the LIVE weights at validation and write them as the checkpoint, though an EMA shadow
+      is kept (`useEMA`): DeiT's `main.py` calls `evaluate(data_loader_val, model, device)` on the
+      trained model and only saves `model_ema`. The shadow stays in the train state for a later
+      re-score. Off scores the shadow, as ConvNeXt and the TF recipes report. The verified peer
+      is `trainAdamSched`'s `scoreLive`. -/
+  evalLive : Bool := false
   /-- tf-models' schedule, the MobileNetV4 paper's config: `LinearWarmup` over
       `CosineDecay(decay_steps = total_steps)` — the cosine counts EVERY step from step 0 (the
       warmup only overrides its first `warmup_steps`) and the warmup ramps linearly from 0 to the
@@ -987,7 +1006,7 @@ structure TrainConfig where
   emaDecay       : Float := 0.9999
   /-- The shadow's decay ramps in as `min(decay, (1+t)/(10+t))` (TF's warmup-corrected EMA), so a
       short run's shadow does not hold its init; `false` is a CONSTANT decay from step 0, timm's
-      `ModelEma` as DeiT scores it. The verified peer is `trainAdamSched`'s `emaWarmup`. -/
+      `ModelEma` as DeiT keeps it (DeiT's `main.py` evaluates the live model; `evalLive`). The verified peer is `trainAdamSched`'s `emaWarmup`. -/
   emaWarmup      : Bool  := true
   useSWA         : Bool  := false
   /-- First epoch (zero-indexed) that contributes to the SWA average.
@@ -1241,6 +1260,13 @@ structure TrainConfig where
       D6); the bias is Keras' zeros. Off keeps Glorot, byte for byte. The verified peer is
       `VerifiedConfig.headTfUniform`. -/
   initHeadTfUniform : Bool := false
+  /-- PyTorch's `nn.Linear` default on the classifier, which timm's `ResNet.init_weights` leaves in
+      place (it touches only `Conv2d` and the norms): `kaiming_uniform_(a=√5)` on the weight, which
+      is `U(±1/√fan_in)`, and `U(±1/√fan_in)` on the bias. At ResNet-50's 2048 → 1000 head that is a
+      weight variance of 1/(3·2048) against Glorot's 2/3048, a quarter of it, and a non-zero bias.
+      Off keeps Glorot and a zero bias, byte for byte. The verified peer is
+      `VerifiedConfig.headTorchLinear`. -/
+  initHeadTorchLinear : Bool := false
   /-- Exponential LR decay, the EfficientNet/MobileNet schedule: after
       warmup, `lr = LR · rate^((epoch − warmup) / decayEpochs)`. 0 = off (use
       cosine). EfficientNet: rate 0.97, decayEpochs 2.4; MobileNetV2: rate 0.98,

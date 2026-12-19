@@ -146,9 +146,17 @@ def runResnet50Imagenet (argv : List String) : IO Unit := do
   -- files on discussion #924, the era's defaults for A1 / A2; the JAX peers' configs carry the same
   -- three). The 2018 recipe keeps the per-step schedule its reference trainer has.
   let rsb := (← IO.getEnv "LEAN_MLIR_RES") == some "160" || recipe == "a2" || recipe == "a1"
+  -- timm `train.py` trains `--cooldown-epochs` more at `min_lr` once the cosine's cycle is over
+  -- (`cooldown_epochs: 10` in A3's args files; the trainer's default, taken for A1 / A2): the run
+  -- is `LEAN_MLIR_EPOCHS + 10` epochs and `LEAN_MLIR_EPOCHS` stays the cosine's length. The
+  -- reference's `cooldownEpochs`.
+  let cooldown := if rsb then 10 else 0
   net.toNet.trainAdamSched
-    { resnet50ImagenetConfig with batchSize := bs, epochs := epochs }
+    -- `headTorchLinear`: timm's ResNet leaves `fc` on PyTorch's `nn.Linear` default; the 2018 tier
+    -- keeps the Glorot head its landed pair started from. The reference's `initHeadTorchLinear`.
+    { resnet50ImagenetConfig with batchSize := bs, epochs := epochs + cooldown, headTorchLinear := rsb }
     (argv.head?.getD "data") baseLR 0.9 0.999 5 variant
     (minLR := if rsb then 0.000001 else 0.0) (schedPerEpoch := rsb) (warmupLRInit := if rsb then 0.0001 else 0.0)
+    (cooldownEpochs := cooldown)
 
 def main (argv : List String) : IO Unit := runResnet50Imagenet argv

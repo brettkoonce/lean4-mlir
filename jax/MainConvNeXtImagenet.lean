@@ -74,6 +74,10 @@ def convNeXtTinyImagenetConfig : TrainConfig where
   wdExcludeNormBias := true  -- timm no_weight_decay: skip norm γ/β, biases, LayerScale γ (1-D params)
   minLR          := 0.000001  -- `--min_lr 1e-6`, the per-step cosine's floor
   mixSwitchProb  := 0.5       -- `--mixup_switch_prob 0.5`: CutMix with p 0.5 per batch, else Mixup
+  mixChunks      := 32      -- Mixup/CutMix drawn per 128-row chunk, 32 draws a step: timm's `Mixup` draws
+                            -- once per process batch and the paper's launch is `--nodes 4 --ngpus 8
+                            -- --batch_size 128` (facebookresearch/ConvNeXt TRAINING.md). The verified
+                            -- conf's shim draws the same way (SHIM_MIX_CHUNK=128).
   randAugmentFillMean := true -- the geometric ops fill with timm's img_mean (124, 116, 104), not 128
   evalF32        := true      -- score through an f32 forward, as the verified path and timm do
   emaWarmup      := false     -- timm ModelEma: a constant decay from step 0, no ramp-in

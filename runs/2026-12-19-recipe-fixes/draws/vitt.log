@@ -1,0 +1,29 @@
+WARNING: All log messages before absl::InitializeLog() is called are written to STDERR
+E0000 00:00:1797706573.661096   55234 cuda_platform.cc:52] failed call to cuInit: INTERNAL: CUDA error: Failed call to cuInit: CUDA_ERROR_NO_DEVICE: no CUDA-capable device is detected
+shim: Mixup/CutMix drawn per 256 rows (SHIM_MIX_CHUNK)
+shim: Mixup/CutMix drawn per 2 rows (SHIM_MIX_CHUNK)
+JAX generated_vit_tiny_imagenet.py: BATCH_SIZE 1024, MIX_CHUNKS 4 -> 256 rows a chunk, GRAD_ACCUM 1, mixup a=0.8, cutmix a=1.0, p(cutmix)=0.5, label smoothing folded into the target 0.1
+  PASS chunks tile the 1024-row accumulation micro-batch (4 chunk(s) each)
+  PASS JAX [1024 rows]: every row of the target sums to 1
+  PASS JAX [1024 rows]: each row mixes only with its mirror row inside its own 256-row chunk
+  PASS JAX [1024 rows]: one lambda per chunk
+  PASS JAX [1024 rows]: each chunk is wholly Mixup or wholly CutMix as its coin says
+  PASS JAX [1024 rows]: pixels match the target weights (one box per CutMix chunk)
+  PASS JAX [1024 rows]: chunks drew different lambdas [0.695, 0.829, 0.158, 0.424]
+shim generated_vit_tiny_imagenet_shim.py: 1024-row record, drawn per 256 rows, mixup a=0.8, cutmix a=1.0, p(cutmix)=0.5
+  PASS the two paths carry the same alphas and switch probability
+  PASS the two paths draw over the same number of rows (256 vs 256)
+  PASS shim [1024 rows, step 1]: every row of the target sums to 1
+  PASS shim [1024 rows, step 1]: each row mixes only with its mirror row inside its own 256-row chunk
+  PASS shim [1024 rows, step 1]: one lambda per chunk
+  PASS shim [1024 rows, step 1]: each chunk is wholly Mixup or wholly CutMix as its coin says
+  PASS shim [1024 rows, step 1]: pixels match the target weights (one box per CutMix chunk)
+  PASS shim [1024 rows, step 1]: chunks drew different lambdas [0.349, 0.852, 0.279, 0.802]
+draws: JAX 8000, shim 8000;  CutMix share JAX 0.4953 (z 0.85), shim 0.4969 (z 0.56)
+  PASS CutMix share is 0.5 on both paths
+Mixup lambda: JAX mean 0.4999 quantiles [0.07, 0.206, 0.499, 0.798, 0.932] | shim mean 0.5100 quantiles [0.071, 0.225, 0.513, 0.796, 0.936] | KS D 0.0228 p 0.241
+  PASS Mixup lambda: the two paths draw from the same distribution (two-sample KS)
+  against Beta(0.8,0.8): JAX D 0.0162 p 0.240, shim D 0.0198 p 0.083; exact 0 or 1: JAX 0.0000, shim 0.0000
+CutMix kept area: JAX mean 0.6844 quantiles [0.431, 0.562, 0.701, 0.826, 0.923] | shim mean 0.6810 quantiles [0.415, 0.549, 0.697, 0.831, 0.928] | KS D 0.0213 p 0.322
+  PASS CutMix kept area: the two paths draw from the same distribution (two-sample KS)
+RESULT all checks pass

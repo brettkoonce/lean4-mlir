@@ -236,6 +236,12 @@ structure VerifiedConfig where
       re-render. Off by default; the ImageNet B0 driver sets it (2026-10-12), and
       `LEAN_MLIR_HEAD_TF_UNIFORM=0|1` overrides it at launch. -/
   headTfUniform : Bool := false
+  /-- **PyTorch's `nn.Linear` default on the classifier** — the verified peer of
+      `TrainConfig.initHeadTorchLinear`. timm's `ResNet.init_weights` leaves `fc` on it: weight and
+      bias both `U(±1/√fan_in)`, variance `1/(3·fan_in)`, drawn here through `F32.heInit`
+      (variance-matched, as every init here). Applied to the kind-0 rank-2 `[in, out]` parameter
+      and the bias that follows it. Host-side, no re-render. Off by default: Glorot and a zero bias. -/
+  headTorchLinear : Bool := false
   /-- **TF-slim's truncated-normal init, σ on EVERY kernel** — the verified peer of
       `TrainConfig.initTruncNormal`. `mobilenet.training_scope` gives `slim.conv2d`,
       `slim.separable_conv2d` and `slim.fully_connected` one `truncated_normal_initializer(stddev)`
@@ -559,7 +565,8 @@ def mkParam (seed : Nat) (dims : Array Nat) (kind : Nat)
     (vitInit : Bool := false) (biasSigma : Option Float := none)
     (heFanIn : Bool := false) (cnxInit : Bool := false) (dwFanK2 : Bool := false)
     (zeroGamma : Bool := false) (seFanOut : Bool := false) (truncNormal : Float := 0.0)
-    (headTfUniform : Bool := false) (patchBiasFanIn : Nat := 0) :
+    (headTfUniform : Bool := false) (patchBiasFanIn : Nat := 0)
+    (headTorchLinear : Bool := false) (headBiasFanIn : Nat := 0) :
     IO ByteArray := do
   let n := dims.foldl (· * ·) 1
   match kind with
@@ -591,7 +598,12 @@ def mkParam (seed : Nat) (dims : Array Nat) (kind : Nat)
     -- ties need a non-zero bias or their update is identically vacuous. `none` is the trainer's
     -- own zero-init and is what every net trains from.
     match biasSigma with
-    | none   => F32.const n.toUSize 0.0
+    | none   =>
+      -- `headBiasFanIn`: the classifier's bias on PyTorch's `nn.Linear` default `U(±1/√fan_in)`
+      -- (`VerifiedConfig.headTorchLinear`; the trainer passes the dense's fan-in), variance-matched.
+      if headBiasFanIn > 0 then
+        F32.heInit seed.toUSize n.toUSize (1.0 / Float.sqrt (3.0 * headBiasFanIn.toFloat))
+      else F32.const n.toUSize 0.0
     | some s => F32.heInit seed.toUSize n.toUSize s
   | _ =>
     -- **`vitInit` = timm/DeiT ViT init, the verified peer of `TrainConfig.vitInit`** on the JAX
@@ -637,6 +649,9 @@ def mkParam (seed : Nat) (dims : Array Nat) (kind : Nat)
       -- `U(±1/√out)`, variance `1/(3·out)` on the kind-0 `[in, out]` dense. Only B0's ImageNet
       -- driver sets it, and B0's only kind-0 rank-2 parameter is the head.
       else if kind == 0 && headTfUniform && dims.size == 2 then 1.0 / (3.0 * (dims[1]!).toFloat)
+      -- **The classifier under `headTorchLinear`**: PyTorch's `nn.Linear` default `U(±1/√in)`,
+      -- variance `1/(3·in)` on the kind-0 `[in, out]` dense.
+      else if kind == 0 && headTorchLinear && dims.size == 2 then 1.0 / (3.0 * (dims[0]!).toFloat)
       else if cnxInit then 0.0004                                                 -- 0.02²
       else if vitInit then
         if dims.size == 4 then 1.0 / (3.0 * (dims[1]! * dims[2]! * dims[3]!).toFloat)  -- Conv2d dflt
@@ -1817,6 +1832,18 @@ def schedPerEpochLR (baseLR minLR warmupLRInit : Float) (warmupEpochs epochs ep 
   if ep < warmupEpochs then warmupLRInit + t * (baseLR - warmupLRInit) / warmupEpochs.toFloat
   else minLR + (baseLR - minLR) * 0.5 * (1.0 + Float.cos (3.14159265358979 * t / epochs.toFloat))
 
+/-- `schedPerEpochLR` as a run steps it: at 0-based epoch `ep` of `epochs` in all, with the rate
+    trailing the epoch by `lag` (DeiT's `main.py` steps its scheduler after each epoch: 1) and the
+    last `cooldown` epochs at `minLR` after a cosine of `epochs − cooldown` (timm `train.py`'s
+    `--cooldown-epochs`). `lag = cooldown = 0` is `schedPerEpochLR` itself.
+    `scripts/gates/sched_timm_gate.py` replays both trainers' loops against timm's scheduler. -/
+def schedPerEpochRate (baseLR minLR warmupLRInit : Float)
+    (warmupEpochs epochs lag cooldown ep : Nat) : Float :=
+  let t := ep - lag
+  let cycle := epochs - cooldown
+  if cooldown > 0 && t ≥ cycle then minLR
+  else schedPerEpochLR baseLR minLR warmupLRInit warmupEpochs cycle t
+
 /-- **Scheduled AdamW driver** — threads the first/second moment buffers as one packed
     `[θ|m|v]` param blob through the generic FFI (`n_params = 3k`), with a runtime LR and
     bias correction. `lr`/`bc₁`/`bc₂` ride as three rank-0 scalar params in the blob
@@ -1847,12 +1874,28 @@ def VerifiedNet.trainAdamSched (net : VerifiedNet) (cfg : VerifiedConfig) (dataD
     -- (DeiT `--min-lr 1e-5`). `lr = minLR + (baseLR − minLR)·½(1 + cos …)`; 0 is the old curve.
     (minLR : Float := 0.0)
     -- `emaWarmup`: the shadow's decay ramps in as `min(decay, (1+t)/(10+t))`; `false` is a constant
-    -- decay from step 0, timm's `ModelEma` as DeiT scores it — the reference's `TrainConfig.emaWarmup`.
+    -- decay from step 0, timm's `ModelEma` as DeiT keeps it — the reference's `TrainConfig.emaWarmup`.
     (emaWarmup : Bool := true)
     -- `schedPerEpoch` / `warmupLRInit`: timm's `CosineLRScheduler` with `t_in_epochs` (DeiT, the RSB
     -- tiers) — the rate set once per epoch, warmup linear from `warmupLRInit` (timm `--warmup-lr`),
     -- the cosine over ALL `cfg.epochs` counted from epoch 0 — the reference's `TrainConfig.schedPerEpoch`.
     (schedPerEpoch : Bool := false) (warmupLRInit : Float := 0.0)
+    -- `schedLagEpochs`: how many epochs the per-epoch rate trails the epoch being trained. DeiT's
+    -- `main.py` steps its scheduler AFTER each epoch (`lr_scheduler.step(epoch)` below
+    -- `train_one_epoch`), so epoch `e` trains at the rate of `e − 1` and the first two epochs both
+    -- train at `warmupLRInit`: a lag of one. timm's own `train.py` (the RSB tiers) steps to
+    -- `epoch + 1` and has none. Only read under `schedPerEpoch`.
+    (schedLagEpochs : Nat := 0)
+    -- `cooldownEpochs`: timm `train.py`'s `--cooldown-epochs` (default 10; 10 in the published RSB
+    -- A3 args) — the LAST `cooldownEpochs` of `cfg.epochs` train at `minLR`, and the cosine's one
+    -- cycle is the `cfg.epochs − cooldownEpochs` before them. The caller passes the TOTAL in
+    -- `cfg.epochs`. The reference's `TrainConfig.cooldownEpochs`. Only read under `schedPerEpoch`.
+    (cooldownEpochs : Nat := 0)
+    -- `scoreLive`: validation and the per-example bitmap read the LIVE weights (region 0) though the
+    -- variant keeps an EMA shadow — DeiT's `main.py` evaluates `model`, not `model_ema`. The
+    -- checkpoint blob still holds the shadow for a later re-score. The reference's
+    -- `TrainConfig.evalLive`. Not for BatchNorm nets (their shadow pairs with its own statistics).
+    (scoreLive : Bool := false)
     -- `cosineFromStep0`: tf-models' schedule — `LinearWarmup` over `CosineDecay(decay_steps =
     -- every step)`, the MobileNetV4 paper's own config — the cosine counts from step 0 over ALL
     -- steps and the warmup ramps linearly from 0 to the cosine's value at its own end, the step
@@ -2123,7 +2166,13 @@ differentiates (see r50FwdChainB for the pattern), or drop the env var and score
   -- book's transcripts quote: a run log must show WHICH schedule stepped the rate.
   if schedPerEpoch then
     IO.println s!"  ▸ LR SCHEDULE: per epoch (timm CosineLRScheduler, t_in_epochs) — warmup {warmupLRInit}→{baseLR} \
-over {warmupEpochs} epochs, then cosine over all {cfg.epochs} epochs to the floor {minLR}; the rate is constant within an epoch"
+over {warmupEpochs} epochs, then cosine over all {cfg.epochs - cooldownEpochs} epochs to the floor {minLR}; the rate is constant within an epoch"
+  if schedPerEpoch && cooldownEpochs > 0 then
+    IO.println s!"  ▸ LR COOLDOWN: {cooldownEpochs} more epochs at {minLR} after the cosine (timm train.py --cooldown-epochs), {cfg.epochs} epochs in all"
+  if scoreLive then
+    IO.println s!"  ▸ EVAL: the LIVE weights are scored (DeiT main.py evaluates the model, not its EMA); the shadow stays in the checkpoint"
+  if schedPerEpoch && schedLagEpochs > 0 then
+    IO.println s!"  ▸ LR SCHEDULE LAG: the rate trails the epoch by {schedLagEpochs} (DeiT main.py steps its scheduler after each epoch): epoch e trains at the rate of e − {schedLagEpochs}, floored at epoch 0"
   if cosineFromStep0 then
     IO.println s!"  ▸ LR SCHEDULE: per step, tf-models CosineDecay over every step of the {cfg.epochs} epochs counted from step 0 (floor {minLR}), LinearWarmup 0→cosine({warmupEpochs} ep) over {warmupEpochs} epochs on top; the step 0-based"
   if rmsprop then
@@ -2146,7 +2195,7 @@ host-drawn per step at seed+999983, 1/keep folded in. Eval is the identity (drop
     -- banner saying "warmup-corrected" over a constant-decay run (the DeiT recipe, `emaWarmup :=
     -- false`) misdescribed the ViT-Ti smoke of 2026-10-11.
     let emaDecayNote := if emaWarmup then s!"min({emaDecay}, (1+t)/(10+t)) — TF warmup-corrected"
-      else s!"{emaDecay} constant from step 0 (timm ModelEma, as DeiT scores; emaWarmup := false)"
+      else s!"{emaDecay} constant from step 0 (timm ModelEma; emaWarmup := false)"
     IO.println s!"  ▸ EMA: region {(VerifiedVariant.emaRegion variant).getD 3} of {nRegions} \
 [θ|m|v{if accOn then "|G" else ""}|ema], shadow starts AT the weights, decay {emaDecayNote}. \
 EVAL AND CHECKPOINT SCORE THE SHADOW.\
@@ -2318,14 +2367,23 @@ new-batch weight {bnMomShown}{if accOn then s!" = 1 − {cfg.bnMomentum}^(1/{acc
   -- Kind 8 needs the conv's fan-in, which is the PRECEDING spec's `ic·k·k`: `VLayer.patchEmbed`
   -- emits `(W=[oc,ic,k,k], 0)` then `(b=[oc], 8)`, so `prev` is always that weight.
   let mut prev : Array Nat := #[]
+  let mut prevKind : Nat := 0
+  if cfg.headTorchLinear then
+    IO.println "  ▸ INIT: classifier weight and bias on PyTorch's nn.Linear default U(±1/√fan_in) (timm's ResNet leaves fc there), not Glorot and a zero bias"
   for spec in net.specs do
     let fanIn := if spec.2 == 8 && patchBiasTorch && prev.size == 4
       then prev[1]! * prev[2]! * prev[3]! else 0
+    -- The classifier's bias under `headTorchLinear`: the rank-1 kind-2 spec right after the
+    -- kind-0 `[in, out]` dense, whose fan-in is `prev[0]`.
+    let headBiasFanIn := if cfg.headTorchLinear && spec.2 == 2 && spec.1.size == 1 && prev.size == 2 && prevKind == 0
+      then prev[0]! else 0
     parts := parts.push (← mkParam seed spec.1 spec.2 cfg.vitInit (cnxInit := cfg.cnxInit)
       (dwFanK2 := dwFanK2) (zeroGamma := zeroGamma) (seFanOut := seFanOut)
-      (truncNormal := truncNormal) (headTfUniform := headTfUniform) (patchBiasFanIn := fanIn))
+      (truncNormal := truncNormal) (headTfUniform := headTfUniform) (patchBiasFanIn := fanIn)
+      (headTorchLinear := cfg.headTorchLinear) (headBiasFanIn := headBiasFanIn))
     seed := seed + 1
     prev := spec.1
+    prevKind := spec.2
   -- LEAN_MLIR_PERTURB_R: displace the initial parameters along a random unit vector of exact L2
   -- norm r, before any training. This is the CONDITIONING probe for gate G2: if an r that is
   -- f32-epsilon-sized relative to ||theta|| moves the resulting gradient about as much as the
@@ -2746,7 +2804,8 @@ gate's control, not a configuration.")
                    -- timm's `CosineLRScheduler` as DeiT runs it (`t_in_epochs`): the reference's
                    -- `schedPerEpoch` branch (`jax/Jax/Codegen.lean`), formula for formula, with `t` the
                    -- 0-based epoch — `ep` here, `epoch` there — held for the whole epoch.
-                   schedPerEpochLR baseLR minLR warmupLRInit warmupEpochs cfg.epochs ep
+                   schedPerEpochRate baseLR minLR warmupLRInit warmupEpochs cfg.epochs
+                     schedLagEpochs cooldownEpochs ep
                  else if cosineFromStep0 then
                    -- tf-models: `CosineDecay(initial_learning_rate, decay_steps = total)(step)`
                    -- at the 0-based step, `LinearWarmup` ramping `0 → cosine(warmup_steps)` over
@@ -2795,7 +2854,7 @@ gate's control, not a configuration.")
       -- run is 23,600 steps = 2.4 tau at decay 0.9999 — squarely inside that regime.
       -- `t` is the reference's 0-BASED `_global_step`, i.e. `gstep - 1` here.
       let emaD := if emaWarmup then min emaDecay ((gstep - 1.0 + 1.0) / (gstep - 1.0 + 10.0))
-                  else emaDecay   -- constant from step 0 (timm `ModelEma`, as DeiT scores)
+                  else emaDecay   -- constant from step 0 (timm `ModelEma`)
       if emaOn then
         -- **THE SHADOW MOVES ONCE PER OPTIMIZER STEP, NOT ONCE PER MICRO-BATCH**, and under
         -- accumulation those differ by a factor of `k`. The reference EMAs after the `train_step`
@@ -3148,7 +3207,7 @@ loss={stepLoss} ‖g‖²={g2Tot} ‖θ‖²={t2Tot}; input blob + batch written
     -- **`emaRegion`, NOT THE LITERAL 3.** Under accumulation the shadow is region FOUR, because
     -- `G` takes three — and a stale literal here does not fail, it scores the GRADIENT ACCUMULATOR
     -- as if it were weights and prints a plausible-looking percentage off it.
-    let emaReg := (VerifiedVariant.emaRegion variant).getD 0
+    let emaReg := if scoreLive then 0 else (VerifiedVariant.emaRegion variant).getD 0
     let thetaCur := thetamv.extract (emaReg * pBytes) ((emaReg + 1) * pBytes)
     -- BN nets eval through `@<slug>_fwd_eval` with the running stats appended; others use `@<slug>_fwd`.
     let evalSess := if useRunning then fwdEvalSess else fwdSess
@@ -3162,7 +3221,7 @@ loss={stepLoss} ‖g‖²={g2Tot} ‖θ‖²={t2Tot}; input blob + batch written
     let emaLiveBn := (← IO.getEnv "LEAN_MLIR_EMA_BN") == some "0"
     let evalParams := if useRunning
                       then F32.concat #[thetaCur,
-                             if emaOn && !emaLiveBn then emaBnStats else runningBnStats]
+                             if emaOn && !emaLiveBn && !scoreLive then emaBnStats else runningBnStats]
                       else thetaCur
     let evalShapes := if useRunning then fwdEvalShapes else fwdShapes
     let evalResident := (net.paramShapes.size + (if useRunning then 2 * net.bnChannels.size else 0)).toUSize

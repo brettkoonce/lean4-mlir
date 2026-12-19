@@ -94,5 +94,9 @@ def runViTImagenet (argv : List String) : IO Unit := do
     -- its scheduler is timm's, stepped once an epoch from `--warmup-lr 1e-6` with the cosine over all
     -- 300 epochs (`schedPerEpoch` / `warmupLRInit`, 2026-10-11). Both are host-side: no re-render.
     (emaWarmup := false) (schedPerEpoch := true) (warmupLRInit := 0.000001)
+    -- DeiT's `main.py` steps that scheduler AFTER each epoch, so an epoch trains at the previous
+    -- epoch's rate and the first two at 1e-6 (`schedLagEpochs`), and it evaluates the trained
+    -- model, not `model_ema` (`scoreLive`); the reference's `schedLagEpochs` / `evalLive`.
+    (schedLagEpochs := 1) (scoreLive := true)
 
 def main (argv : List String) : IO Unit := runViTImagenet argv

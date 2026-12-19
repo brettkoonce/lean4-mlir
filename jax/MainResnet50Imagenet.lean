@@ -59,6 +59,14 @@ def resnet50ImagenetConfig : TrainConfig where
   schedPerEpoch  := true
   warmupLRInit   := 0.0001
   minLR          := 0.000001
+  -- timm train.py's `--cooldown-epochs` (default 10; `cooldown_epochs: 10` in A3's args files): ten
+  -- more epochs at min_lr once the cosine's cycle is over, so the runs behind the paper's numbers
+  -- were 110 / 310 / 610 epochs long. `epochs` stays the cosine's length.
+  cooldownEpochs := 10
+  -- timm's `ResNet.init_weights` initialises the convs and the norms and leaves `fc` on PyTorch's
+  -- `nn.Linear` default: weight and bias `U(±1/√2048)`. The runs before 2026-12 started the head at
+  -- Glorot (four times the variance) with a zero bias.
+  initHeadTorchLinear := true
   augment        := true     -- random-resized-crop + hflip (the base aug under RA)
   cropTorchvision := true    -- torchvision RandomResizedCrop (timm's), not TF's sampler
   trainResize    := .random  -- timm train.py's default interpolation: bilinear or bicubic per image (every RSB tier)
@@ -160,10 +168,9 @@ def resnet50ImagenetConfigShort : TrainConfig :=
       -- (`…-fusedlamb-cosine-lr0.00800-wd0.020000-n0-rand-m6-mstd0.5-inc1-m0.1-sd0.0-d0.0-ls0.0-
       -- 10{0,1}-100-resnet50-args.yaml.txt`, seeds 0 and 21): `mixup_mode batch`,
       -- `mixup_switch_prob 0.5`, `sched cosine` stepped per epoch with `warmup_lr 0.0001` over
-      -- `warmup_epochs 5` and `min_lr 1.0e-06`, RandAugment's fill at img_mean. Not taken from
-      -- them: `cooldown_epochs 10` (timm's default then: ten more epochs at min_lr after the
-      -- cosine, which the paper does not count and which moves nothing at 1e-6) and
-      -- `train_interpolation random` / `bicubic` (one run each; `trainResize := .random` here).
+      -- `warmup_epochs 5` and `min_lr 1.0e-06`, `cooldown_epochs 10` (`cooldownEpochs`, on the base
+      -- config), RandAugment's fill at img_mean; `train_interpolation random` / `bicubic` (one run
+      -- each; `trainResize := .random` here).
       mixSwitchProb       := 0.5
       schedPerEpoch       := true
       warmupLRInit        := 0.0001
@@ -190,6 +197,7 @@ def resnet50ImagenetConfig2018 : TrainConfig :=
   { resnet50ImagenetConfig with
       optimizer      := .sgd
       momentum       := 0.9      -- heavy-ball; `.sgd` + momentum > 0 is SGD-with-momentum
+      initHeadTorchLinear := false  -- the landed 2018 pair's Glorot head, zero bias; an RSB item, not this recipe's
       learningRate   := 0.1      -- the 2018 peak LR at batch 256
       batchSize      := 256
       epochs         := 90
@@ -246,11 +254,14 @@ def resnet50ImagenetConfigRSBFaithful : TrainConfig :=
   { resnet50ImagenetConfigShort with
       learningRate      := 0.008   -- RSB-A3 lr @ bs2048 (NOT the 512-scaled 0.002)
       gradAccumSteps    := 4       -- 512 micro × 4 = effective bs2048 on 4×16GB
+      -- Mixup/CutMix per 512-row chunk, four draws a step: timm draws once per GPU batch and the
+      -- A3 runs were "4xV100, batch 512 per card" (discussion #924; `batch_size: 512` in the args).
+      mixChunks         := 4
       wdExcludeNormBias := true }  -- timm no_weight_decay: BN γ/β + biases skip wd
 
-/-- **RSB-faithful A3, per-GPU Mixup/CutMix** — `rsb-faithful` with the step's 2048 drawn as eight
-    independent 256-row chunks (`mixChunks := 8`) instead of one draw for the whole step: timm draws
-    once per GPU batch. The A/B for the reference's gap to the paper at A3
+/-- **RSB-faithful A3, 256-row Mixup/CutMix** — `rsb-faithful` with the step's 2048 drawn as eight
+    independent 256-row chunks (`mixChunks := 8`), HALF timm's 512-row GPU batch; kept as the
+    recipe the 2026-11 A/B ran, not as the faithful one. The A/B for the reference's gap to the paper at A3
     (runs/2026-10-30-r50-a3-seeds/RESULTS.md): one draw per step makes every CutMix step whose
     minor share clears the BCE threshold two-hot on every image at once; everything else is
     `rsb-faithful` unchanged. -/
@@ -274,6 +285,7 @@ def resnet50ImagenetConfigTrue2048 : TrainConfig :=
   { resnet50ImagenetConfigShort with
       learningRate      := 0.008   -- RSB-A3 lr @ bs2048 (native, no scaling)
       batchSize         := 2048    -- true single-forward bs2048 (needs ~80 GB; no grad-accum)
+      mixChunks         := 4       -- Mixup/CutMix per 512 rows, timm's GPU batch
       wdExcludeNormBias := true }  -- timm no_weight_decay: BN γ/β + biases skip wd
       -- gradAccumSteps stays at the default 1: no accumulation.
 
@@ -292,6 +304,7 @@ def resnet50ImagenetConfigA2True2048 : TrainConfig :=
   { resnet50ImagenetConfig with
       learningRate      := 0.005   -- RSB-A2 lr @ bs2048 (native, no scaling)
       batchSize         := 2048    -- true single-forward bs2048 @224px (~155-160 GB)
+      mixChunks         := 4       -- Mixup/CutMix per 512 rows, timm's GPU batch
       wdExcludeNormBias := true }  -- timm no_weight_decay: BN γ/β + biases skip wd
       -- gradAccumSteps stays at the default 1: no accumulation.
 
@@ -307,9 +320,10 @@ def resnet50ImagenetConfigA2True2048 : TrainConfig :=
     skip-list on. BN is per-micro-batch (Ghost-BN, benign at micro=512). Unlike
     `a2-true-2048` this needs no 160 GB card — peak is the same as bs512.
 
-    Mixup/CutMix is drawn per 256-row chunk, eight draws a step (`mixChunks := 8`), as timm draws
-    once per GPU batch; one draw a step cost A3 half a point (`rsb-faithful-mix8`). The verified
-    A2 and A1 confs draw the same way through the shim's `SHIM_MIX_CHUNK=256`. -/
+    Mixup/CutMix is drawn per 512-row chunk, four draws a step (`mixChunks := 4`): timm draws once
+    per GPU batch, and the paper's Table 1 gives 4 GPUs at batch 2048 for all three tiers (512 a
+    card is fetched for A3, discussion #924, and inferred for A1 / A2). The verified A2 and A1
+    confs draw the same way, one draw per 512-row shim record (`SHIM_MIX_CHUNK=512`). -/
 def resnet50ImagenetConfigA2Accum : TrainConfig :=
   { resnet50ImagenetConfig with
       learningRate      := 0.005   -- RSB-A2 lr @ bs2048 (native, not 512-scaled)
@@ -317,7 +331,7 @@ def resnet50ImagenetConfigA2Accum : TrainConfig :=
       wdExcludeNormBias := true    -- timm no_weight_decay: BN γ/β + biases skip wd
       useEMA            := false   -- RSB Table 2: no EMA for A1/A2/A3
       bceTargetThresh   := some 0.2    -- every mixed class a target of 1 (RSB §2.2; timm --bce-target-thresh 0.2)
-      mixChunks         := 8 }     -- Mixup/CutMix per 256-row chunk, timm's per-GPU draw (as `rsb-faithful-mix8`)
+      mixChunks         := 4 }     -- Mixup/CutMix per 512-row chunk, timm's per-GPU batch
 
 /-- **RSB-A1** (timm "ResNet Strikes Back" A1) → **80.4%** top-1, the strongest of
     the three RSB tiers and the most expensive: 600 epochs, twice A2's schedule.
@@ -361,7 +375,7 @@ def resnet50ImagenetRecipes : List Recipe := [
     desc := "RSB-A3 + gradient accumulation -> effective bs2048 (LAMB's design batch)" },
   { name := "rsb-faithful-mix8", cfg := resnet50ImagenetConfigRSBFaithfulMix8,
     out := "generated_resnet50_imagenet_rsbfaithful_mix8.py",
-    desc := "rsb-faithful with Mixup/CutMix drawn per 256-row chunk (timm's per-GPU draw), 8 a step" },
+    desc := "rsb-faithful with Mixup/CutMix drawn per 256-row chunk, 8 a step (the 2026-11 A/B; the recipe draws per 512, timm's per-GPU batch)" },
   { name := "true-2048",    cfg := resnet50ImagenetConfigTrue2048,
     out := "generated_resnet50_imagenet_true2048.py",
     desc := "RSB-A3 at a real single-forward bs2048 (no grad-accum; needs ~80GB)" },

@@ -232,8 +232,8 @@ def _autoaugment(img):
     idx = tf.random.uniform([], 0, len(_AA_POLICY), dtype=tf.int32)
     out = tf.switch_case(idx, branches)
     return tf.cast(out, tf.float32)
-# tf-models translate_const (randAugmentTranslateConst): TranslateX/Y move (m/10)*100.0 PIXELS, not timm's fraction of the side
-def _aa_trn(m): return (m/_AA_MAX)*100.0
+# tf-models translate_const (randAugmentTranslateConst): TranslateX/Y move (m/10)*10.0 PIXELS, not timm's fraction of the side
+def _aa_trn(m): return (m/_AA_MAX)*10.0
 def _aa_translate_x(img, px): return _aa_transform(img, [1.0, 0.0, -px, 0.0, 1.0, 0.0, 0.0, 0.0])
 def _aa_translate_y(img, px): return _aa_transform(img, [1.0, 0.0, 0.0, 0.0, 1.0, -px, 0.0, 0.0])
 _AA_OPS['TranslateX'] = (_aa_translate_x, _aa_trn, True)

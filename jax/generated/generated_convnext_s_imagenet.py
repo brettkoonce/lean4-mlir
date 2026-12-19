@@ -2623,7 +2623,7 @@ EMA_DECAY = 0.999900
 # (ENet-B0 350ep = 175 tau) are unaffected either way; short/grad-accum tiers need it.
 @jit
 def ema_update(ema, params, step):
-    d = EMA_DECAY   # emaWarmup off: constant from step 0 (timm ModelEma, as DeiT scores)
+    d = EMA_DECAY   # emaWarmup off: constant from step 0 (timm ModelEma)
     return jax.tree.map(lambda e, p: d * e + (1.0 - d) * p, ema, params)
 
 @jit
@@ -2658,7 +2658,7 @@ def _cutmix(x, y, key):
     ym = lam_adj * y1h + (1.0 - lam_adj) * jnp.flip(y1h, 0)
     return x4m.reshape(B, -1), ym
 
-MIX_CHUNKS = 16
+MIX_CHUNKS = 32
 
 @jit
 def _mix_chunked(x, y, key, cut):

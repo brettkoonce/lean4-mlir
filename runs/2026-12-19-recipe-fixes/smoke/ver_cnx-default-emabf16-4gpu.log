@@ -1,0 +1,145 @@
+I1219 22:53:57.655055  102794 service.cc:154] XLA service 0x74e92c79a800 initialized for platform CUDA (this does not guarantee that XLA will be used). Devices:
+I1219 22:53:57.655163  102794 service.cc:170]   StreamExecutor [0]: NVIDIA GeForce RTX 4060 Ti, Compute Capability 8.9 (Driver: 12.9.0[575.57.8]; Runtime: 12.9.0; Toolkit: 12.9.0; DNN: 9.23.2)
+I1219 22:53:57.655172  102794 service.cc:170]   StreamExecutor [1]: NVIDIA GeForce RTX 4060 Ti, Compute Capability 8.9 (Driver: 12.9.0[575.57.8]; Runtime: 12.9.0; Toolkit: 12.9.0; DNN: 9.23.2)
+I1219 22:53:57.655178  102794 service.cc:170]   StreamExecutor [2]: NVIDIA GeForce RTX 4060 Ti, Compute Capability 8.9 (Driver: 12.9.0[575.57.8]; Runtime: 12.9.0; Toolkit: 12.9.0; DNN: 9.23.2)
+I1219 22:53:57.655184  102794 service.cc:170]   StreamExecutor [3]: NVIDIA GeForce RTX 4060 Ti, Compute Capability 8.9 (Driver: 12.9.0[575.57.8]; Runtime: 12.9.0; Toolkit: 12.9.0; DNN: 9.23.2)
+I1219 22:53:57.659377  102794 se_gpu_pjrt_client.cc:1342] Using BFC allocator.
+I1219 22:53:57.659449  102794 gpu_helpers.cc:162] XLA backend allocating 11.68GiB (12543066112 bytes) on device 0 for BFCAllocator.
+I1219 22:53:57.659525  102794 gpu_helpers.cc:162] XLA backend allocating 11.68GiB (12543066112 bytes) on device 1 for BFCAllocator.
+I1219 22:53:57.659552  102794 gpu_helpers.cc:162] XLA backend allocating 11.68GiB (12543066112 bytes) on device 2 for BFCAllocator.
+I1219 22:53:57.659576  102794 gpu_helpers.cc:162] XLA backend allocating 11.68GiB (12543066112 bytes) on device 3 for BFCAllocator.
+I1219 22:53:57.669678  102794 cuda_dnn.cc:440] Loaded cuDNN version 92302
+[pjrt_ffi] XLA backend: PJRT 0.114, 4 device(s)
+[pjrt_ffi] command buffers: enabled (default)
+[pjrt_ffi] h2d: batched (default)
+[pjrt_ffi] d2h: batched (default)
+[pjrt_ffi] residency: on — parameters stay on the device between steps (default)
+E1219 22:54:05.984073  102841 cuda_timer.cc:88] Delay kernel timed out: measured time has sub-optimal accuracy. There may be a missing warmup execution, please investigate in Nsight Systems.
+E1219 22:54:09.411011  102854 cuda_timer.cc:88] Delay kernel timed out: measured time has sub-optimal accuracy. There may be a missing warmup execution, please investigate in Nsight Systems.
+I1219 22:54:09.574400  102852 subprocess_compilation.cc:349] ptxas warning : Registers are spilled to local memory in function 'gemm_fusion_dot_1', 124 bytes spill stores, 72 bytes spill loads
+
+I1219 22:54:10.952533  102866 subprocess_compilation.cc:349] ptxas warning : Registers are spilled to local memory in function 'gemm_fusion_dot', 128 bytes spill stores, 128 bytes spill loads
+
+I1219 22:54:11.402140  102861 subprocess_compilation.cc:349] ptxas warning : Registers are spilled to local memory in function 'gemm_fusion_dot', 804 bytes spill stores, 548 bytes spill loads
+
+I1219 22:54:17.396873  102851 subprocess_compilation.cc:349] ptxas warning : Registers are spilled to local memory in function 'fusion_1953', 4 bytes spill stores, 4 bytes spill loads
+
+I1219 22:54:17.607708  102863 subprocess_compilation.cc:349] ptxas warning : Registers are spilled to local memory in function 'fusion_456', 88 bytes spill stores, 88 bytes spill loads
+
+[pjrt_ffi] compiled verified_mlir/convnextin_emaaccdp16xwxdroperfbf16_train_step.mlir (@convnextin_emaaccdp16xwxdroperfbf16_train_step, 935 outputs, 4 replicas) in 20190 ms
+E1219 22:54:18.884186  102850 cuda_timer.cc:88] Delay kernel timed out: measured time has sub-optimal accuracy. There may be a missing warmup execution, please investigate in Nsight Systems.
+E1219 22:54:19.317779  102855 cuda_timer.cc:88] Delay kernel timed out: measured time has sub-optimal accuracy. There may be a missing warmup execution, please investigate in Nsight Systems.
+E1219 22:54:19.873829  102849 cuda_timer.cc:88] Delay kernel timed out: measured time has sub-optimal accuracy. There may be a missing warmup execution, please investigate in Nsight Systems.
+[pjrt_ffi] compiled verified_mlir/convnextin_erf_fwd.mlir (@convnextin_erf_fwd, 1 outputs, 4 replicas, SHARDED — outputs gathered from every replica) in 2686 ms
+ConvNeXt-T on full 1000-class ImageNet via the VERIFIED renderer → XLA/PJRT → GPU, with the tfds batch shim supplying the same augmentation the Lean→JAX reference trainer uses
+  xla/pjrt verified_mlir/convnextin_emaaccdp16xwxdroperfbf16_train_step.mlir
+  xla/pjrt verified_mlir/convnextin_erf_fwd.mlir  (eval, SHARDED over 4 replicas)
+  imagenet: val streams per pass (50,000 images at eval width 150528) — nothing is held
+  train 1281167, test 50000; bs 64, ConvNeXt-T (ImageNet-1k) emaaccdp16xwxdroperfbf16 (cosine→0.000001+warmup 20ep, baseLR 0.004000), He init
+  ▸ STOCHASTIC DEPTH: 18 drop sites, keeps #[1.000000, 0.994000, 0.988000, 0.982000, 0.976000, 0.971000, 0.965000, 0.959000, 0.953000, 0.947000, 0.941000, 0.935000, 0.929000, 0.924000, 0.918000, 0.912000, 0.906000, 0.900000] — host-drawn per step, 1/keep folded in, NOT on the resident path. Eval is the identity (drop-free forward).
+  ▸ EMA: region 4 of 5 [θ|m|v|G|ema], shadow starts AT the weights, decay 0.999900 constant from step 0 (timm ModelEma; emaWarmup := false). EVAL AND CHECKPOINT SCORE THE SHADOW. ⚠ It advances on APPLY micro-batches only — once per optimizer step, as the reference does.
+  ▸ GRADIENT ACCUMULATION: k = 16, blob region 3 of 5 [θ|m|v|G|ema]. Micro-batch 256 x 16 = EFFECTIVE BATCH 4096. 4992 micro-batches/epoch = 312 updates/epoch; the LR schedule and Adam's bias correction run on UPDATES, the augmentation and the prefetch on micro-batches.
+  DATA-PARALLEL: 4 replicas x bs 64 = global batch 256, 4992 steps/epoch
+  EVAL SHARDED: 4 replicas x 64 = 256 test images per invoke, 196 invokes, last one 80 real + 176 pad
+WARNING: All log messages before absl::InitializeLog() is called are written to STDERR
+I0000 00:00:1797720861.470096  103986 cpu_feature_guard.cc:227] This TensorFlow binary is optimized to use available CPU instructions in performance-critical operations.
+To enable the following instructions: AVX2 FMA, in other operations, rebuild TensorFlow with the appropriate compiler flags.
+shim: Mixup/CutMix drawn per 128 rows (SHIM_MIX_CHUNK)
+WARNING: All log messages before absl::InitializeLog() is called are written to STDERR
+I0000 00:00:1797720866.577381  104091 cpu_feature_guard.cc:227] This TensorFlow binary is optimized to use available CPU instructions in performance-critical operations.
+To enable the following instructions: AVX2 FMA, in other operations, rebuild TensorFlow with the appropriate compiler flags.
+I0000 00:00:1797720866.927538  104158 tf_record_dataset_op.cc:396] The default buffer size is 262144, which is overridden by the user specified `buffer_size` of 8388608
+shim: Mixup/CutMix drawn per 128 rows (SHIM_MIX_CHUNK)
+WARNING: All log messages before absl::InitializeLog() is called are written to STDERR
+I0000 00:00:1797720872.689787  104309 cpu_feature_guard.cc:227] This TensorFlow binary is optimized to use available CPU instructions in performance-critical operations.
+To enable the following instructions: AVX2 FMA, in other operations, rebuild TensorFlow with the appropriate compiler flags.
+I0000 00:00:1797720873.043734  104374 tf_record_dataset_op.cc:396] The default buffer size is 262144, which is overridden by the user specified `buffer_size` of 8388608
+shim: Mixup/CutMix drawn per 128 rows (SHIM_MIX_CHUNK)
+WARNING: All log messages before absl::InitializeLog() is called are written to STDERR
+I0000 00:00:1797720878.786295  104524 cpu_feature_guard.cc:227] This TensorFlow binary is optimized to use available CPU instructions in performance-critical operations.
+To enable the following instructions: AVX2 FMA, in other operations, rebuild TensorFlow with the appropriate compiler flags.
+I0000 00:00:1797720879.120022  104590 tf_record_dataset_op.cc:396] The default buffer size is 262144, which is overridden by the user specified `buffer_size` of 8388608
+shim: Mixup/CutMix drawn per 128 rows (SHIM_MIX_CHUNK)
+I0000 00:00:1797720885.812422  104772 tf_record_dataset_op.cc:396] The default buffer size is 262144, which is overridden by the user specified `buffer_size` of 8388608
+[pjrt_ffi] RESIDENT: @convnextin_emaaccdp16xwxdroperfbf16_train_step holds 910 parameter tensors (545.3 MB) on 4 devices; they stop crossing PCIe from here
+I1219 22:54:47.674982  102836 cuda_dnn.cc:440] Loaded cuDNN version 92302
+I1219 22:54:47.678202  102833 cuda_dnn.cc:440] Loaded cuDNN version 92302
+I1219 22:54:47.678252  102830 cuda_dnn.cc:440] Loaded cuDNN version 92302
+  ▸ INIT: ConvNeXt _init_weights (σ=0.02 on every conv AND the head; biases 0, LN γ 1, LayerScale γ 1e-6)
+  ▸ MIXUP/CUTMIX: this net's recipe declares SHIM_MIX=both; ON (wire v2, soft float32 targets — the reference recipe). ⚠ λ is drawn from numpy's Generator, not jax.random — agreement with the reference is DISTRIBUTIONAL, never per-step.
+  imagenet shim: jax/.lake/build/generated_convnext_tiny_imagenet_shim.py — train split, batch 256, 150528 floats/img (seed 1), wire v4 soft targets [256x1000]
+  imagenet shim: jax/.lake/build/generated_convnext_tiny_imagenet_shim.py — train split, batch 256, 150528 floats/img (seed 2), wire v4 soft targets [256x1000]
+  imagenet shim: jax/.lake/build/generated_convnext_tiny_imagenet_shim.py — train split, batch 256, 150528 floats/img (seed 3), wire v4 soft targets [256x1000]
+  imagenet shim: jax/.lake/build/generated_convnext_tiny_imagenet_shim.py — train split, batch 256, 150528 floats/img (seed 4), wire v4 soft targets [256x1000]
+  imagenet shim: 4 sharded producers (round-robin over batches)
+  ▸ SHIM RESPAWN: one producer every 10 epoch(s), round-robin over 4 — no loader lives past 40 epochs.
+  ▸ SHIM PREFETCH: ON (depth 4 over 4 producer handle(s) — each step's read is issued before the previous step's invoke, one in flight PER HANDLE, so every producer drains during compute instead of blocking in write()). Measured 377 → 224 ms/step on R34/ImageNet 4×bs64 for depth 1. Batch buffers are allocated and freed on the main thread; the pool only fills them.
+  step 0/4992: loss=7.021719
+  step 1/4992: loss=7.033628
+  step 2/4992: loss=6.996343
+  step 100/4992: loss=7.100806
+  step 200/4992: loss=7.055058
+  step 300/4992: loss=7.059841
+  step 400/4992: loss=7.040629
+  step 500/4992: loss=6.984275
+  step 600/4992: loss=6.953726
+  step 700/4992: loss=6.931853
+  step 800/4992: loss=6.922881
+  step 900/4992: loss=6.946691
+  step 1000/4992: loss=6.948050
+  step 1100/4992: loss=6.840408
+  step 1200/4992: loss=6.850632
+  step 1300/4992: loss=6.905915
+  step 1400/4992: loss=6.946009
+  step 1500/4992: loss=6.811725
+  step 1600/4992: loss=6.855398
+  step 1700/4992: loss=6.912605
+  step 1800/4992: loss=6.888942
+  step 1900/4992: loss=6.895251
+  step 2000/4992: loss=6.927278
+  step 2100/4992: loss=6.889985
+  step 2200/4992: loss=6.919983
+  step 2300/4992: loss=6.863207
+  step 2400/4992: loss=6.820958
+  step 2500/4992: loss=6.865396
+  step 2600/4992: loss=6.852744
+  step 2700/4992: loss=6.895164
+  step 2800/4992: loss=6.875962
+  step 2900/4992: loss=6.909462
+  step 3000/4992: loss=6.891877
+  step 3100/4992: loss=6.841230
+  step 3200/4992: loss=6.852943
+  step 3300/4992: loss=6.894239
+  step 3400/4992: loss=6.886793
+  step 3500/4992: loss=6.877095
+  step 3600/4992: loss=6.817044
+  step 3700/4992: loss=6.856985
+  step 3800/4992: loss=6.787824
+  step 3900/4992: loss=6.806973
+  step 4000/4992: loss=6.866433
+  step 4100/4992: loss=6.778534
+  step 4200/4992: loss=6.894672
+  step 4300/4992: loss=6.849657
+  step 4400/4992: loss=6.819919
+  step 4500/4992: loss=6.839890
+  step 4600/4992: loss=6.859917
+  step 4700/4992: loss=6.855330
+  step 4800/4992: loss=6.800285
+  step 4900/4992: loss=6.881656
+WARNING: All log messages before absl::InitializeLog() is called are written to STDERR
+I0000 00:00:1797722157.569837  109611 cpu_feature_guard.cc:227] This TensorFlow binary is optimized to use available CPU instructions in performance-critical operations.
+To enable the following instructions: AVX2 FMA, in other operations, rebuild TensorFlow with the appropriate compiler flags.
+I0000 00:00:1797722159.657526  109827 tf_record_dataset_op.cc:396] The default buffer size is 262144, which is overridden by the user specified `buffer_size` of 8388608
+WARNING: All log messages before absl::InitializeLog() is called are written to STDERR
+I0000 00:00:1797722160.359500  109902 cpu_feature_guard.cc:227] This TensorFlow binary is optimized to use available CPU instructions in performance-critical operations.
+To enable the following instructions: AVX2 FMA, in other operations, rebuild TensorFlow with the appropriate compiler flags.
+I0000 00:00:1797722162.467759  110041 tf_record_dataset_op.cc:396] The default buffer size is 262144, which is overridden by the user specified `buffer_size` of 8388608
+[pjrt_ffi] RESIDENT: @convnextin_erf_fwd holds 182 parameter tensors (109.1 MB) on 4 devices; they stop crossing PCIe from here
+Epoch 1/300: loss=6.892979 lr=0.000200
+  imagenet shim: jax/.lake/build/generated_convnext_tiny_imagenet_shim.py — validation split, batch 256, 150528 floats/img (seed 0)
+  imagenet shim: jax/.lake/build/generated_convnext_tiny_imagenet_shim.py — validation split, batch 256, 150528 floats/img (seed 1)
+  imagenet shim: 2 sharded producers (round-robin over batches)
+  ▸ val: STREAMED per pass — 2 batch-block producer(s), 256-row blocks k, k+2, … read round-robin, nothing held
+  ▸ val = all 50000 streamed (timm's denominator)
+  epoch 1: test_acc = 73/50000 = 0.146000%  top5 = 313/50000 = 0.626000%  [95% CI 0.12–0.18]
+done (trained ConvNeXt-T (ImageNet-1k) emaaccdp16xwxdroperfbf16 + cosine→0.000001/warmup via packed threading).

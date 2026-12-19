@@ -1740,7 +1740,7 @@ EMA_DECAY = 0.999960
 # (ENet-B0 350ep = 175 tau) are unaffected either way; short/grad-accum tiers need it.
 @jit
 def ema_update(ema, params, step):
-    d = EMA_DECAY   # emaWarmup off: constant from step 0 (timm ModelEma, as DeiT scores)
+    d = EMA_DECAY   # emaWarmup off: constant from step 0 (timm ModelEma)
     return jax.tree.map(lambda e, p: d * e + (1.0 - d) * p, ema, params)
 
 @jit
@@ -1774,6 +1774,22 @@ def _cutmix(x, y, key):
     y1h = (jax.nn.one_hot(y, 1000) * (1.0 - 0.100000) + 0.100000 / 1000)
     ym = lam_adj * y1h + (1.0 - lam_adj) * jnp.flip(y1h, 0)
     return x4m.reshape(B, -1), ym
+
+MIX_CHUNKS = 4
+
+@jit
+def _mix_chunked(x, y, key, cut):
+    # timm Mixup per GPU batch: MIX_CHUNKS contiguous chunks, each its own coin (cut[c]), lambda
+    # and box, the partner flipped within the chunk
+    B = x.shape[0]; n = B // MIX_CHUNKS
+    xs = x.reshape(MIX_CHUNKS, n, x.shape[1]); ys = y.reshape(MIX_CHUNKS, n)
+    ks = jax.vmap(lambda c: jax.random.fold_in(key, c))(jnp.arange(MIX_CHUNKS))
+    def one(xc, yc, kc, cc):
+        xa, ya = _mixup(xc, yc, kc)
+        xb, yb = _cutmix(xc, yc, kc)
+        return jnp.where(cc, xb, xa), jnp.where(cc, yb, ya)
+    xm, ym = jax.vmap(one)(xs, ys, ks, cut)
+    return xm.reshape(B, -1), ym.reshape(B, -1)
 
 @jit
 def eval_batch(params, x, y, take):
@@ -2029,20 +2045,21 @@ if __name__ == "__main__":
         # timm CosineLRScheduler, t_in_epochs (DeiT / RSB): set ONCE PER EPOCH — warmup linear from
         # warmup_lr, then the cosine over ALL EPOCHS counted from epoch 0 (warmup_prefix=False),
         # floored at lr_min. schedPerEpoch: the per-step form is not emitted.
-        if epoch < 5:
-            lr = jnp.float32(0.000001 + epoch * (LR - 0.000001) / 5)
+        # schedLagEpochs: DeiT main.py steps its scheduler AFTER each epoch (and pre-steps only on
+        # resume), so an epoch trains at the rate of the one 1 before it, floored at epoch 0.
+        _sched_t = max(epoch - 1, 0)
+        if _sched_t < 5:
+            lr = jnp.float32(0.000001 + _sched_t * (LR - 0.000001) / 5)
         else:
-            lr = jnp.float32(0.000010 + 0.5 * (LR - 0.000010) * (1 + np.cos(np.pi * epoch / EPOCHS)))
+            lr = jnp.float32(0.000010 + 0.5 * (LR - 0.000010) * (1 + np.cos(np.pi * _sched_t / EPOCHS)))
         ep_t0 = time.time()
         epoch_loss = 0.0
         n_batches = 0
         for _ in range(steps_per_epoch):
             x, y = next(train_iter)
-            # timm Mixup(switch_prob): CutMix with probability p per batch, seeded from (seed, step)
-            if np.random.default_rng([314159 + _SEED_OFF, _global_step]).random() < 0.500000:
-                x, y = _cutmix(x, y, jax.random.fold_in(jax.random.PRNGKey(314159 + _SEED_OFF), _global_step))
-            else:
-                x, y = _mixup(x, y, jax.random.fold_in(jax.random.PRNGKey(314159 + _SEED_OFF), _global_step))
+            # timm Mixup(switch_prob) per GPU batch: one coin per chunk, seeded from (seed, step)
+            _cut = jnp.asarray(np.random.default_rng([314159 + _SEED_OFF, _global_step]).random(MIX_CHUNKS) < 0.500000)
+            x, y = _mix_chunked(x, y, jax.random.fold_in(jax.random.PRNGKey(314159 + _SEED_OFF), _global_step), _cut)
             params, opt_state, loss = train_step(params, opt_state, x, y, lr, jax.random.fold_in(_drop_base, _global_step))
             epoch_loss += loss  # jax scalar: defer the device sync to epoch end
             n_batches += 1
@@ -2078,7 +2095,7 @@ if __name__ == "__main__":
                 iter(build_imagenet_iter('validation', BATCH_SIZE, training=False, augment=False)),
                 data_sharding)
             for x, y in v_iter:
-                c1, c5, l = eval_batch(ema_params, x, y, len(y))
+                c1, c5, l = eval_batch(params, x, y, len(y))
                 correct1 += int(c1)
                 correct5 += int(c5)
                 total   += y.shape[0]
@@ -2111,7 +2128,7 @@ if __name__ == "__main__":
         _ckpt_every = int(os.environ.get('LEAN_MLIR_CKPT_EVERY', '10'))
         if _ckpt_base and _ckpt_every > 0 and (epoch + 1) % _ckpt_every == 0:
             _ckpt_path = f'{_ckpt_base}_e{epoch+1}.bin'
-            params_to_file(ema_params, _ckpt_path)
+            params_to_file(params, _ckpt_path)
             save_train_state(f'{_ckpt_base}_e{epoch+1}.state.npz', (params, opt_state, ema_params), _global_step)
             _prune_state_ckpts(_ckpt_base)
             _prune_bin_ckpts(_ckpt_base)
@@ -2119,7 +2136,7 @@ if __name__ == "__main__":
     # Final save (always, if LEAN_MLIR_PARAMS_OUT was set).
     _ckpt_base = os.environ.get('LEAN_MLIR_PARAMS_OUT')
     if _ckpt_base:
-        params_to_file(ema_params, f'{_ckpt_base}.bin')
+        params_to_file(params, f'{_ckpt_base}.bin')
         save_train_state(f'{_ckpt_base}.state.npz', (params, opt_state, ema_params), _global_step)
 
     print("")

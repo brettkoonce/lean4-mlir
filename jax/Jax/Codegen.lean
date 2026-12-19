@@ -1946,13 +1946,10 @@ private def emitInitParams (spec : NetSpec) (cfg : TrainConfig) : String := Id.r
       -- Under cfg.vitInit the classifier head is an nn.Linear like any other,
       -- so timm gives it trunc_normal(0.02) too; ConvNeXt's `_init_weights`
       -- says the same for its head, hence cfg.cnxInit here as well.
-      -- The OTHER convnet heads keep the Xavier form, and that is a KNOWN GAP
-      -- rather than a decision: torchvision's `nn.Linear` default is
-      -- U(±1/sqrt(fan_in)), so R50's 2048→1000 head is emitted at 0.0444
-      -- against 0.0221 — 2× too wide, on every ResNet/MobileNet/EfficientNet.
-      -- Fixing it moves the training distribution for nets that have LANDED
-      -- numbers (R50 77.74/77.91/77.09, R34 74.14), so it needs its own A/B
-      -- and its own re-run, not a silent ride-along.
+      -- The other convnet heads default to the Xavier form. PyTorch's `nn.Linear` default is
+      -- U(±1/sqrt(fan_in)), half the range at R50's 2048→1000 head; the RSB recipes take it
+      -- through `initHeadTorchLinear` (below, 2026-12). R34 and the 2018 R50 tier keep Xavier, the
+      -- head their landed pairs started from.
       -- TF TPU EfficientNet's `dense_kernel_initializer` (`initHeadTfUniform`): `U(±1/√shape[1])`
       -- on the Keras `(in, units)` kernel, so the range is set by the CLASS count — `1/√1000` at
       -- ImageNet, variance 1/3000 against Glorot's 2/2280 (`imagenet_parity.md` D6); Keras' zeros
@@ -1974,6 +1971,16 @@ private def emitInitParams (spec : NetSpec) (cfg : TrainConfig) : String := Id.r
           "    key, k_ = random.split(key)\n" ++
           "    params.append((random.truncated_normal(k_, -2., 2., (" ++ toString fo ++ ", " ++ toString fi ++
             ")) * " ++ pyFloat cfg.initTruncNormal ++ ", jnp.zeros(" ++ toString fo ++ ")))\n"
+      -- PyTorch's `nn.Linear` default, which timm's ResNet leaves on its `fc` (`initHeadTorchLinear`):
+      -- weight and bias both `U(±1/√fan_in)`. The verified peer is `VerifiedConfig.headTorchLinear`.
+      else if cfg.initHeadTorchLinear then
+        code := code ++
+          "    # Dense " ++ toString fi ++ "→" ++ toString fo ++ "  (PyTorch nn.Linear default: weight and bias U(±1/sqrt(" ++ toString fi ++ ")), initHeadTorchLinear)\n" ++
+          "    key, k_ = random.split(key)\n" ++
+          "    key, kb_ = random.split(key)\n" ++
+          "    scale = 1.0 / jnp.sqrt(" ++ toString fi ++ ".0)\n" ++
+          "    params.append((random.uniform(k_, (" ++ toString fo ++ ", " ++ toString fi ++
+            "), minval=-scale, maxval=scale), random.uniform(kb_, (" ++ toString fo ++ ",), minval=-scale, maxval=scale)))\n"
       else
       code := code ++
         "    # Dense " ++ toString fi ++ "→" ++ toString fo ++ "\n" ++
@@ -3217,7 +3224,7 @@ private def emitLossAndTraining (spec : NetSpec) (cfg : TrainConfig) : String :=
     "@jit\n" ++
     "def ema_update(ema, params, step):\n" ++
     (if cfg.emaWarmup then "    d = jnp.minimum(EMA_DECAY, (1.0 + step) / (10.0 + step))\n"
-     else "    d = EMA_DECAY   # emaWarmup off: constant from step 0 (timm ModelEma, as DeiT scores)\n") ++
+     else "    d = EMA_DECAY   # emaWarmup off: constant from step 0 (timm ModelEma)\n") ++
     "    return jax.tree.map(lambda e, p: d * e + (1.0 - d) * p, ema, params)\n\n"
    else "") ++
   -- LABEL SMOOTHING BELONGS ON THE ONE-HOT, and it lives here in ONE place because both
@@ -3287,7 +3294,7 @@ private def emitLossAndTraining (spec : NetSpec) (cfg : TrainConfig) : String :=
     "    ym = lam_adj * y1h + (1.0 - lam_adj) * jnp.flip(y1h, 0)\n" ++
     "    return x4m.reshape(B, -1), ym\n\n"
    else "") ++
-  -- `mixChunks > 1`: timm's per-GPU draw. Both mixes run on every chunk and the coin selects (an
+  -- `mixChunks > 1`: one draw per chunk, sized by the recipe to the reference's per-GPU batch. Both mixes run on every chunk and the coin selects (an
   --    elementwise `where` under `vmap`, cheaper to reason about than a batched `cond`); the chunk
   --    axis keeps the batch sharding, and each chunk sits inside one accumulation micro-batch.
   (if cfg.mixChunks > 1 && cfg.useMixup && cfg.useCutmix && cfg.mixSwitchProb > 0.0 then
@@ -3588,7 +3595,11 @@ private def emitMainImagenet (spec : NetSpec) (cfg : TrainConfig) (dataDir : Str
     "    BATCH_SIZE = MICRO_BATCH * GRAD_ACCUM   # effective batch = micro × accum; train_step accumulates GRAD_ACCUM micro-batches/step\n"
    else
     "    BATCH_SIZE = (" ++ bs ++ " // n_devices) * n_devices or n_devices\n") ++
-  "    EPOCHS = " ++ ep ++ "\n" ++
+  (if cfg.schedPerEpoch && cfg.cooldownEpochs > 0 then
+    "    SCHED_EPOCHS = " ++ ep ++ "   # the cosine's one cycle (timm t_initial)\n" ++
+    "    EPOCHS = SCHED_EPOCHS + " ++ toString cfg.cooldownEpochs ++ "   # + cooldownEpochs at lr_min: timm train.py's num_epochs\n"
+   else
+    "    EPOCHS = " ++ ep ++ "\n") ++
   "    LR = " ++ lr ++ "\n" ++
   "    steps_per_epoch = train_examples // BATCH_SIZE\n" ++
   "    total_steps = steps_per_epoch * EPOCHS\n" ++
@@ -3695,12 +3706,23 @@ private def emitMainImagenet (spec : NetSpec) (cfg : TrainConfig) (dataDir : Str
     "        # timm CosineLRScheduler, t_in_epochs (DeiT / RSB): set ONCE PER EPOCH — warmup linear from\n" ++
     "        # warmup_lr, then the cosine over ALL EPOCHS counted from epoch 0 (warmup_prefix=False),\n" ++
     "        # floored at lr_min. schedPerEpoch: the per-step form is not emitted.\n" ++
-    "        if epoch < " ++ warmup ++ ":\n" ++
-    "            lr = jnp.float32(" ++ toString cfg.warmupLRInit ++ " + epoch * (LR - " ++
-      toString cfg.warmupLRInit ++ ") / " ++ warmup ++ ")\n" ++
-    "        else:\n" ++
-    "            lr = jnp.float32(" ++ toString cfg.minLR ++ " + 0.5 * (LR - " ++ toString cfg.minLR ++
-      ") * (1 + np.cos(np.pi * epoch / EPOCHS)))\n"
+    -- `schedLagEpochs`: DeiT steps its scheduler after the epoch, so the rate is that of `epoch − lag`.
+    -- `cooldownEpochs`: timm `train.py` trains past the cosine's one cycle at `lr_min`.
+    (let t := if cfg.schedLagEpochs > 0 then "_sched_t" else "epoch"
+     (if cfg.schedLagEpochs > 0 then
+       "        # schedLagEpochs: DeiT main.py steps its scheduler AFTER each epoch (and pre-steps only on\n" ++
+       "        # resume), so an epoch trains at the rate of the one " ++ toString cfg.schedLagEpochs ++ " before it, floored at epoch 0.\n" ++
+       "        _sched_t = max(epoch - " ++ toString cfg.schedLagEpochs ++ ", 0)\n" else "") ++
+     "        if " ++ t ++ " < " ++ warmup ++ ":\n" ++
+     "            lr = jnp.float32(" ++ toString cfg.warmupLRInit ++ " + " ++ t ++ " * (LR - " ++
+       toString cfg.warmupLRInit ++ ") / " ++ warmup ++ ")\n" ++
+     (if cfg.schedPerEpoch && cfg.cooldownEpochs > 0 then
+       "        elif " ++ t ++ " >= SCHED_EPOCHS:\n" ++
+       "            # cooldownEpochs: timm train.py's --cooldown-epochs, the cycle over, the rate at lr_min\n" ++
+       "            lr = jnp.float32(" ++ toString cfg.minLR ++ ")\n" else "") ++
+     "        else:\n" ++
+     "            lr = jnp.float32(" ++ toString cfg.minLR ++ " + 0.5 * (LR - " ++ toString cfg.minLR ++
+       ") * (1 + np.cos(np.pi * " ++ t ++ " / " ++ (if cfg.cooldownEpochs > 0 then "SCHED_EPOCHS" else "EPOCHS") ++ ")))\n")
    else if hasCosine || cfg.expLRDecayRate > 0.0 then
     "        # Per-step LR (computed inside the inner loop below)\n" ++
     "        pass\n"
@@ -3812,7 +3834,7 @@ private def emitMainImagenet (spec : NetSpec) (cfg : TrainConfig) (dataDir : Str
   "\n" ++
   "        train_secs = time.time() - ep_t0  # train-only wall time (measured before validation)\n" ++
   (let valEvery := cfg.valEveryEpochs
-   let evalArgs := (if cfg.useEMA then "ema_params" else "params") ++ (if cfg.runningBN then (if cfg.useEMA then ", ema_bn" else ", bn_state") else "")
+   let evalArgs := (if cfg.useEMA && !cfg.evalLive then "ema_params" else "params") ++ (if cfg.runningBN then (if cfg.useEMA && !cfg.evalLive then ", ema_bn" else ", bn_state") else "")
    if valEvery > 1 then
     -- Validate every `valEvery` epochs (+ always the final epoch). Counters are
     -- pre-zeroed so the epoch print branches cleanly on skipped epochs.
@@ -3907,14 +3929,14 @@ private def emitMainImagenet (spec : NetSpec) (cfg : TrainConfig) (dataDir : Str
   "        _ckpt_every = int(os.environ.get('LEAN_MLIR_CKPT_EVERY', '10'))\n" ++
   "        if _ckpt_base and _ckpt_every > 0 and (epoch + 1) % _ckpt_every == 0:\n" ++
   "            _ckpt_path = f'{_ckpt_base}_e{epoch+1}.bin'\n" ++
-  "            params_to_file(" ++ (if cfg.useEMA then "ema_params" else "params") ++ ", _ckpt_path)\n" ++
+  "            params_to_file(" ++ (if cfg.useEMA && !cfg.evalLive then "ema_params" else "params") ++ ", _ckpt_path)\n" ++
   "            save_train_state(f'{_ckpt_base}_e{epoch+1}.state.npz', " ++ stateTuple ++ ", _global_step)\n" ++
   "            _prune_state_ckpts(_ckpt_base)\n" ++
   "            _prune_bin_ckpts(_ckpt_base)\n\n" ++
   "    # Final save (always, if LEAN_MLIR_PARAMS_OUT was set).\n" ++
   "    _ckpt_base = os.environ.get('LEAN_MLIR_PARAMS_OUT')\n" ++
   "    if _ckpt_base:\n" ++
-  "        params_to_file(" ++ (if cfg.useEMA then "ema_params" else "params") ++ ", f'{_ckpt_base}.bin')\n" ++
+  "        params_to_file(" ++ (if cfg.useEMA && !cfg.evalLive then "ema_params" else "params") ++ ", f'{_ckpt_base}.bin')\n" ++
   "        save_train_state(f'{_ckpt_base}.state.npz', " ++ stateTuple ++ ", _global_step)\n\n" ++
   "    print(\"\")\n" ++
   "    print(\"Done. Total time: \" + str(round(time.time() - t0, 1)) + \"s\")\n" ++

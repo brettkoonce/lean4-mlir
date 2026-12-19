@@ -1,0 +1,21 @@
+# lag test, runs/2026-12-19-recipe-fixes/lag (plain bf16 + one-epoch schedule lag)
+theta_e3.bin max|score| blk0 59  blk1 41  blk2 41  max over blocks 59
+theta_e4.bin max|score| blk0 115  blk1 140  blk2 169  max over blocks 169
+theta_e5.bin max|score| blk0 552  blk1 477  blk2 387  max over blocks 552
+theta_e6.bin max|score| blk0 3873  blk1 1352  blk2 1059  max over blocks 3873
+theta_e7.bin max|score| blk0 8748  blk1 5995  blk2 1682  max over blocks 8748
+theta_e8.bin max|score| blk0 10139  blk1 6186  blk2 1557  max over blocks 10139
+theta_e9.bin max|score| blk0 10186  blk1 4402  blk2 1842  max over blocks 10186
+theta_e10.bin max|score| blk0 8976  blk1 3340  blk2 979  max over blocks 8976
+theta_e11.bin max|score| blk0 7919  blk1 1624  blk2 656  max over blocks 7919
+# the 2026-12-17 ares repro of the stall, epoch 3 (plain bf16, no lag)
+theta_e3.bin max|score| blk0 70  blk1 131  blk2 147  max over blocks 147
+# verified_qk of runs/2026-12-17-vitb-qkf32-fix (query/key dots f32, no lag)
+theta_e4.bin max|score| blk0 728  blk1 607  blk2 436  max over blocks 728
+theta_e5.bin max|score| blk0 3286  blk1 1961  blk2 1317  max over blocks 3286
+theta_e6.bin max|score| blk0 7144  blk1 2905  blk2 2153  max over blocks 7144
+theta_e7.bin max|score| blk0 8708  blk1 3614  blk2 3042  max over blocks 8708
+theta_e8.bin max|score| blk0 9424  blk1 3459  blk2 3227  max over blocks 9424
+theta_e9.bin max|score| blk0 9130  blk1 5227  blk2 2692  max over blocks 9130
+theta_e10.bin max|score| blk0 9065  blk1 5199  blk2 2163  max over blocks 9065
+theta_e11.bin max|score| blk0 8824  blk1 4009  blk2 2004  max over blocks 8824

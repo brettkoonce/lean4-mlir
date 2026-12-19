@@ -123,10 +123,14 @@ def mobilenetV4ConvMImagenetConfigFull : TrainConfig :=
       epochs         := 500        -- yaml: train_steps 156000 = 500 × 312 at 4096
       weightDecay    := 0.1        -- yaml: adamw.weight_decay_rate 0.1 (BN excluded)
       dropout        := 0.2        -- yaml: dropout_rate 0.2
-      randAugmentM   := 15.0       -- yaml: randaug.magnitude 15; tf-models clamps only at magnitude_std > 0, so 15 extrapolates (Posterize 6 bits, Solarize a no-op, enhance 2.8, rotate 45°)
+      randAugmentM   := 15.0       -- yaml: randaug.magnitude 15; tf-models clamps only at magnitude_std > 0, so 15 extrapolates (Posterize 6 bits, Solarize's 384 threshold wraps to 128 in uint8, enhance 2.8, rotate 45°)
       randAugmentProb := 0.7       -- yaml: prob_to_apply 0.7
       randAugmentIdentityOp := true  -- augment.py `_distort_common`: the op index is drawn over len(ops) + 1 (an identity branch)
-      randAugmentTranslateConst := 100.0  -- augment.py default translate_const 100: ±150 px at m15, not timm's 0.45 of the side
+      -- tf-models' config default, `configs/common.py` `class RandAugment: translate_const: float = 10`
+      -- (the yaml leaves it unset and `classification_input.py` passes the config's value, which
+      -- overrides `augment.py`'s own class default): TranslateX/Y move (m/10)·10 pixels, not timm's
+      -- 0.45 of the side. The 500-epoch pair of 2026-10-26 ran at 100.
+      randAugmentTranslateConst := 10.0
       augBicubic     := false      -- tf-models resamples its geometric ops through ImageProjectiveTransformV3 …
       augNearest     := true       -- … at interpolation='nearest' (augment.py `transform`), fill 128 (wrap/unwrap)
       randAugmentFillMean := false -- the 128 fill, not timm's img_mean
