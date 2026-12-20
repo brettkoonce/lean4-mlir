@@ -411,7 +411,7 @@ def _random_erase(img):
         return tf.cond(tf.reduce_any(ok), box, lambda: img)
     return tf.cond(tf.random.uniform([]) < 0.250000, erase, lambda: img)
 
-def build_imagenet_iter(split, batch_size, training, augment, shard=None):
+def build_imagenet_iter(split, batch_size, training, augment, shard=None, ra_deal=None):
     ds = tfds.load('imagenet2012', split=split,
                    decoders={'image': tfds.decode.SkipDecoding()},
                    data_dir=os.environ.get('TFDS_DATA_DIR'))
@@ -430,6 +430,8 @@ def build_imagenet_iter(split, batch_size, training, augment, shard=None):
         img = tf.reshape(img, [3 * _IMG_SIZE * _IMG_SIZE])  # flat to match forward()
         return img, ex['label']
     if training:
+        if ra_deal is not None and ra_deal[4] is not None:
+            tf.random.set_seed(ra_deal[4])   # the stream seed: every producer shuffles the same order
         ds = ds.shuffle(8192, seed=42 + _SEED_OFF, reshuffle_each_iteration=True)
         ds = ds.repeat()
         # Repeated Augmentation (RSB-A2 3×; Hoffer et al. 2020 / timm RASampler). flat_map gives K raw copies of
@@ -438,11 +440,28 @@ def build_imagenet_iter(split, batch_size, training, augment, shard=None):
         # across batches. APPROXIMATION: stream-level repeat+shuffle, not
         # timm's exact index-level RASampler. steps_per_epoch is unchanged,
         # so an epoch sees ~1/K unique images ×K views (the RSB recipe).
-        ds = ds.flat_map(lambda ex: tf.data.Dataset.from_tensors(ex).repeat(3))
+        if ra_deal is None:
+            ds = ds.flat_map(lambda ex: tf.data.Dataset.from_tensors(ex).repeat(3))
+        else:
+            _R, _b, _w, _W = ra_deal[:4]
+            _C = batch_size // _b; _KR = (_R * _b) // batch_size
+            if _b <= 0 or batch_size % _b or (_R * _b) % batch_size or _C * _KR != _R or _W % _KR:
+                raise SystemExit('repeated-aug deal: %d GPUs x %d rows does not tile %d-row records over %d producers' % (_R, _b, batch_size, _W))
+            def _ra_own(i, ex):
+                p = i * 3 + tf.range(3, dtype=tf.int64)
+                t = ((p // _R) // _b) * _KR + (p % _R) // _C
+                return tf.data.Dataset.from_tensors(ex).repeat(tf.reduce_sum(tf.cast(t % _W == _w, tf.int64)))
+            ds = ds.enumerate().flat_map(_ra_own)
+            if ra_deal[5] is not None:
+                tf.random.set_seed(ra_deal[5])   # back to this producer's own seed for the augmentation draws
         # repeatedAugAdjacent: no re-shuffle — the K copies stay adjacent, in one optimizer
         # step, as timm's RASampler places them (its 3 indices of an image are consecutive).
     ds = ds.map(_pp, num_parallel_calls=tf.data.AUTOTUNE)
     ds = ds.batch(batch_size, drop_remainder=training)
+    if training and ra_deal is not None:
+        # a record's rows arrive in stream order, slot-major over its C chunks; chunk c is rows c, c + C, …
+        _perm = tf.constant([(d % _b) * _C + d // _b for d in range(batch_size)], dtype=tf.int32)
+        ds = ds.map(lambda x, y: (tf.gather(x, _perm), tf.gather(y, _perm)))
     ds = ds.prefetch(tf.data.AUTOTUNE)
     return tfds.as_numpy(ds)
 
@@ -508,7 +527,14 @@ def _main():
     if not training and os.environ.get('SHIM_EVAL_SIZE'):
         globals()['_IMG_SIZE'] = int(os.environ['SHIM_EVAL_SIZE'])
         globals()['_CROP_PCT'] = float(os.environ.get('SHIM_EVAL_CROP', globals().get('_CROP_PCT', 0.875)))
-    it = iter(build_imagenet_iter(split, batch, training, training, shard))
+    _ra_R = int(os.environ.get('SHIM_RA_REPLICAS', '0'))
+    ra_deal = None
+    if training and _ra_R > 0:
+        _ra_w, _ra_W = shard if shard is not None else (0, 1)
+        ra_deal = (_ra_R, int(os.environ.get('SHIM_RA_CHUNK', '0')), _ra_w, _ra_W, seed - _ra_w, seed)
+        shard = None
+        sys.stderr.write('shim: repeated-aug copies dealt over %d per-GPU chunks of %d rows (SHIM_RA_REPLICAS, SHIM_RA_CHUNK), producer %d of %d\n' % (ra_deal[:4]))
+    it = iter(build_imagenet_iter(split, batch, training, training, shard, ra_deal=ra_deal))
     _wire_img = ((lambda a: np.ascontiguousarray(a)) if _U8_ACTIVE[0]
                  else (lambda a: np.ascontiguousarray(a, dtype=np.float32)))
     flat = 3 * _IMG_SIZE * _IMG_SIZE

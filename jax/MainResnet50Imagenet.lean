@@ -86,7 +86,8 @@ def resnet50ImagenetConfig : TrainConfig where
   randAugmentFillMean := true -- the geometric ops fill with timm's img_mean (124, 116, 104), not grey
   augBicubic     := true     -- PIL-bicubic RandAugment geometry, as timm (every RSB tier, A3 included)
   repeatedAug    := 3        -- RSB Repeated Augmentation 3×
-  repeatedAugAdjacent := true -- the 3 copies adjacent, in one optimizer step, as timm's RASampler places them
+  repeatedAugAdjacent := true -- the 3 copies in one optimizer step, as timm's RepeatAugSampler places them
+  repeatedAugReplicas := 4    -- and on different GPUs of the RSB runs' 4: the sampler deals `indices[rank::4]`
   dropPath       := 0.05     -- stochastic depth, RSB-A2 value
   useEMA         := true     -- model EMA; eval + checkpoints use the shadow
   emaDecay       := 0.9999

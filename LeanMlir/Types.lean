@@ -915,6 +915,15 @@ structure TrainConfig where
       image land in the same optimizer step): the re-shuffle after the repeat is dropped. Off keeps
       the spread-across-batches stream byte for byte. -/
   repeatedAugAdjacent : Bool := false
+  /-- The reference's GPU count for the repeated-augmentation deal, with `repeatedAugAdjacent`.
+      timm's `RepeatAugSampler` (DeiT's `RASampler`) repeats each index of the epoch's order
+      `repeatedAug` times and hands GPU `r` the positions `r, r + R, r + 2R, …` of that list, so
+      the copies of an image land on different GPUs in one step. With `R > 0` the loader places
+      position `p` of the repeated stream at row `p / R` of the `p % R`-th per-GPU chunk of its
+      step: each chunk (a Mixup/CutMix draw, a BatchNorm group) then holds an image at most once.
+      0 keeps the copies adjacent rows of one chunk, byte for byte. The verified peer is the shim's
+      `SHIM_RA_REPLICAS` / `SHIM_RA_CHUNK`. -/
+  repeatedAugReplicas : Nat := 0
   /-- Train/test resolution split (RSB-A3): TRAIN at `trainRes`×`trainRes`, EVAL at
       the spec's `imageH/imageW`. 0 = no split (train and eval same resolution). The
       generated `forward` infers the square resolution from the flat input length, so

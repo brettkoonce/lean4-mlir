@@ -1,0 +1,33 @@
+  ✓ generated_resnet50_imagenet_a2accum.py and its shim emit the same build_imagenet_iter
+  ✓ generated_resnet50_imagenet_a2accum.py and its shim emit the same build_imagenet_iter
+  ✓ generated_resnet50_imagenet_a2accum.py and its shim emit the same build_imagenet_iter
+  ✓ generated_resnet50_imagenet_a2accum.py and its shim emit the same build_imagenet_iter
+  ✓ generated_resnet50_imagenet_a2accum.py and its shim emit the same build_imagenet_iter
+  ✓ generated_resnet50_imagenet_a2accum.py and its shim emit the same build_imagenet_iter
+  ✓ generated_resnet50_imagenet_a2accum.py and its shim emit the same build_imagenet_iter
+  ✓ generated_resnet50_imagenet_a2accum.py and its shim emit the same build_imagenet_iter
+  ✓ generated_resnet50_imagenet_a2accum.py and its shim emit the same build_imagenet_iter
+  ✓ generated_resnet50_imagenet_a2accum.py and its shim emit the same build_imagenet_iter
+  ✓ the stream is each image three times, adjacent
+  ✓ JAX in-process, RSB 4 x 512: every row is position (s·b + j)·R + r of the stream, 6 steps
+  ✓ JAX in-process, RSB 4 x 512: no per-GPU chunk holds an image twice; 0.9978 of images have all three copies in one step
+  ✓ JAX in-process, DeiT-B 16 x 64: every row is position (s·b + j)·R + r of the stream, 6 steps
+  ✓ JAX in-process, DeiT-B 16 x 64: no per-GPU chunk holds an image twice; 0.9956 of images have all three copies in one step
+  ✓ verified RSB: 512-row records, 8 producers: every row is position (s·b + j)·R + r of the stream, 6 steps
+  ✓ verified RSB: 512-row records, 8 producers: no per-GPU chunk holds an image twice; 0.9978 of images have all three copies in one step
+  ✓ JAX feed, RSB: 512-row records, 4 producers: every row is position (s·b + j)·R + r of the stream, 6 steps
+  ✓ JAX feed, RSB: 512-row records, 4 producers: no per-GPU chunk holds an image twice; 0.9978 of images have all three copies in one step
+  ✓ verified DeiT-Ti/S: 1024-row records, 4 producers: every row is position (s·b + j)·R + r of the stream, 6 steps
+  ✓ verified DeiT-Ti/S: 1024-row records, 4 producers: no per-GPU chunk holds an image twice; 0.9956 of images have all three copies in one step
+  ✓ verified DeiT-B: 512-row records, 4 producers: every row is position (s·b + j)·R + r of the stream, 6 steps
+  ✓ verified DeiT-B: 512-row records, 4 producers: no per-GPU chunk holds an image twice; 0.9956 of images have all three copies in one step
+  ✓ JAX feed, ViT-B qkf32: 256-row records, 4 producers: every row is position (s·b + j)·R + r of the stream, 6 steps
+  ✓ JAX feed, ViT-B qkf32: 256-row records, 4 producers: no per-GPU chunk holds an image twice; 0.9956 of images have all three copies in one step
+  ✓ control: the adjacent loader is NOT the formula
+  ✓ control: the adjacent loader puts copies of an image in one per-GPU chunk
+  ✓ timm RepeatAugSampler, 4 ranks: rank r's slot q is position q·R + r of the list of triples (10000 positions)
+  ✓ timm RepeatAugSampler, 16 ranks: rank r's slot q is position q·R + r of the list of triples (10000 positions)
+  ✓ --real, verified RSB: 4 producer processes on the real split, every row at its position, 3 steps
+  ✓ --real, verified DeiT-B: 4 producer processes on the real split, every row at its position, 3 steps
+  ✓ --real: the twelve-byte identity tells images apart
+✅ the loader deals repeated augmentation as timm does

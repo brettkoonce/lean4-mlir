@@ -386,7 +386,7 @@ def _random_erase(img):
         return tf.cond(tf.reduce_any(ok), box, lambda: img)
     return tf.cond(tf.random.uniform([]) < 0.250000, erase, lambda: img)
 
-def build_imagenet_iter(split, batch_size, training, augment, shard=None):
+def build_imagenet_iter(split, batch_size, training, augment, shard=None, ra_deal=None):
     ds = tfds.load('imagenet2012', split=split,
                    decoders={'image': tfds.decode.SkipDecoding()},
                    data_dir=os.environ.get('TFDS_DATA_DIR'))
@@ -405,6 +405,8 @@ def build_imagenet_iter(split, batch_size, training, augment, shard=None):
         img = tf.reshape(img, [3 * _IMG_SIZE * _IMG_SIZE])  # flat to match forward()
         return img, ex['label']
     if training:
+        if ra_deal is not None and ra_deal[4] is not None:
+            tf.random.set_seed(ra_deal[4])   # the stream seed: every producer shuffles the same order
         ds = ds.shuffle(8192, seed=42 + _SEED_OFF, reshuffle_each_iteration=True)
         ds = ds.repeat()
         # Repeated Augmentation (RSB-A2 3×; Hoffer et al. 2020 / timm RASampler). flat_map gives K raw copies of
@@ -413,11 +415,28 @@ def build_imagenet_iter(split, batch_size, training, augment, shard=None):
         # across batches. APPROXIMATION: stream-level repeat+shuffle, not
         # timm's exact index-level RASampler. steps_per_epoch is unchanged,
         # so an epoch sees ~1/K unique images ×K views (the RSB recipe).
-        ds = ds.flat_map(lambda ex: tf.data.Dataset.from_tensors(ex).repeat(3))
+        if ra_deal is None:
+            ds = ds.flat_map(lambda ex: tf.data.Dataset.from_tensors(ex).repeat(3))
+        else:
+            _R, _b, _w, _W = ra_deal[:4]
+            _C = batch_size // _b; _KR = (_R * _b) // batch_size
+            if _b <= 0 or batch_size % _b or (_R * _b) % batch_size or _C * _KR != _R or _W % _KR:
+                raise SystemExit('repeated-aug deal: %d GPUs x %d rows does not tile %d-row records over %d producers' % (_R, _b, batch_size, _W))
+            def _ra_own(i, ex):
+                p = i * 3 + tf.range(3, dtype=tf.int64)
+                t = ((p // _R) // _b) * _KR + (p % _R) // _C
+                return tf.data.Dataset.from_tensors(ex).repeat(tf.reduce_sum(tf.cast(t % _W == _w, tf.int64)))
+            ds = ds.enumerate().flat_map(_ra_own)
+            if ra_deal[5] is not None:
+                tf.random.set_seed(ra_deal[5])   # back to this producer's own seed for the augmentation draws
         # repeatedAugAdjacent: no re-shuffle — the K copies stay adjacent, in one optimizer
         # step, as timm's RASampler places them (its 3 indices of an image are consecutive).
     ds = ds.map(_pp, num_parallel_calls=tf.data.AUTOTUNE)
     ds = ds.batch(batch_size, drop_remainder=training)
+    if training and ra_deal is not None:
+        # a record's rows arrive in stream order, slot-major over its C chunks; chunk c is rows c, c + C, …
+        _perm = tf.constant([(d % _b) * _C + d // _b for d in range(batch_size)], dtype=tf.int32)
+        ds = ds.map(lambda x, y: (tf.gather(x, _perm), tf.gather(y, _perm)))
     ds = ds.prefetch(tf.data.AUTOTUNE)
     return tfds.as_numpy(ds)
 
@@ -1931,7 +1950,7 @@ if __name__ == "__main__":
     print("steps_per_epoch=" + str(steps_per_epoch) + "  total_steps=" + str(total_steps))
     print("grad-accum=" + str(GRAD_ACCUM) + "x  micro_batch=" + str(MICRO_BATCH) + " (" + str(n_devices) + " devices x " + str(MICRO_BATCH // n_devices) + ")  -> effective_batch=" + str(BATCH_SIZE) + "  (LR targets effective)")
     print("backend=" + str(jax.default_backend()) + "  devices=" + str(jax.devices()))
-    print("repeated-aug=3x (timm RASampler placement: the copies adjacent, in one optimizer step)")
+    print("repeated-aug=3x (timm RASampler placement: the copies in one optimizer step, dealt over 16 per-GPU chunks)")
     print("Starting training...")
 
     _init_load = os.environ.get('LEAN_MLIR_INIT_LOAD')
@@ -2032,11 +2051,15 @@ if __name__ == "__main__":
     _feed_k = int(os.environ.get('LEAN_MLIR_FEED_WORKERS', '0'))
     if _feed_k > 0:
         print('feed: ' + str(_feed_k) + ' shim producer processes (LEAN_MLIR_FEED_WORKERS), ' + str(MICRO_BATCH) + ' rows a record')
+        # the producers deal the repeated-augmentation copies as the in-process loader does
+        os.environ['SHIM_RA_REPLICAS'] = '16'
+        os.environ['SHIM_RA_CHUNK'] = str(BATCH_SIZE // 16)
     train_iter = prefetch_to_device(
         (_mp_train_iter(MICRO_BATCH, GRAD_ACCUM, _feed_k, 314159 + _SEED_OFF) if _feed_k > 0 else
          iter(build_imagenet_iter('train', BATCH_SIZE,
                                   training=True,
-                                  augment=True))),
+                                  augment=True,
+                                  ra_deal=(16, BATCH_SIZE // 16, 0, 1, None, None)))),
         data_sharding)
     # LEAN_MLIR_START_STEP lets a resumed run continue the cosine LR schedule
     # from where it left off (instead of restarting from warmup which would

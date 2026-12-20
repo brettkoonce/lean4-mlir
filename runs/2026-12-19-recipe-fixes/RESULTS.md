@@ -73,3 +73,22 @@ RSB-A3 starts more slowly than the landed runs on both paths: verified epoch-1 l
 (`runs/2026-10-12-r50-a3-rsb-bf16/`), JAX 0.5699 at step 200 against 0.4875
 (`runs/2026-11-06-r50-a3mix8-jax/`). Not isolated to one change; the classifier init is the likely one
 (half the weight range and a non-zero bias under LAMB's per-layer step), untested.
+
+## Repeated-augmentation deal (`ra/`), 2026-12-20
+
+After the commit above: an image's three copies go to three different per-GPU chunks of one step, as
+timm's `RepeatAugSampler` deals them (`TrainConfig.repeatedAugReplicas`, the shim's `SHIM_RA_REPLICAS` /
+`SHIM_RA_CHUNK`). `ra_deal_gate.out` is `scripts/gates/ra_deal_gate.py --timm --real`: every row at the
+sampler's position for each loader layout, the adjacent loader as the red control, timm's own sampler at 4
+and 16 ranks, and four producer processes on the real split.
+
+Step time of the verified trainers under it (`run.sh`, a scratch checkpoint tag), every producer now
+reading the whole stream and decoding its own rows:
+
+| trainer | producers | ms a record | steps timed | before |
+|---|---|---|---|---|
+| RSB-A2 `r50-a2-bf16-4gpu` | 8 | 439 | 300-900 | 474 median (conf) |
+| DeiT-Ti `vit-default-emabf16-4gpu` | 4 | 742 | 200-500 | 638 median, 803 p90 (conf) |
+| DeiT-B `vitb-default-qkf32-4gpu` | 4 | 984 | 200-500 | about 1,026 from the conf's 42.8 min an epoch |
+
+The DeiT-Ti figure was taken while repo gates ran on the same CPUs and is not a clean comparison.

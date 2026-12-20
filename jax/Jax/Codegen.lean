@@ -855,7 +855,8 @@ private def emitDataLoading (ds : DatasetKind) (cfg : TrainConfig) (u8Wire : Boo
       "        return img * (1.0 - mask)\n" ++
       "    return tf.cond(tf.random.uniform([]) < " ++ toString cfg.randomErasingProb ++ ", erase, lambda: img)\n\n"
      else "") ++
-    "def build_imagenet_iter(split, batch_size, training, augment, shard=None):\n" ++
+    "def build_imagenet_iter(split, batch_size, training, augment, shard=None" ++
+      (if cfg.repeatedAug > 1 && cfg.repeatedAugAdjacent then ", ra_deal=None" else "") ++ "):\n" ++
     "    ds = tfds.load('imagenet2012', split=split,\n" ++
     "                   decoders={'image': tfds.decode.SkipDecoding()},\n" ++
     "                   data_dir=os.environ.get('TFDS_DATA_DIR'))\n" ++
@@ -912,6 +913,10 @@ private def emitDataLoading (ds : DatasetKind) (cfg : TrainConfig) (u8Wire : Boo
       "        img = tf.reshape(img, [3 * _IMG_SIZE * _IMG_SIZE])  # flat to match forward()\n") ++
     "        return img, ex['label']\n" ++
     "    if training:\n" ++
+    (if cfg.repeatedAug > 1 && cfg.repeatedAugAdjacent then
+      "        if ra_deal is not None and ra_deal[4] is not None:\n" ++
+      "            tf.random.set_seed(ra_deal[4])   # the stream seed: every producer shuffles the same order\n"
+     else "") ++
     "        ds = ds.shuffle(8192, seed=42 + _SEED_OFF, reshuffle_each_iteration=True)\n" ++
     "        ds = ds.repeat()\n" ++
     (if cfg.repeatedAug > 1 then
@@ -922,12 +927,33 @@ private def emitDataLoading (ds : DatasetKind) (cfg : TrainConfig) (u8Wire : Boo
       "        # across batches. APPROXIMATION: stream-level repeat+shuffle, not\n" ++
       "        # timm's exact index-level RASampler. steps_per_epoch is unchanged,\n" ++
       "        # so an epoch sees ~1/K unique images ×K views (the RSB recipe).\n" ++
-      "        ds = ds.flat_map(lambda ex: tf.data.Dataset.from_tensors(ex).repeat(" ++
-        toString cfg.repeatedAug ++ "))\n" ++
       (if cfg.repeatedAugAdjacent then
+        -- The deal (`TrainConfig.repeatedAugReplicas`, the shim's SHIM_RA_REPLICAS / SHIM_RA_CHUNK).
+        -- `ra_deal = (R, b, w, W, stream seed, producer seed)`: R reference GPUs at b rows each
+        -- make one optimizer step of R·b rows; this stream is producer w of W and emits records of
+        -- `batch_size` rows, KR = R·b / batch_size of them a step, each holding C = batch_size / b
+        -- whole per-GPU chunks. Position p of the repeated stream is timm's GPU p % R, slot p / R
+        -- (`indices[rank::num_replicas]`); record t = step·KR + (p % R) / C belongs to producer
+        -- t % W, which is the handle the consumer reads record t from. Every producer walks the
+        -- SAME shuffled stream and keeps only its own positions, before the decode.
+        "        if ra_deal is None:\n" ++
+        "            ds = ds.flat_map(lambda ex: tf.data.Dataset.from_tensors(ex).repeat(" ++ toString cfg.repeatedAug ++ "))\n" ++
+        "        else:\n" ++
+        "            _R, _b, _w, _W = ra_deal[:4]\n" ++
+        "            _C = batch_size // _b; _KR = (_R * _b) // batch_size\n" ++
+        "            if _b <= 0 or batch_size % _b or (_R * _b) % batch_size or _C * _KR != _R or _W % _KR:\n" ++
+        "                raise SystemExit('repeated-aug deal: %d GPUs x %d rows does not tile %d-row records over %d producers' % (_R, _b, batch_size, _W))\n" ++
+        "            def _ra_own(i, ex):\n" ++
+        "                p = i * " ++ toString cfg.repeatedAug ++ " + tf.range(" ++ toString cfg.repeatedAug ++ ", dtype=tf.int64)\n" ++
+        "                t = ((p // _R) // _b) * _KR + (p % _R) // _C\n" ++
+        "                return tf.data.Dataset.from_tensors(ex).repeat(tf.reduce_sum(tf.cast(t % _W == _w, tf.int64)))\n" ++
+        "            ds = ds.enumerate().flat_map(_ra_own)\n" ++
+        "            if ra_deal[5] is not None:\n" ++
+        "                tf.random.set_seed(ra_deal[5])   # back to this producer's own seed for the augmentation draws\n" ++
         "        # repeatedAugAdjacent: no re-shuffle — the K copies stay adjacent, in one optimizer\n" ++
         "        # step, as timm's RASampler places them (its 3 indices of an image are consecutive).\n"
        else
+        "        ds = ds.flat_map(lambda ex: tf.data.Dataset.from_tensors(ex).repeat(" ++ toString cfg.repeatedAug ++ "))\n" ++
         "        ds = ds.shuffle(8192, seed=43 + _SEED_OFF, reshuffle_each_iteration=True)\n")
      else "") ++
     "    ds = ds.map(_pp, num_parallel_calls=tf.data.AUTOTUNE)\n" ++
@@ -943,6 +969,12 @@ private def emitDataLoading (ds : DatasetKind) (cfg : TrainConfig) (u8Wire : Boo
     -- (`F32.sliceImagesPad`) and scores only the real rows, so the forward still sees a full
     -- batch. See `VerifiedTrain.readShimBatchPartial`.
     "    ds = ds.batch(batch_size, drop_remainder=training)\n" ++
+    (if cfg.repeatedAug > 1 && cfg.repeatedAugAdjacent then
+      "    if training and ra_deal is not None:\n" ++
+      "        # a record's rows arrive in stream order, slot-major over its C chunks; chunk c is rows c, c + C, …\n" ++
+      "        _perm = tf.constant([(d % _b) * _C + d // _b for d in range(batch_size)], dtype=tf.int32)\n" ++
+      "        ds = ds.map(lambda x, y: (tf.gather(x, _perm), tf.gather(y, _perm)))\n"
+     else "") ++
     "    ds = ds.prefetch(tf.data.AUTOTUNE)\n" ++
     "    return tfds.as_numpy(ds)\n" ++
     "\n" ++
@@ -3614,7 +3646,9 @@ private def emitMainImagenet (spec : NetSpec) (cfg : TrainConfig) (dataDir : Str
   (if cfg.repeatedAug > 1 then
     "    print(\"repeated-aug=" ++ toString cfg.repeatedAug ++
       (if cfg.repeatedAugAdjacent
-       then "x (timm RASampler placement: the copies adjacent, in one optimizer step)\")\n"
+       then (if cfg.repeatedAugReplicas > 0
+             then "x (timm RASampler placement: the copies in one optimizer step, dealt over " ++ toString cfg.repeatedAugReplicas ++ " per-GPU chunks)\")\n"
+             else "x (timm RASampler placement: the copies adjacent, in one optimizer step)\")\n")
        else "x (RSB / timm RASampler approximation: stream-level repeat+shuffle)\")\n")
    else "") ++
   "    print(\"Starting training...\")\n\n" ++
@@ -3666,11 +3700,19 @@ private def emitMainImagenet (spec : NetSpec) (cfg : TrainConfig) (dataDir : Str
   "    _feed_k = int(os.environ.get('LEAN_MLIR_FEED_WORKERS', '0'))\n" ++
   "    if _feed_k > 0:\n" ++
   "        print('feed: ' + str(_feed_k) + ' shim producer processes (LEAN_MLIR_FEED_WORKERS), ' + " ++ feedMicro ++ " + ' rows a record')\n" ++
+  (if cfg.repeatedAug > 1 && cfg.repeatedAugAdjacent && cfg.repeatedAugReplicas > 0 then
+    "        # the producers deal the repeated-augmentation copies as the in-process loader does\n" ++
+    "        os.environ['SHIM_RA_REPLICAS'] = '" ++ toString cfg.repeatedAugReplicas ++ "'\n" ++
+    "        os.environ['SHIM_RA_CHUNK'] = str(BATCH_SIZE // " ++ toString cfg.repeatedAugReplicas ++ ")\n"
+   else "") ++
   "    train_iter = prefetch_to_device(\n" ++
   "        (_mp_train_iter(" ++ feedArgs ++ ", _feed_k, " ++ seed ++ ") if _feed_k > 0 else\n" ++
   "         iter(build_imagenet_iter('train', BATCH_SIZE,\n" ++
   "                                  training=True,\n" ++
-  "                                  augment=" ++ (if cfg.augment then "True" else "False") ++ "))),\n" ++
+  "                                  augment=" ++ (if cfg.augment then "True" else "False") ++
+    (if cfg.repeatedAug > 1 && cfg.repeatedAugAdjacent && cfg.repeatedAugReplicas > 0 then
+      ",\n                                  ra_deal=(" ++ toString cfg.repeatedAugReplicas ++ ", BATCH_SIZE // " ++ toString cfg.repeatedAugReplicas ++ ", 0, 1, None, None)"
+     else "") ++ "))),\n" ++
   "        data_sharding)\n" ++
   "    # LEAN_MLIR_START_STEP lets a resumed run continue the cosine LR schedule\n" ++
   "    # from where it left off (instead of restarting from warmup which would\n" ++
@@ -4322,7 +4364,20 @@ def generateShim (spec : NetSpec) (cfg : TrainConfig) : String :=
   (if cfg.evalCropTf then
     "        globals()['_imagenet_decode_center_crop'] = _imagenet_decode_center_crop_timm   # timm's resize-then-crop for timm's protocol\n"
    else "") ++
-  "    it = iter(build_imagenet_iter(split, batch, training, training, shard))\n" ++
+  (if cfg.repeatedAug > 1 && cfg.repeatedAugAdjacent then
+    -- SHIM_RA_REPLICAS=R, SHIM_RA_CHUNK=b: the repeated-augmentation deal (see `build_imagenet_iter`).
+    -- The producers stop sharding the split and walk one stream, so the stream seed must not
+    -- depend on the producer: the trainer seeds producer i at `seed + i`, hence `seed - i`.
+    "    _ra_R = int(os.environ.get('SHIM_RA_REPLICAS', '0'))\n" ++
+    "    ra_deal = None\n" ++
+    "    if training and _ra_R > 0:\n" ++
+    "        _ra_w, _ra_W = shard if shard is not None else (0, 1)\n" ++
+    "        ra_deal = (_ra_R, int(os.environ.get('SHIM_RA_CHUNK', '0')), _ra_w, _ra_W, seed - _ra_w, seed)\n" ++
+    "        shard = None\n" ++
+    "        sys.stderr.write('shim: repeated-aug copies dealt over %d per-GPU chunks of %d rows (SHIM_RA_REPLICAS, SHIM_RA_CHUNK), producer %d of %d\\n' % (ra_deal[:4]))\n" ++
+    "    it = iter(build_imagenet_iter(split, batch, training, training, shard, ra_deal=ra_deal))\n"
+   else
+    "    it = iter(build_imagenet_iter(split, batch, training, training, shard))\n") ++
   -- `_pp` was traced by the line above, so `_U8_ACTIVE` now says which wire this stream is. A
   -- uint8 batch must not be widened back to float32 on its way out.
   "    _wire_img = ((lambda a: np.ascontiguousarray(a)) if _U8_ACTIVE[0]\n" ++

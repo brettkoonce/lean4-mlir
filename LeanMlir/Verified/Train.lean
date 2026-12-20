@@ -3316,6 +3316,24 @@ loss={stepLoss} ‖g‖²={g2Tot} ‖θ‖²={t2Tot}; input blob + batch written
     -- seconds later.
     if respawnEvery > 0 && !imgStreams.isEmpty && ep + 1 < nEpochs
         && (ep + 1) % respawnEvery == 0 then
+      -- Under the repeated-augmentation deal (`SHIM_RA_REPLICAS`) the producers walk ONE stream and
+      -- each keeps its own rows of it, so a lone replacement would restart that stream beside three
+      -- producers far into it. There every producer is replaced at once, on one new generation.
+      let raDeal := ((← IO.getEnv "SHIM_RA_REPLICAS").bind (·.toNat?)).getD 0 > 0
+      if raDeal then
+        for t in inflight do
+          if let some t := t then let _ ← IO.wait t
+        inflight := inflight.map (fun _ => none)
+        for old in imgStreams do
+          try old.child.kill catch _ => pure ()
+          let _ ← old.child.wait
+        shimGen := shimGen + 1
+        imgStreams ← spawnShimSharded net.shimScript "train" gbs net.d0
+          (shimSeed + shimGen * imgStreams.size) imgStreams.size shimNC (u8 := shimU8)
+        IO.println s!"  ▸ shim respawn: all {imgStreams.size} producers replaced after epoch \
+{ep + 1} (generation {shimGen}; the repeated-augmentation deal shares one stream)"
+        (← IO.getStdout).flush
+      else
       let slot := shimGen % imgStreams.size
       -- CONSUME THE OUTSTANDING READ FIRST. The prefetch keeps one read in flight per producer,
       -- and killing the child closes the pipe under it — the task would surface a torn read at the
