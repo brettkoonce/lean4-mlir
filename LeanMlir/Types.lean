@@ -626,7 +626,7 @@ structure TrainConfig where
       is kept (`useEMA`): DeiT's `main.py` calls `evaluate(data_loader_val, model, device)` on the
       trained model and only saves `model_ema`. The shadow stays in the train state for a later
       re-score. Off scores the shadow, as ConvNeXt and the TF recipes report. The verified peer
-      is `trainAdamSched`'s `scoreLive`. -/
+      is `trainAdamSched`'s live-scoring argument. -/
   evalLive : Bool := false
   /-- tf-models' schedule, the MobileNetV4 paper's config: `LinearWarmup` over
       `CosineDecay(decay_steps = total_steps)` — the cosine counts EVERY step from step 0 (the
