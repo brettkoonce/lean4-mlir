@@ -33,6 +33,14 @@ nh, nw ≥ 224 so `CenterCrop(224)` fits. Control, which must go red: the pre-F6
 the short side and the long one), which says 236 at 0.95 where timm's `math.floor` says 235 and rounds
 the long side up where torchvision's `int(...)` truncates it.
 
+Part 5, `pilUint8` (the 2026-12-20 audit): PIL's 8-bit pixels on the same two shims. (a) The eval
+centre crop's offsets against torchvision's own `center_crop` (run in .venv-timm on an index image)
+at every Part 4 shape and crop. (b) The eval image is whole grey levels in [0, 255]. (c) The train
+crop is rounded before RandAugment, and the rounded resize's mean signed error against PIL's is
+within 0.05 of zero. (d) The emitted `_aa_posterize` against PIL's `ImageOps.posterize` at 0..4 bits,
+Python and tensor arguments. Controls, which must go red: the floored offset, the unrounded eval
+image, the truncated resize (mean error near -0.5) and TF's clamped shift at 0 bits.
+
 Usage:
     .venv/bin/python scripts/gates/crop_sampler_gate.py [--n 200000]
 """
@@ -327,4 +335,127 @@ for label, path in (("vit-ti shim", args.shim), ("rsb shim", args.rsb)):
 print(f"eval resize ({', '.join(str(c) for c in EVAL_CROPS)}): "
       f"{'✅ matches torchvision Resize(floor(224/crop)) on every shape' if ev_ok else '⛔ differs from torchvision'}")
 print(f"CONTROL pre-F6 round: {'✅ red, as it must be' if pre_red else '⛔ GREEN on every shape — the gate is blind'}")
-sys.exit(0 if ok and b0_ok and m4_ok and rs_ok and all(red.values()) and ev_ok and pre_red else 1)
+
+# ── Part 5: PIL's 8-bit pixels (pilUint8) ──
+from PIL import ImageOps
+FLOOR_OFFSET = """
+def _imagenet_decode_center_crop(image_bytes):
+    img = tf.io.decode_jpeg(image_bytes, channels=3)
+    shape = tf.shape(img)
+    h, w = shape[0], shape[1]
+    target = tf.cast(tf.math.floor(_IMG_SIZE / _CROP_PCT), tf.int32)
+    short = tf.minimum(h, w)
+    nl = tf.cast(tf.cast(target * tf.maximum(h, w), tf.float64) / tf.cast(short, tf.float64), tf.int32)
+    nh = tf.where(w <= h, nl, target)
+    nw = tf.where(w <= h, target, nl)
+    img = tf.image.resize(img, [nh, nw], method=tf.image.ResizeMethod.BICUBIC, antialias=True)
+    oy = (nh - _IMG_SIZE) // 2
+    ox = (nw - _IMG_SIZE) // 2
+    return tf.image.crop_to_bounding_box(img, oy, ox, _IMG_SIZE, _IMG_SIZE)
+"""
+
+
+def torchvision_offsets():
+    """torchvision's center_crop(224) top-left on an image of each Part 4 resized size."""
+    code = f"""
+import sys, json, torch
+from torchvision.transforms import functional as F
+out = {{}}
+for k, (nh, nw) in {tv_eval!r}.items():
+    v = int(F.center_crop(torch.arange(nh * nw).reshape(1, nh, nw), [224, 224])[0, 0, 0])
+    out[k] = [v // nw, v % nw]
+json.dump(out, open(sys.argv[1], "w"))
+"""
+    with tempfile.TemporaryDirectory() as d:
+        f = os.path.join(d, "tv.json")
+        subprocess.run([TIMM_PY, "-c", code, f], check=True)
+        import json
+        return json.load(open(f))
+
+
+def emitted_offsets(code, crop):
+    g = {"tf": tf, "np": np, "os": os, "_IMG_SIZE": 224, "_CROP_PCT": crop}
+    exec(code, g)
+    fn = g["_imagenet_decode_center_crop"]
+    out, real = {}, tf.image.crop_to_bounding_box
+    def rec(img, oy, ox, th, tw):
+        out["o"] = [int(oy), int(ox)]
+        return real(img, oy, ox, th, tw)
+    tf.image.crop_to_bounding_box = rec
+    try:
+        offs = {}
+        for H, W in EVAL_SHAPES:
+            fn(tf.io.encode_jpeg(tf.zeros([H, W, 3], tf.uint8)))
+            offs[f"{crop}:{H}x{W}"] = out["o"]
+    finally:
+        tf.image.crop_to_bounding_box = real
+    return offs
+
+
+def eval_image(code, crop):
+    g = {"tf": tf, "np": np, "os": os, "_IMG_SIZE": 224, "_CROP_PCT": crop}
+    exec(code, g)
+    return g["_imagenet_decode_center_crop"](tf.io.encode_jpeg(img, quality=95)).numpy()
+
+
+def last_def(path, name):
+    src = open(path).read().split("\n")
+    a = max(i for i, l in enumerate(src) if l.startswith(f"def {name}("))
+    b = next(i for i in range(a + 1, len(src)) if src[i] and not src[i].startswith((" ", "\t")))
+    return "\n".join(src[a:b])
+
+
+tv_off = torchvision_offsets()
+p5_ok, floor_red = True, False
+for label, path in (("vit-ti shim", args.shim), ("rsb shim", args.rsb)):
+    code, text = eval_block(path), open(path).read()
+    bad = 0
+    for crop in EVAL_CROPS:
+        ours, old = emitted_offsets(code, crop), emitted_offsets(FLOOR_OFFSET, crop)
+        for k in ours:
+            bad += ours[k] != tv_off[k]
+            floor_red |= old[k] != tv_off[k]
+    p5_ok &= bad == 0
+    print(f"{label}: eval centre-crop offsets vs torchvision center_crop, {len(EVAL_CROPS) * len(EVAL_SHAPES)} cases, "
+          f"{bad} differ  {'✅' if bad == 0 else '⛔'}")
+    ev = eval_image(code, 0.95)
+    whole = bool((ev == np.round(ev)).all() and ev.min() >= 0 and ev.max() <= 255)
+    p5_ok &= whole
+    print(f"{label}: eval image whole levels in [0, 255] (min {ev.min():.2f}, max {ev.max():.2f})  {'✅' if whole else '⛔'}")
+    crop_src = block(path, "def _imagenet_decode_random_crop_flip", "def _imagenet_decode_center_crop")
+    lines = crop_src.split("\n")
+    r = next((i for i, l in enumerate(lines) if "tf.floor(img + 0.5)" in l), None)
+    ra = next((i for i, l in enumerate(lines) if "_randaugment(" in l or "_autoaugment(" in l), len(lines))
+    rz = max((i for i, l in enumerate(lines) if "tf.image.resize(" in l), default=-1)
+    placed = r is not None and rz < r < ra
+    p5_ok &= placed
+    print(f"{label}: train crop rounded after the resize and before RandAugment  {'✅' if placed else '⛔'}")
+    g = {"tf": tf}
+    exec(last_def(path, "_aa_posterize"), g)
+    pz, pz_bad = np.asarray(Image.fromarray(img)), 0
+    for bits in range(0, 5):
+        ref = np.asarray(ImageOps.posterize(Image.fromarray(img), bits)) if bits else np.zeros_like(pz)
+        for arg in (bits, tf.constant(bits)):
+            pz_bad += not np.array_equal(g["_aa_posterize"](tf.constant(pz), arg).numpy(), ref)
+    p5_ok &= pz_bad == 0
+    print(f"{label}: Posterize 0..4 bits vs PIL ImageOps.posterize (0 bits black), {pz_bad} of 10 differ  {'✅' if pz_bad == 0 else '⛔'}")
+old_ev = eval_image(FLOOR_OFFSET, 0.95)
+float_red = not ((old_ev == np.round(old_ev)).all() and old_ev.min() >= 0 and old_ev.max() <= 255)
+sh7 = tf.constant(7, tf.uint8)
+tf_post_red = bool((tf.bitwise.left_shift(tf.bitwise.right_shift(tf.constant(img), sh7), sh7).numpy() != 0).any())
+bias = {"rounded": [], "truncated": []}
+for h, w in ((480, 640), (300, 300), (150, 200)):
+    ref = np.asarray(Image.fromarray(img[:h, :w]).resize((224, 224), Image.BICUBIC)).astype(np.float64)
+    out = tf.image.resize([img[:h, :w]], [224, 224], method="bicubic", antialias=True)[0]
+    bias["rounded"].append(float((tf.clip_by_value(tf.floor(out + 0.5), 0.0, 255.0).numpy() - ref).mean()))
+    bias["truncated"].append(float((tf.cast(tf.clip_by_value(out, 0.0, 255.0), tf.uint8).numpy().astype(np.float64) - ref).mean()))
+rb, tb = max(abs(v) for v in bias["rounded"]), min(abs(v) for v in bias["truncated"])
+bias_ok, trunc_red = rb <= 0.05, tb >= 0.3
+p5_ok &= bias_ok
+print(f"rounded resize vs PIL: worst mean signed error {rb:.3f} (≤ 0.05)  {'✅' if bias_ok else '⛔'}")
+print(f"CONTROL floored offset: {'✅ red, as it must be' if floor_red else '⛔ GREEN — the gate is blind'}")
+print(f"CONTROL unrounded eval image: {'✅ red, as it must be' if float_red else '⛔ GREEN — the gate is blind'}")
+print(f"CONTROL truncated resize (mean error {-tb:.3f}): {'✅ red, as it must be' if trunc_red else '⛔ GREEN — the gate is blind'}")
+print(f"CONTROL TF shift clamped to 7 at 0 bits: {'✅ red, as it must be' if tf_post_red else '⛔ GREEN — the gate is blind'}")
+p5 = p5_ok and floor_red and float_red and trunc_red and tf_post_red
+sys.exit(0 if ok and b0_ok and m4_ok and rs_ok and all(red.values()) and ev_ok and pre_red and p5 else 1)

@@ -685,7 +685,12 @@ private def emitDataLoading (ds : DatasetKind) (cfg : TrainConfig) (u8Wire : Boo
     -- The _aa_* op block (color + geometric) is shared by AutoAugment and the
     -- geometric RandAugment sampler; emit it if either is on.
     (if cfg.useAutoAugment || (cfg.useRandAugment && cfg.randAugmentGeometric)
-       then (if cfg.augNearest then
+       then (if cfg.augNearest && cfg.augFillReflect then
+               -- tf-models' `transform` since 2023: `fill_mode='reflect'`. The wrap channel is
+               -- reflected with the image, so `unwrap` finds nothing to replace and 128 never shows.
+               autoAugmentPy.replace "fill_value=128.0, interpolation='BILINEAR', fill_mode='CONSTANT')"
+                 "fill_value=0.0, interpolation='NEAREST', fill_mode='REFLECT')   # tf-models: nearest (augNearest), reflected past the border (augFillReflect)"
+             else if cfg.augNearest then
                -- tf-models' `transform(interpolation='nearest')` on the same 128 fill
                autoAugmentPy.replace "fill_value=128.0, interpolation='BILINEAR', fill_mode='CONSTANT')"
                  "fill_value=128.0, interpolation='NEAREST', fill_mode='CONSTANT')   # tf-models: nearest (augNearest)"
@@ -698,6 +703,15 @@ private def emitDataLoading (ds : DatasetKind) (cfg : TrainConfig) (u8Wire : Boo
                                else if cfg.randAugmentFillMean then "_RA_FILL" else "128.0") ++ "\n\n" else "") ++
     (if cfg.useAutoAugment && cfg.autoAugmentV0 then aaV0Py cfg.autoAugmentTf ++ "\n\n" else "") ++
     (if cfg.randAugmentInc then "_RA_INC = True   # timm inc1 (gap D)\n\n" else "") ++
+    -- timm's `PosterizeIncreasing` reaches 0 bits at level 10, and PIL's posterize at 0 bits is a
+    -- black image; TF's shift ops clamp 8 to 7 and keep the top bit (`TrainConfig.pilUint8`).
+    (if cfg.pilUint8 && !(cfg.useAutoAugment && cfg.autoAugmentV0) && (cfg.useAutoAugment || (cfg.useRandAugment && cfg.randAugmentGeometric)) then
+      "# PIL ImageOps.posterize at 0 bits is a black image; TF clamps a uint8 shift of 8 to 7 (pilUint8)\n" ++
+      "def _aa_posterize(img, bits):\n" ++
+      "    shift = tf.cast(tf.minimum(8 - bits, 7), img.dtype)\n" ++
+      "    out = tf.bitwise.left_shift(tf.bitwise.right_shift(img, shift), shift)\n" ++
+      "    return tf.where(tf.convert_to_tensor(bits) <= 0, tf.zeros_like(img), out)\n" ++
+      "_AA_OPS['Posterize'] = (_aa_posterize, _aa_pos, False)\n\n" else "") ++
     (if cfg.randAugmentTranslateConst > 0.0 && (cfg.useAutoAugment || (cfg.useRandAugment && cfg.randAugmentGeometric)) then
        -- tf-models' `translate_const`: TranslateX/Y in PIXELS, `(m/10)·const`, through the same
        -- projective transform (bilinear-path `_aa_transform`; its fill and resampling as set above).
@@ -792,6 +806,12 @@ private def emitDataLoading (ds : DatasetKind) (cfg : TrainConfig) (u8Wire : Boo
       "                  lambda: tf.image.resize([img], " ++ sz ++ ",\n" ++
       "                                          method=tf.image.ResizeMethod.BICUBIC, antialias=" ++ aa ++ ")[0])\n") ++
     "    img = tf.image.random_flip_left_right(img, seed=_AUG_SEED)\n" ++
+    -- PIL hands the next transform an 8-bit image (`TrainConfig.pilUint8`): its resize adds a half
+    -- and truncates, then clips. Without this the float crop reaches RandAugment's uint8 cast,
+    -- which truncates — half a level darker on average.
+    (if cfg.pilUint8 then
+      "    img = tf.clip_by_value(tf.floor(img + 0.5), 0.0, 255.0)   # PIL resize: 8-bit, rounded and clipped (pilUint8)\n"
+     else "") ++
     -- TF-slim's `distort_color` in `fast_mode`, where `preprocess_for_train` puts it: after the
     -- flip, on [0, 1]. Brightness then saturation, ONE order (`num_distort_cases = 1`), clipped;
     -- `random_saturation` is TF's `adjust_saturation` kernel — an RGB→HSV round trip with the
@@ -855,8 +875,14 @@ private def emitDataLoading (ds : DatasetKind) (cfg : TrainConfig) (u8Wire : Boo
     "    nw = tf.where(w <= h, target, nl)\n" ++
     "    img = tf.image.resize(img, [nh, nw], method=tf.image.ResizeMethod.BICUBIC,\n" ++
     "                          antialias=True)   # PIL-equivalent; see the emitter's note\n" ++
-    "    oy = (nh - _IMG_SIZE) // 2\n" ++
-    "    ox = (nw - _IMG_SIZE) // 2\n" ++
+    (if cfg.pilUint8 then
+      "    img = tf.clip_by_value(tf.floor(img + 0.5), 0.0, 255.0)   # PIL resize: 8-bit, rounded and clipped (pilUint8)\n" ++
+      "    # torchvision center_crop: int(round((side - size) / 2.0)), half to even as tf.round (pilUint8)\n" ++
+      "    oy = tf.cast(tf.round((nh - _IMG_SIZE) / 2), tf.int32)\n" ++
+      "    ox = tf.cast(tf.round((nw - _IMG_SIZE) / 2), tf.int32)\n"
+     else
+      "    oy = (nh - _IMG_SIZE) // 2\n" ++
+      "    ox = (nw - _IMG_SIZE) // 2\n") ++
     "    return tf.image.crop_to_bounding_box(img, oy, ox, _IMG_SIZE, _IMG_SIZE)\n\n" ++
     -- tf-models' validation (`TrainConfig.evalCropTf`): `center_crop_image_v2` cuts the centred
     -- square of `_CROP_PCT` × the shorter side straight out of the JPEG and `resize_image` takes it
@@ -964,7 +990,8 @@ private def emitDataLoading (ds : DatasetKind) (cfg : TrainConfig) (u8Wire : Boo
     (if cfg.epochPermutation then trainByIndexPy else "") ++
     "def build_imagenet_iter(split, batch_size, training, augment, shard=None" ++
       (if cfg.repeatedAug > 1 && cfg.repeatedAugAdjacent then ", ra_deal=None"
-       else if cfg.epochPermutation then ", epoch_deal=None" else "") ++ "):\n" ++
+       else if cfg.epochPermutation then ", epoch_deal=None"
+       else if cfg.fileShuffleTf then ", file_deal=None" else "") ++ "):\n" ++
     "    ds = tfds.load('imagenet2012', split=split,\n" ++
     "                   decoders={'image': tfds.decode.SkipDecoding()},\n" ++
     "                   data_dir=os.environ.get('TFDS_DATA_DIR'))\n" ++
@@ -1020,7 +1047,27 @@ private def emitDataLoading (ds : DatasetKind) (cfg : TrainConfig) (u8Wire : Boo
      else
       "        img = tf.reshape(img, [3 * _IMG_SIZE * _IMG_SIZE])  # flat to match forward()\n") ++
     "        return img, ex['label']\n" ++
-    (if cfg.epochPermutation then epochPermTrainPy cfg else
+    (if cfg.epochPermutation then epochPermTrainPy cfg
+     else if cfg.fileShuffleTf then
+    -- `TrainConfig.fileShuffleTf`. `file_deal = (w, W, stream seed, start pass)`: this stream is
+    -- input pipeline w of W, as tf-models shards the shuffled file list over a TPU's hosts.
+    "    if training:\n" ++
+    "        # tf-models input_reader._shard_files_then_read: the file list reshuffled each pass and dealt over\n" ++
+    "        # the input pipelines, 10 files read at once a record each in turn, then a 10,000-record buffer\n" ++
+    "        _b = tfds.builder('imagenet2012', data_dir=os.environ.get('TFDS_DATA_DIR'))\n" ++
+    "        _files = tf.constant([os.path.join(_b.data_dir, f) for f in _b.info.splits['train'].filenames])\n" ++
+    "        _w, _W, _sseed, _e0 = file_deal if file_deal is not None else ((shard or (0, 1)) + (None, 0))\n" ++
+    "        _sseed = 42 + _SEED_OFF if _sseed is None else _sseed\n" ++
+    "        def _pass(e):\n" ++
+    "            f = tf.random.experimental.stateless_shuffle(_files, seed=tf.stack([tf.constant(_sseed, tf.int64), e]))\n" ++
+    "            return tf.data.Dataset.from_tensor_slices(f).shard(_W, _w)\n" ++
+    "        ds = tf.data.Dataset.range(_e0, 1 << 40).flat_map(_pass)\n" ++
+    "        ds = ds.interleave(tf.data.TFRecordDataset, cycle_length=10, block_length=1,\n" ++
+    "                           num_parallel_calls=10, deterministic=True)\n" ++
+    "        ds = ds.map(lambda s: tf.io.parse_single_example(\n" ++
+    "            s, {'image': tf.io.FixedLenFeature([], tf.string), 'label': tf.io.FixedLenFeature([], tf.int64)}))\n" ++
+    "        ds = ds.shuffle(10000, seed=42 + _SEED_OFF + 1000003 * _e0)\n"
+     else
     "    if training:\n" ++
     (if cfg.repeatedAug > 1 && cfg.repeatedAugAdjacent then
       "        if ra_deal is not None and ra_deal[4] is not None:\n" ++
@@ -3762,6 +3809,8 @@ private def emitMainImagenet (spec : NetSpec) (cfg : TrainConfig) (dataDir : Str
    else "") ++
   (if cfg.epochPermutation then
     "    print(\"shuffle: one permutation of the train split an epoch (the reference's sampler), not a shuffle window\")\n"
+   else if cfg.fileShuffleTf then
+    "    print(\"shuffle: the file list reshuffled each pass, 10 files interleaved, a 10,000-record buffer (tf-models' input_reader)\")\n"
    else "") ++
   "    print(\"Starting training...\")\n\n" ++
   "    _init_load = os.environ.get('LEAN_MLIR_INIT_LOAD')\n" ++
@@ -3820,7 +3869,7 @@ private def emitMainImagenet (spec : NetSpec) (cfg : TrainConfig) (dataDir : Str
     "        # the producers deal one permuted stream, whole optimizer steps of it an epoch\n" ++
     "        os.environ['SHIM_EPOCH_STEP_ROWS'] = str(BATCH_SIZE)\n"
    else "") ++
-  (if cfg.epochPermutation then
+  (if cfg.epochPermutation || cfg.fileShuffleTf then
     -- The stream is built at the first `next`, after a resume has been read: epoch e's permutation
     -- is drawn from (seed, e), so a resumed run goes on with the permutations it has not used, and
     -- its feed producers take seeds no earlier start used.
@@ -3830,7 +3879,7 @@ private def emitMainImagenet (spec : NetSpec) (cfg : TrainConfig) (dataDir : Str
    else
     "    train_iter = prefetch_to_device(\n") ++
   "        (_mp_train_iter(" ++ feedArgs ++ ", _feed_k, " ++ seed ++
-    (if cfg.epochPermutation then " + _feed_k * _stream_start[0]" else "") ++ ") if _feed_k > 0 else\n" ++
+    (if cfg.epochPermutation || cfg.fileShuffleTf then " + _feed_k * _stream_start[0]" else "") ++ ") if _feed_k > 0 else\n" ++
   "         iter(build_imagenet_iter('train', BATCH_SIZE,\n" ++
   "                                  training=True,\n" ++
   "                                  augment=" ++ (if cfg.augment then "True" else "False") ++
@@ -3839,7 +3888,9 @@ private def emitMainImagenet (spec : NetSpec) (cfg : TrainConfig) (dataDir : Str
         (if cfg.epochPermutation then ", _stream_start[0]" else "") ++ ")"
      else if cfg.epochPermutation && cfg.repeatedAug <= 1 then
       ",\n                                  epoch_deal=(BATCH_SIZE, 0, 1, None, _stream_start[0])"
-     else "") ++ "))" ++ (if cfg.epochPermutation then "))\n    train_iter = prefetch_to_device(_train_stream(),\n" else "),\n") ++
+     else if cfg.fileShuffleTf then
+      ",\n                                  file_deal=(0, 1, None, _stream_start[0])"
+     else "") ++ "))" ++ (if cfg.epochPermutation || cfg.fileShuffleTf then "))\n    train_iter = prefetch_to_device(_train_stream(),\n" else "),\n") ++
   "        data_sharding)\n" ++
   "    # LEAN_MLIR_START_STEP lets a resumed run continue the cosine LR schedule\n" ++
   "    # from where it left off (instead of restarting from warmup which would\n" ++
@@ -3867,7 +3918,7 @@ private def emitMainImagenet (spec : NetSpec) (cfg : TrainConfig) (dataDir : Str
   "        del _rstate\n" ++
   "        _start_epoch = _global_step // steps_per_epoch\n" ++
   "        print(f'Resumed full train state from {_resume}: step={_global_step} (epoch {_start_epoch + 1}/{EPOCHS})')\n" ++
-  (if cfg.epochPermutation then "    _stream_start[0] = _start_epoch\n" else "") ++
+  (if cfg.epochPermutation || cfg.fileShuffleTf then "    _stream_start[0] = _start_epoch\n" else "") ++
   "    for epoch in range(_start_epoch, EPOCHS):\n" ++
   (if cfg.schedPerEpoch then
     -- timm's `CosineLRScheduler` with `t_in_epochs` (DeiT, the RSB tiers): `warmup_lr_init + t·(lr −
@@ -4532,6 +4583,17 @@ def generateShim (spec : NetSpec) (cfg : TrainConfig) : String :=
     "        shard = None\n" ++
     "        sys.stderr.write('shim: one permutation of the split an epoch, whole steps of %d rows (SHIM_EPOCH_STEP_ROWS), producer %d of %d (stream seed %d)\\n' % epoch_deal)\n" ++
     "    it = iter(build_imagenet_iter(split, batch, training, training, shard, epoch_deal=epoch_deal))\n"
+   else if cfg.fileShuffleTf then
+    -- The producers are tf-models' input pipelines: one shuffled file list a pass (stream seed
+    -- `seed - i`, as above), each taking every W-th file of it. Any producer's record serves any
+    -- step, so SHIM_RR_OFFSET has nothing to rotate.
+    "    file_deal = None\n" ++
+    "    if training:\n" ++
+    "        _fd_w, _fd_W = shard if shard is not None else (0, 1)\n" ++
+    "        file_deal = (_fd_w, _fd_W, seed - _fd_w, 0)\n" ++
+    "        shard = None\n" ++
+    "        sys.stderr.write('shim: the file list reshuffled each pass, input pipeline %d of %d (stream seed %d)\\n' % file_deal[:3])\n" ++
+    "    it = iter(build_imagenet_iter(split, batch, training, training, shard, file_deal=file_deal))\n"
    else
     "    it = iter(build_imagenet_iter(split, batch, training, training, shard))\n") ++
   -- `_pp` was traced by the line above, so `_U8_ACTIVE` now says which wire this stream is. A

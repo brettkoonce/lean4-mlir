@@ -1,0 +1,103 @@
+I1220 08:51:55.695846  481813 service.cc:154] XLA service 0x7886b879a9b0 initialized for platform CUDA (this does not guarantee that XLA will be used). Devices:
+I1220 08:51:55.695919  481813 service.cc:170]   StreamExecutor [0]: NVIDIA GeForce RTX 4060 Ti, Compute Capability 8.9 (Driver: 12.9.0[575.57.8]; Runtime: 12.9.0; Toolkit: 12.9.0; DNN: 9.23.2)
+I1220 08:51:55.695944  481813 service.cc:170]   StreamExecutor [1]: NVIDIA GeForce RTX 4060 Ti, Compute Capability 8.9 (Driver: 12.9.0[575.57.8]; Runtime: 12.9.0; Toolkit: 12.9.0; DNN: 9.23.2)
+I1220 08:51:55.695950  481813 service.cc:170]   StreamExecutor [2]: NVIDIA GeForce RTX 4060 Ti, Compute Capability 8.9 (Driver: 12.9.0[575.57.8]; Runtime: 12.9.0; Toolkit: 12.9.0; DNN: 9.23.2)
+I1220 08:51:55.695954  481813 service.cc:170]   StreamExecutor [3]: NVIDIA GeForce RTX 4060 Ti, Compute Capability 8.9 (Driver: 12.9.0[575.57.8]; Runtime: 12.9.0; Toolkit: 12.9.0; DNN: 9.23.2)
+I1220 08:51:55.698929  481813 se_gpu_pjrt_client.cc:1342] Using BFC allocator.
+I1220 08:51:55.698959  481813 gpu_helpers.cc:162] XLA backend allocating 11.68GiB (12543066112 bytes) on device 0 for BFCAllocator.
+I1220 08:51:55.699000  481813 gpu_helpers.cc:162] XLA backend allocating 11.68GiB (12543066112 bytes) on device 1 for BFCAllocator.
+I1220 08:51:55.699012  481813 gpu_helpers.cc:162] XLA backend allocating 11.68GiB (12543066112 bytes) on device 2 for BFCAllocator.
+I1220 08:51:55.699026  481813 gpu_helpers.cc:162] XLA backend allocating 11.68GiB (12543066112 bytes) on device 3 for BFCAllocator.
+I1220 08:51:55.708901  481813 cuda_dnn.cc:440] Loaded cuDNN version 92302
+[pjrt_ffi] XLA backend: PJRT 0.114, 4 device(s)
+[pjrt_ffi] command buffers: enabled (default)
+[pjrt_ffi] h2d: batched (default)
+[pjrt_ffi] d2h: batched (default)
+[pjrt_ffi] residency: on — parameters stay on the device between steps (default)
+E1220 08:52:01.624135  481869 cuda_timer.cc:88] Delay kernel timed out: measured time has sub-optimal accuracy. There may be a missing warmup execution, please investigate in Nsight Systems.
+I1220 08:52:04.631475  481856 subprocess_compilation.cc:349] ptxas warning : Registers are spilled to local memory in function 'gemm_fusion_dot_2', 80 bytes spill stores, 48 bytes spill loads
+
+I1220 08:52:04.665277  481885 subprocess_compilation.cc:349] ptxas warning : Registers are spilled to local memory in function 'gemm_fusion_dot_2', 88 bytes spill stores, 56 bytes spill loads
+
+E1220 08:52:06.745869  481868 cuda_timer.cc:88] Delay kernel timed out: measured time has sub-optimal accuracy. There may be a missing warmup execution, please investigate in Nsight Systems.
+I1220 08:52:06.767106  481857 subprocess_compilation.cc:349] ptxas warning : Registers are spilled to local memory in function 'gemm_fusion_dot_6', 132 bytes spill stores, 72 bytes spill loads
+
+E1220 08:52:07.867714  481859 cuda_timer.cc:88] Delay kernel timed out: measured time has sub-optimal accuracy. There may be a missing warmup execution, please investigate in Nsight Systems.
+E1220 08:52:09.073002  481859 cuda_timer.cc:88] Delay kernel timed out: measured time has sub-optimal accuracy. There may be a missing warmup execution, please investigate in Nsight Systems.
+E1220 08:52:11.365213  481883 cuda_timer.cc:88] Delay kernel timed out: measured time has sub-optimal accuracy. There may be a missing warmup execution, please investigate in Nsight Systems.
+E1220 08:52:14.284791  481883 cuda_timer.cc:88] Delay kernel timed out: measured time has sub-optimal accuracy. There may be a missing warmup execution, please investigate in Nsight Systems.
+E1220 08:52:16.151557  481883 cuda_timer.cc:88] Delay kernel timed out: measured time has sub-optimal accuracy. There may be a missing warmup execution, please investigate in Nsight Systems.
+E1220 08:52:18.276423  481872 cuda_timer.cc:88] Delay kernel timed out: measured time has sub-optimal accuracy. There may be a missing warmup execution, please investigate in Nsight Systems.
+[pjrt_ffi] compiled verified_mlir/mnv4in256_accdp8x128wxdropdowd01bf16_train_step.mlir (@mnv4in256_accdp8x128wxdropdowd01bf16_train_step, 1110 outputs, 4 replicas) in 42482 ms
+I1220 08:52:39.230410  481860 subprocess_compilation.cc:349] ptxas warning : Registers are spilled to local memory in function 'gemm_fusion_dot', 12 bytes spill stores, 12 bytes spill loads
+
+I1220 08:52:39.389249  481862 subprocess_compilation.cc:349] ptxas warning : Registers are spilled to local memory in function 'gemm_fusion_dot', 112 bytes spill stores, 112 bytes spill loads
+
+I1220 08:52:39.402815  481878 subprocess_compilation.cc:349] ptxas warning : Registers are spilled to local memory in function 'gemm_fusion_dot', 872 bytes spill stores, 616 bytes spill loads
+
+E1220 08:52:39.826355  481880 cuda_timer.cc:88] Delay kernel timed out: measured time has sub-optimal accuracy. There may be a missing warmup execution, please investigate in Nsight Systems.
+E1220 08:52:40.277074  481875 cuda_timer.cc:88] Delay kernel timed out: measured time has sub-optimal accuracy. There may be a missing warmup execution, please investigate in Nsight Systems.
+E1220 08:52:40.781165  481858 cuda_timer.cc:88] Delay kernel timed out: measured time has sub-optimal accuracy. There may be a missing warmup execution, please investigate in Nsight Systems.
+E1220 08:52:42.102968  481887 cuda_timer.cc:88] Delay kernel timed out: measured time has sub-optimal accuracy. There may be a missing warmup execution, please investigate in Nsight Systems.
+[pjrt_ffi] compiled verified_mlir/mnv4in256_fwd.mlir (@mnv4in256_fwd, 1 outputs, 4 replicas, SHARDED — outputs gathered from every replica) in 4498 ms
+[pjrt_ffi] compiled verified_mlir/mnv4in256_fwd_eval.mlir (@mnv4in256_fwd_eval, 1 outputs, 4 replicas, SHARDED — outputs gathered from every replica) in 381 ms
+  ▸ RECIPE: full — augmentation from generated_mobilenet_v4_imagenet_full_shim.py; 256²
+MobileNetV4-Conv-M on full 1000-class ImageNet at the paper's 256², the paper's 500-epoch recipe as its own training config has it (RandAugment m15, dropout 0.2, drop-path 0.075 over the 26-entry block list, BN 0.997 / 1e-3), via the VERIFIED renderer.
+  xla/pjrt verified_mlir/mnv4in256_accdp8x128wxdropdowd01bf16_train_step.mlir
+  xla/pjrt verified_mlir/mnv4in256_fwd.mlir  (eval, SHARDED over 4 replicas)
+  xla/pjrt verified_mlir/mnv4in256_fwd_eval.mlir  (eval, SHARDED over 4 replicas)
+  imagenet: val streams per pass (50,000 images at eval width 196608) — nothing is held
+  train 1281167, test 50000; bs 128, MobileNetV4-Conv-M (ImageNet-1k, paper tier, 256²) accdp8x128wxdropdowd01bf16 (cosine+warmup 5ep, baseLR 0.004000), He init
+  ▸ LR SCHEDULE: per step, tf-models CosineDecay over every step of the 500 epochs counted from step 0 (floor 0.000000), LinearWarmup 0→cosine(5 ep) over 5 epochs on top; the step 0-based
+  ▸ STOCHASTIC DEPTH: 18 drop sites, keeps #[0.988000, 0.983000, 0.980000, 0.977000, 0.974000, 0.971000, 0.968000, 0.965000, 0.960000, 0.957000, 0.954000, 0.951000, 0.948000, 0.945000, 0.942000, 0.939000, 0.937000, 0.934000] — host-drawn per step, 1/keep folded in, NOT on the resident path. Eval is the identity (drop-free forward).
+  ▸ CLASSIFIER DROPOUT: keep 0.800000, mask tensor<512x1280xf32> (PER-ELEMENT, one Bernoulli per example×feature — not per-example like the drop scales), host-drawn per step at seed+999983, 1/keep folded in. Eval is the identity (drop-free forward).
+  ▸ GRADIENT ACCUMULATION: k = 8, blob region 3 of 4 [θ|m|v|G]. Micro-batch 512 x 8 = EFFECTIVE BATCH 4096. 2496 micro-batches/epoch = 312 updates/epoch; the LR schedule and Adam's bias correction run on UPDATES, the augmentation and the prefetch on micro-batches.
+  eval batch 64 (the batch @mnv4in256_fwd_eval was RENDERED at) != train batch 128 — sound because eval is class-batch-independent
+  running-stats BN: 77 layers, 67904 stat floats → eval via @mnv4in256_fwd_eval
+     decay 0.997000 (TF sense; = PyTorch/timm momentum 0.003000), new-batch weight 0.000375 = 1 − 0.997000^(1/8), compensated for grad-accum
+  DATA-PARALLEL: 4 replicas x bs 128 = global batch 512, 2496 steps/epoch
+  EVAL SHARDED: 4 replicas x 64 = 256 test images per invoke, 196 invokes, last one 80 real + 176 pad
+WARNING: All log messages before absl::InitializeLog() is called are written to STDERR
+I0000 00:00:1797756763.532870  484114 cpu_feature_guard.cc:227] This TensorFlow binary is optimized to use available CPU instructions in performance-critical operations.
+To enable the following instructions: AVX2 FMA, in other operations, rebuild TensorFlow with the appropriate compiler flags.
+shim: the file list reshuffled each pass, input pipeline 0 of 4 (stream seed 1)
+WARNING: All log messages before absl::InitializeLog() is called are written to STDERR
+I0000 00:00:1797756767.194788  484231 cpu_feature_guard.cc:227] This TensorFlow binary is optimized to use available CPU instructions in performance-critical operations.
+To enable the following instructions: AVX2 FMA, in other operations, rebuild TensorFlow with the appropriate compiler flags.
+I0000 00:00:1797756767.196298  484297 tf_record_dataset_op.cc:390] TFRecordDataset `buffer_size` is unspecified, default to 262144
+shim: the file list reshuffled each pass, input pipeline 1 of 4 (stream seed 1)
+I0000 00:00:1797756771.193849  484508 tf_record_dataset_op.cc:390] TFRecordDataset `buffer_size` is unspecified, default to 262144
+WARNING: All log messages before absl::InitializeLog() is called are written to STDERR
+I0000 00:00:1797756771.196441  484441 cpu_feature_guard.cc:227] This TensorFlow binary is optimized to use available CPU instructions in performance-critical operations.
+To enable the following instructions: AVX2 FMA, in other operations, rebuild TensorFlow with the appropriate compiler flags.
+shim: the file list reshuffled each pass, input pipeline 2 of 4 (stream seed 1)
+I0000 00:00:1797756775.173976  484700 tf_record_dataset_op.cc:390] TFRecordDataset `buffer_size` is unspecified, default to 262144
+WARNING: All log messages before absl::InitializeLog() is called are written to STDERR
+I0000 00:00:1797756775.189043  484644 cpu_feature_guard.cc:227] This TensorFlow binary is optimized to use available CPU instructions in performance-critical operations.
+To enable the following instructions: AVX2 FMA, in other operations, rebuild TensorFlow with the appropriate compiler flags.
+shim: the file list reshuffled each pass, input pipeline 3 of 4 (stream seed 1)
+I0000 00:00:1797756779.556384  484885 tf_record_dataset_op.cc:390] TFRecordDataset `buffer_size` is unspecified, default to 262144
+[pjrt_ffi] RESIDENT: @mnv4in256_accdp8x128wxdropdowd01bf16_train_step holds 932 parameter tensors (148.2 MB) on 4 devices; they stop crossing PCIe from here
+I1220 08:53:01.026662  481853 cuda_dnn.cc:440] Loaded cuDNN version 92302
+I1220 08:53:01.026717  481850 cuda_dnn.cc:440] Loaded cuDNN version 92302
+I1220 08:53:01.026743  481847 cuda_dnn.cc:440] Loaded cuDNN version 92302
+  ▸ INIT: depthwise fan = k² (the JAX reference's rule), not He fan-out C·k²
+  imagenet shim: jax/.lake/build/generated_mobilenet_v4_imagenet_full_shim.py — train split, batch 512, 196608 floats/img (seed 1), UINT8 wire (normalized in C)
+  imagenet shim: jax/.lake/build/generated_mobilenet_v4_imagenet_full_shim.py — train split, batch 512, 196608 floats/img (seed 2), UINT8 wire (normalized in C)
+  imagenet shim: jax/.lake/build/generated_mobilenet_v4_imagenet_full_shim.py — train split, batch 512, 196608 floats/img (seed 3), UINT8 wire (normalized in C)
+  imagenet shim: jax/.lake/build/generated_mobilenet_v4_imagenet_full_shim.py — train split, batch 512, 196608 floats/img (seed 4), UINT8 wire (normalized in C)
+  imagenet shim: 4 sharded producers (round-robin over batches)
+  ▸ SHIM RESPAWN: all 4 producers every 10 epoch(s) (they share one dealt stream) — no loader lives past 10 epochs.
+  ▸ SHIM PREFETCH: ON (depth 4 over 4 producer handle(s) — each step's read is issued before the previous step's invoke, one in flight PER HANDLE, so every producer drains during compute instead of blocking in write()). Measured 377 → 224 ms/step on R34/ImageNet 4×bs64 for depth 1. Batch buffers are allocated and freed on the main thread; the pool only fills them.
+  step 0/2496: loss=7.237206
+  step 1/2496: loss=7.157950
+  step 2/2496: loss=7.248824
+  step 100/2496: loss=7.280171
+  step 200/2496: loss=7.063187
+  step 300/2496: loss=7.019692
+  step 400/2496: loss=6.976357
+  step 500/2496: loss=6.926876
+  step 600/2496: loss=6.920677
+  step 700/2496: loss=6.865352
+  step 800/2496: loss=6.900984
+  step 900/2496: loss=6.945962

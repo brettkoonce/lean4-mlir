@@ -45,29 +45,30 @@ Done:
    reference source. No fault found in an optimizer, loss, schedule, block table or the sampler
    arithmetic. Findings are in section 2a.
 
+5. **Audit fixes**, 2026-12-20 (section 2a): each finding re-read against the reference source,
+   then fixed on both paths; evidence `runs/2026-12-20-audit-fixes/`.
+
 To do:
 
-5. The fixes of section 2a, then a recipe freeze and the faithfulness ledger
-   (`planning/archive/paper_faithfulness.md` is the last one).
-6. **Timing on a rented box**, to replace the assumed 2.1× before the long runs are priced.
+6. The decisions of section 3 that change a recipe, then a recipe freeze and the faithfulness
+   ledger (`planning/archive/paper_faithfulness.md` is the last one).
+7. **Timing on a rented box**, to replace the assumed 2.1× before the long runs are priced.
 
 ## 2a. Audit findings, 2026-12-20
 
-As the reviewers reported them; each is to be re-read against the reference before it is fixed.
+Fixed. Each was confirmed against the source first: timm 1.0.28 and torchvision 0.29 in
+`.venv-timm`, tf-models' `augment.py` and `input_reader.py`.
 
-To fix before the reruns:
+| finding | nets | fix |
+|---|---|---|
+| RandAugment's geometric ops fill by reflection in tf-models (`transform`'s `fill_mode='reflect'`, the default since 2023); ours filled grey 128 | MobileNetV4 | `augFillReflect` |
+| Train order: tf-models reshuffles the 1,024 files each pass, reads 10 at once, and shuffles a 10,000-record buffer; ours was the fixed file order and 8,192. A restart replayed it. | MobileNetV4 | `fileShuffleTf`; a pass's file order is drawn from (seed, pass), so a restart goes on. The producers are tf-models' input pipelines, each taking every W-th file. Gate `scripts/gates/file_shuffle_gate.py`. |
+| Resized train crops were truncated to uint8 where PIL rounds (−0.5 level); eval pixels were neither rounded nor clipped | RSB, DeiT, ConvNeXt | `pilUint8` |
+| Eval centre crop floored its offset where torchvision rounds (one pixel on RSB's 235 side) | RSB, DeiT, ConvNeXt | `pilUint8` |
+| Posterize at 0 bits kept the top bit; PIL's gives a black image | RSB, DeiT, ConvNeXt | `pilUint8`; gate `scripts/gates/crop_sampler_gate.py` part 5 for all three |
+| Patch-embed bias started at 0; the reference and our S/B draw PyTorch's default | DeiT-Ti | `initPatchEmbedBiasTorch` / `patchEmbedBiasTorch` set, the two confs' checks turned round. The book's §9.6 sentence describes the landed pair and wants a line once the rerun lands. |
 
-| finding | nets |
-|---|---|
-| RandAugment's geometric ops fill by reflection in tf-models (`fill_mode='reflect'`); ours fill grey 128 | MobileNetV4 |
-| Train order: tf-models reshuffles the 1,024 files each epoch, interleaves 10, and shuffles a 10,000-record buffer; ours is a fixed file order and 8,192 | MobileNetV4 |
-| Resized train crops are truncated to uint8, not rounded (−0.5 level); eval pixels are neither rounded nor clipped | RSB, DeiT, ConvNeXt |
-| Eval centre crop floors its offset where torchvision rounds (one pixel on RSB's 235 side) | RSB, DeiT, ConvNeXt |
-| Posterize at magnitude 10 keeps one bit; timm's gives a black image | DeiT, ConvNeXt (RSB cannot reach it) |
-| Patch-embed bias starts at 0; the reference and our S/B draw PyTorch's default | DeiT-Ti |
-| Restart replays the stream of a net without the epoch permutation from its first pass | MobileNetV4 (with its train-order fix) |
-
-Stale comments named by the reviewers are corrected as each file is touched.
+Not done: a sweep of the stale comments the reviewers named, beyond the files these fixes touched.
 
 ## 3. Decisions open
 
@@ -112,7 +113,7 @@ and A1 verified figures predate the cooldown and want about 3 % more.
 About 2,210 ares-hours in all, three months on this box alone. On the 5080s, at the roughly 2.1×
 per-card speed assumed so far, that is about 1,050 four-card-hours: an 8-card box runs two jobs at
 once, so about 520 box-hours, 22 days, about $1,040 at $2 an hour. The 2.1× is an assumption until
-phase 0 item 6 measures it on a rented box, and the loaders there may be the limit, as they were on
+phase 0 item 7 measures it on a rented box, and the loaders there may be the limit, as they were on
 the A100 pod.
 
 ## 6. Order

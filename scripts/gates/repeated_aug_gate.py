@@ -11,6 +11,8 @@ adjacent equal-label rows are DIFFERENT images (independently augmented views, n
 repeated), on every such pair.
 CONTROL: the same shim with the re-shuffle put back — `--control synth` (the default) rewrites the
 two `repeatedAugAdjacent` comment lines into the `ds.shuffle(…)` they replaced, in a temp copy — or
+(in an epoch-permutation shim, where the copies
+are adjacent positions of the epoch's list, a shuffle is added after the read) — or
 a shim emitted without the flag (`--control <path>`); it must read below 0.05, or the gate could not
 see the shuffle creeping back. (Every RSB shim carries the flag since 2026-10-11, hence `synth`.)
 Needs the tfds ImageNet under TFDS_DATA_DIR (the shim's own requirement); ~1 min a shim.
@@ -80,10 +82,14 @@ if A.control:
         src = open(A.script).read()
         marker = "        # repeatedAugAdjacent: no re-shuffle"
         i = src.find(marker)
-        if i < 0:
+        perm = "        ds = _read(tf.data.Dataset.range(_e0, 1 << 40).flat_map(_epoch))\n"
+        if i >= 0:
+            j = src.index("\n", src.index("\n", i) + 1) + 1          # the two comment lines
+            src = src[:i] + "        ds = ds.shuffle(8192, seed=43, reshuffle_each_iteration=True)\n" + src[j:]
+        elif perm in src:   # an epoch-permutation shim (2026-12-20): the copies are adjacent list positions
+            src = src.replace(perm, perm + "        ds = ds.shuffle(8192, seed=43, reshuffle_each_iteration=True)\n")
+        else:
             sys.exit(f"⛔ {A.script} has no repeatedAugAdjacent block to put the shuffle back into")
-        j = src.index("\n", src.index("\n", i) + 1) + 1          # the two comment lines
-        src = src[:i] + "        ds = ds.shuffle(8192, seed=43, reshuffle_each_iteration=True)\n" + src[j:]
         tmp = tempfile.NamedTemporaryFile("w", dir=os.path.dirname(os.path.abspath(A.script)),
                                           prefix=".control_", suffix=".py", delete=False)
         tmp.write(src); tmp.close(); cpath = tmp.name

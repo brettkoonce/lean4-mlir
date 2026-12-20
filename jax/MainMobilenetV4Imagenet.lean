@@ -132,8 +132,10 @@ def mobilenetV4ConvMImagenetConfigFull : TrainConfig :=
       -- 0.45 of the side. The 500-epoch pair of 2026-10-26 ran at 100.
       randAugmentTranslateConst := 10.0
       augBicubic     := false      -- tf-models resamples its geometric ops through ImageProjectiveTransformV3 …
-      augNearest     := true       -- … at interpolation='nearest' (augment.py `transform`), fill 128 (wrap/unwrap)
-      randAugmentFillMean := false -- the 128 fill, not timm's img_mean
+      augNearest     := true       -- … at interpolation='nearest' (augment.py `transform`) …
+      augFillReflect := true       -- … and fill_mode='reflect', its default since 2023: past the border reads the mirrored image, and wrap/unwrap's 128 never shows
+      randAugmentFillMean := false -- not timm's img_mean
+      fileShuffleTf  := true       -- input_reader.py: the split's file list reshuffled each pass, cycle_length 10, shuffle_buffer_size 10000 (image_classification.py)
       dropPath       := 0.075      -- yaml: stochastic_depth_drop_rate 0.075, flat_stochastic_depth_drop_rate false …
       dropPathAllBlocks := true    -- … mobilenet.py: rate · (block_idx + 1) / 26 over the whole block list, the gpooling entry included (UIB i at (i + 3) / 26), residual blocks only
       imgSize        := 256        -- yaml: input_size [256, 256, 3], train and eval

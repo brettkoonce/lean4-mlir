@@ -55,7 +55,7 @@ def _aa_transform(img, vec):
     transforms = tf.reshape(tf.cast(vec, tf.float32), [1, 8])
     out = tf.raw_ops.ImageProjectiveTransformV3(
         images=images, transforms=transforms, output_shape=tf.stack([H, W]),
-        fill_value=128.0, interpolation='NEAREST', fill_mode='CONSTANT')   # tf-models: nearest (augNearest)
+        fill_value=0.0, interpolation='NEAREST', fill_mode='REFLECT')   # tf-models: nearest (augNearest), reflected past the border (augFillReflect)
     return tf.cast(tf.clip_by_value(out[0], 0.0, 255.0), tf.uint8)
 
 def _aa_shear_x(img, lvl):    return _aa_transform(img, [1.0, lvl, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0])
@@ -293,7 +293,7 @@ def _imagenet_decode_center_crop(image_bytes):
     return tf.image.resize(img, [_IMG_SIZE, _IMG_SIZE], method=tf.image.ResizeMethod.BILINEAR,
                            antialias=False)
 
-def build_imagenet_iter(split, batch_size, training, augment, shard=None):
+def build_imagenet_iter(split, batch_size, training, augment, shard=None, file_deal=None):
     ds = tfds.load('imagenet2012', split=split,
                    decoders={'image': tfds.decode.SkipDecoding()},
                    data_dir=os.environ.get('TFDS_DATA_DIR'))
@@ -310,8 +310,21 @@ def build_imagenet_iter(split, batch_size, training, augment, shard=None):
         img = tf.reshape(img, [3 * _IMG_SIZE * _IMG_SIZE])  # flat to match forward()
         return img, ex['label']
     if training:
-        ds = ds.shuffle(8192, seed=42 + _SEED_OFF, reshuffle_each_iteration=True)
-        ds = ds.repeat()
+        # tf-models input_reader._shard_files_then_read: the file list reshuffled each pass and dealt over
+        # the input pipelines, 10 files read at once a record each in turn, then a 10,000-record buffer
+        _b = tfds.builder('imagenet2012', data_dir=os.environ.get('TFDS_DATA_DIR'))
+        _files = tf.constant([os.path.join(_b.data_dir, f) for f in _b.info.splits['train'].filenames])
+        _w, _W, _sseed, _e0 = file_deal if file_deal is not None else ((shard or (0, 1)) + (None, 0))
+        _sseed = 42 + _SEED_OFF if _sseed is None else _sseed
+        def _pass(e):
+            f = tf.random.experimental.stateless_shuffle(_files, seed=tf.stack([tf.constant(_sseed, tf.int64), e]))
+            return tf.data.Dataset.from_tensor_slices(f).shard(_W, _w)
+        ds = tf.data.Dataset.range(_e0, 1 << 40).flat_map(_pass)
+        ds = ds.interleave(tf.data.TFRecordDataset, cycle_length=10, block_length=1,
+                           num_parallel_calls=10, deterministic=True)
+        ds = ds.map(lambda s: tf.io.parse_single_example(
+            s, {'image': tf.io.FixedLenFeature([], tf.string), 'label': tf.io.FixedLenFeature([], tf.int64)}))
+        ds = ds.shuffle(10000, seed=42 + _SEED_OFF + 1000003 * _e0)
     ds = ds.map(_pp, num_parallel_calls=tf.data.AUTOTUNE)
     ds = ds.batch(batch_size, drop_remainder=training)
     ds = ds.prefetch(tf.data.AUTOTUNE)
@@ -1986,6 +1999,7 @@ if __name__ == "__main__":
     print("steps_per_epoch=" + str(steps_per_epoch) + "  total_steps=" + str(total_steps))
     print("grad-accum=" + str(GRAD_ACCUM) + "x  micro_batch=" + str(MICRO_BATCH) + " (" + str(n_devices) + " devices x " + str(MICRO_BATCH // n_devices) + ")  -> effective_batch=" + str(BATCH_SIZE) + "  (LR targets effective)")
     print("backend=" + str(jax.default_backend()) + "  devices=" + str(jax.devices()))
+    print("shuffle: the file list reshuffled each pass, 10 files interleaved, a 10,000-record buffer (tf-models' input_reader)")
     print("Starting training...")
 
     _init_load = os.environ.get('LEAN_MLIR_INIT_LOAD')
@@ -2087,11 +2101,15 @@ if __name__ == "__main__":
     _feed_k = int(os.environ.get('LEAN_MLIR_FEED_WORKERS', '0'))
     if _feed_k > 0:
         print('feed: ' + str(_feed_k) + ' shim producer processes (LEAN_MLIR_FEED_WORKERS), ' + str(MICRO_BATCH) + ' rows a record')
-    train_iter = prefetch_to_device(
-        (_mp_train_iter(MICRO_BATCH, GRAD_ACCUM, _feed_k, 314159 + _SEED_OFF) if _feed_k > 0 else
+    _stream_start = [0]   # the epoch the train stream starts at; set below once a resume is read
+    def _train_stream():
+        yield from (
+        (_mp_train_iter(MICRO_BATCH, GRAD_ACCUM, _feed_k, 314159 + _SEED_OFF + _feed_k * _stream_start[0]) if _feed_k > 0 else
          iter(build_imagenet_iter('train', BATCH_SIZE,
                                   training=True,
-                                  augment=True))),
+                                  augment=True,
+                                  file_deal=(0, 1, None, _stream_start[0])))))
+    train_iter = prefetch_to_device(_train_stream(),
         data_sharding)
     # LEAN_MLIR_START_STEP lets a resumed run continue the cosine LR schedule
     # from where it left off (instead of restarting from warmup which would
@@ -2112,6 +2130,7 @@ if __name__ == "__main__":
         del _rstate
         _start_epoch = _global_step // steps_per_epoch
         print(f'Resumed full train state from {_resume}: step={_global_step} (epoch {_start_epoch + 1}/{EPOCHS})')
+    _stream_start[0] = _start_epoch
     for epoch in range(_start_epoch, EPOCHS):
         # Per-step LR (computed inside the inner loop below)
         pass

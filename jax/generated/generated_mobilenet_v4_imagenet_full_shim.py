@@ -79,7 +79,7 @@ def _aa_transform(img, vec):
     transforms = tf.reshape(tf.cast(vec, tf.float32), [1, 8])
     out = tf.raw_ops.ImageProjectiveTransformV3(
         images=images, transforms=transforms, output_shape=tf.stack([H, W]),
-        fill_value=128.0, interpolation='NEAREST', fill_mode='CONSTANT')   # tf-models: nearest (augNearest)
+        fill_value=0.0, interpolation='NEAREST', fill_mode='REFLECT')   # tf-models: nearest (augNearest), reflected past the border (augFillReflect)
     return tf.cast(tf.clip_by_value(out[0], 0.0, 255.0), tf.uint8)
 
 def _aa_shear_x(img, lvl):    return _aa_transform(img, [1.0, lvl, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0])
@@ -317,7 +317,7 @@ def _imagenet_decode_center_crop(image_bytes):
     return tf.image.resize(img, [_IMG_SIZE, _IMG_SIZE], method=tf.image.ResizeMethod.BILINEAR,
                            antialias=False)
 
-def build_imagenet_iter(split, batch_size, training, augment, shard=None):
+def build_imagenet_iter(split, batch_size, training, augment, shard=None, file_deal=None):
     ds = tfds.load('imagenet2012', split=split,
                    decoders={'image': tfds.decode.SkipDecoding()},
                    data_dir=os.environ.get('TFDS_DATA_DIR'))
@@ -341,8 +341,21 @@ def build_imagenet_iter(split, batch_size, training, augment, shard=None):
         img = tf.reshape(img, [3 * _IMG_SIZE * _IMG_SIZE])  # flat to match forward()
         return img, ex['label']
     if training:
-        ds = ds.shuffle(8192, seed=42 + _SEED_OFF, reshuffle_each_iteration=True)
-        ds = ds.repeat()
+        # tf-models input_reader._shard_files_then_read: the file list reshuffled each pass and dealt over
+        # the input pipelines, 10 files read at once a record each in turn, then a 10,000-record buffer
+        _b = tfds.builder('imagenet2012', data_dir=os.environ.get('TFDS_DATA_DIR'))
+        _files = tf.constant([os.path.join(_b.data_dir, f) for f in _b.info.splits['train'].filenames])
+        _w, _W, _sseed, _e0 = file_deal if file_deal is not None else ((shard or (0, 1)) + (None, 0))
+        _sseed = 42 + _SEED_OFF if _sseed is None else _sseed
+        def _pass(e):
+            f = tf.random.experimental.stateless_shuffle(_files, seed=tf.stack([tf.constant(_sseed, tf.int64), e]))
+            return tf.data.Dataset.from_tensor_slices(f).shard(_W, _w)
+        ds = tf.data.Dataset.range(_e0, 1 << 40).flat_map(_pass)
+        ds = ds.interleave(tf.data.TFRecordDataset, cycle_length=10, block_length=1,
+                           num_parallel_calls=10, deterministic=True)
+        ds = ds.map(lambda s: tf.io.parse_single_example(
+            s, {'image': tf.io.FixedLenFeature([], tf.string), 'label': tf.io.FixedLenFeature([], tf.int64)}))
+        ds = ds.shuffle(10000, seed=42 + _SEED_OFF + 1000003 * _e0)
     ds = ds.map(_pp, num_parallel_calls=tf.data.AUTOTUNE)
     ds = ds.batch(batch_size, drop_remainder=training)
     ds = ds.prefetch(tf.data.AUTOTUNE)
@@ -411,7 +424,13 @@ def _main():
         globals()['_IMG_SIZE'] = int(os.environ['SHIM_EVAL_SIZE'])
         globals()['_CROP_PCT'] = float(os.environ.get('SHIM_EVAL_CROP', globals().get('_CROP_PCT', 0.875)))
         globals()['_imagenet_decode_center_crop'] = _imagenet_decode_center_crop_timm   # timm's resize-then-crop for timm's protocol
-    it = iter(build_imagenet_iter(split, batch, training, training, shard))
+    file_deal = None
+    if training:
+        _fd_w, _fd_W = shard if shard is not None else (0, 1)
+        file_deal = (_fd_w, _fd_W, seed - _fd_w, 0)
+        shard = None
+        sys.stderr.write('shim: the file list reshuffled each pass, input pipeline %d of %d (stream seed %d)\n' % file_deal[:3])
+    it = iter(build_imagenet_iter(split, batch, training, training, shard, file_deal=file_deal))
     _wire_img = ((lambda a: np.ascontiguousarray(a)) if _U8_ACTIVE[0]
                  else (lambda a: np.ascontiguousarray(a, dtype=np.float32)))
     flat = 3 * _IMG_SIZE * _IMG_SIZE

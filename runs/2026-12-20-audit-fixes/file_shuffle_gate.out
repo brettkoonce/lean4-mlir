@@ -1,0 +1,12 @@
+generated_mobilenet_v4_imagenet_full.py
+  ✓ the trainer emits the file shuffle (TrainConfig.fileShuffleTf)
+  ✓ the trainer and its shim emit the same train order
+  ✓ CONTROL: a trainer without the flag has no file shuffle
+  ✓ cycle_length 10, block_length 1, a 10,000-record buffer
+  ✓ a pass is every record of the split once (2000 records, 40 files)
+  ✓ the first 10 records are the first records of 10 files, the next 10 their second records
+  ✓ consecutive passes take the files in different orders, none the file order
+  ✓ 4 input pipelines take disjoint quarters of the pass (10 files each), every 4-th file of its order
+  ✓ a stream started at pass 2 reads pass 2's file order, not pass 0's
+  ✓ with the buffer the stream is no longer the order under it (10,000 records are 5 passes of this split, mixed)
+✅ file-shuffle gate

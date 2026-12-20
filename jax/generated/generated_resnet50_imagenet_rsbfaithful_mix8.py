@@ -291,6 +291,13 @@ _AA_OPS['TranslateY'] = (_aa_translate_y, _aa_trn, True)
 
 _RA_INC = True   # timm inc1 (gap D)
 
+# PIL ImageOps.posterize at 0 bits is a black image; TF clamps a uint8 shift of 8 to 7 (pilUint8)
+def _aa_posterize(img, bits):
+    shift = tf.cast(tf.minimum(8 - bits, 7), img.dtype)
+    out = tf.bitwise.left_shift(tf.bitwise.right_shift(img, shift), shift)
+    return tf.where(tf.convert_to_tensor(bits) <= 0, tf.zeros_like(img), out)
+_AA_OPS['Posterize'] = (_aa_posterize, _aa_pos, False)
+
 # ──────────────────────────────────────────────────────────────────
 #  RandAugment (Cubuk et al. 2019): n ops sampled uniformly at magnitude m.
 #  Reuses the _aa_* op set above (color + geometric); needs the AA op block.
@@ -349,6 +356,7 @@ def _imagenet_decode_random_crop_flip(image_bytes):
                   lambda: tf.image.resize([img], [_TRAIN_SIZE, _TRAIN_SIZE],
                                           method=tf.image.ResizeMethod.BICUBIC, antialias=True)[0])
     img = tf.image.random_flip_left_right(img, seed=_AUG_SEED)
+    img = tf.clip_by_value(tf.floor(img + 0.5), 0.0, 255.0)   # PIL resize: 8-bit, rounded and clipped (pilUint8)
     img = _randaugment(img, 2, 6.000000, 0.500000)
     return img
 
@@ -365,8 +373,10 @@ def _imagenet_decode_center_crop(image_bytes):
     nw = tf.where(w <= h, target, nl)
     img = tf.image.resize(img, [nh, nw], method=tf.image.ResizeMethod.BICUBIC,
                           antialias=True)   # PIL-equivalent; see the emitter's note
-    oy = (nh - _IMG_SIZE) // 2
-    ox = (nw - _IMG_SIZE) // 2
+    img = tf.clip_by_value(tf.floor(img + 0.5), 0.0, 255.0)   # PIL resize: 8-bit, rounded and clipped (pilUint8)
+    # torchvision center_crop: int(round((side - size) / 2.0)), half to even as tf.round (pilUint8)
+    oy = tf.cast(tf.round((nh - _IMG_SIZE) / 2), tf.int32)
+    ox = tf.cast(tf.round((nw - _IMG_SIZE) / 2), tf.int32)
     return tf.image.crop_to_bounding_box(img, oy, ox, _IMG_SIZE, _IMG_SIZE)
 
 def _imagenet_train_index():

@@ -32,10 +32,10 @@ def vitTinyImagenet : NetSpec where
     ~72% DeiT-Ti headline (no distillation). -/
 def vitTinyImagenetConfig : TrainConfig where
   vitInit        := true            -- timm/DeiT trunc_normal(0.02) init, not the emitter's Xavier-uniform
-                                    -- `initPatchEmbedBiasTorch` DELIBERATELY unset: the landed pair
-                                    -- (runs/2026-10-11-vit-deit-jax-bf16-300ep, 71.64) started the
-                                    -- patch-embed bias at 0 and this config reproduces it; S/B set it
-                                    -- (recipe_prep R4), §9.6 discloses Ti's 0. Flip it only with a rerun.
+  initPatchEmbedBiasTorch := true   -- and the patch-embed BIAS on PyTorch's Conv2d default, as DeiT
+                                    -- leaves it (recipe_prep R4), set 2026-12-20 for the rerun; the
+                                    -- landed pair (runs/2026-10-11-vit-deit-jax-bf16-300ep, 71.64)
+                                    -- started it at 0
   learningRate   := 0.001           -- DeiT's 5e-4 · 1024/512: its `lr = 5e-4 · B/512` at ITS batch
   batchSize      := 1024            -- DeiT-Ti's batch (8 × 128 there; 4 × 256 here, exact under LayerNorm)
   epochs         := 300             -- full DeiT-Ti schedule
@@ -71,6 +71,7 @@ def vitTinyImagenetConfig : TrainConfig where
   repeatedAugAdjacent := true   -- the 3 RA copies of an image in one optimizer step (timm RASampler)
   repeatedAugReplicas := 4     -- dealt over DeiT-Ti's 4 GPUs, as RASampler's `indices[rank::num_replicas]` does
   epochPermutation := true      -- a permutation of the whole split each epoch (RASampler's `torch.randperm`)
+  pilUint8 := true          -- PIL's 8-bit pixels: resized crops rounded and clipped, torchvision's centre-crop offset, Posterize 0 bits black
   cropTorchvision := true   -- torchvision RandomResizedCrop, not TF's sampler (bicubic resize, the recipe's)
   geluExact      := true    -- nn.GELU's exact x·Φ(x), not jax.nn.gelu's tanh default
   randAugmentGeometric := true      -- shear/rotate/translate via ImageProjectiveTransformV3

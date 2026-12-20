@@ -75,6 +75,7 @@ def convNeXtTinyImagenetConfig : TrainConfig where
   minLR          := 0.000001  -- `--min_lr 1e-6`, the per-step cosine's floor
   mixSwitchProb  := 0.5       -- `--mixup_switch_prob 0.5`: CutMix with p 0.5 per batch, else Mixup
   epochPermutation := true  -- a permutation of the whole split each epoch (the official DistributedSampler), whole 4,096-row steps of it
+  pilUint8 := true          -- PIL's 8-bit pixels: resized crops rounded and clipped, torchvision's centre-crop offset, Posterize 0 bits black
   mixChunks      := 32      -- Mixup/CutMix drawn per 128-row chunk, 32 draws a step: timm's `Mixup` draws
                             -- once per process batch and the paper's launch is `--nodes 4 --ngpus 8
                             -- --batch_size 128` (facebookresearch/ConvNeXt TRAINING.md). The verified

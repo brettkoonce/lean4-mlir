@@ -71,6 +71,7 @@ def vitBImagenetConfig : TrainConfig where
   repeatedAugAdjacent := true   -- the 3 RA copies of an image in one optimizer step (timm RASampler)
   repeatedAugReplicas := 16     -- dealt over DeiT-B's 16 GPUs, as RASampler's `indices[rank::num_replicas]` does
   epochPermutation := true      -- a permutation of the whole split each epoch (RASampler's `torch.randperm`)
+  pilUint8 := true          -- PIL's 8-bit pixels: resized crops rounded and clipped, torchvision's centre-crop offset, Posterize 0 bits black
   cropTorchvision := true   -- torchvision RandomResizedCrop, not TF's sampler (bicubic resize, the recipe's)
   geluExact      := true    -- nn.GELU's exact x·Φ(x), not jax.nn.gelu's tanh default
   randAugmentGeometric := true

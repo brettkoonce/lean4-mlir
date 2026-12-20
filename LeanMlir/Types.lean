@@ -880,6 +880,12 @@ structure TrainConfig where
       `wrap`/`unwrap` fill 128) where this emitter's bilinear path resamples BILINEAR at the same
       fill. Off keeps BILINEAR, byte for byte. Bilinear-path only (`augBicubic` off). -/
   augNearest : Bool := false
+  /-- tf-models' `augment.transform` as MobileNetV4's code had it (the default became
+      `fill_mode='reflect'` between 2023-03 and 2024-02): a geometric op reads past the border by
+      reflection. `wrap` appends a channel of ones that is reflected with the image, so `unwrap`
+      has nothing to replace and the grey 128 never appears. Off keeps the constant 128 fill of
+      `contrib_image` (TF TPU EfficientNet), byte for byte. Needs `augNearest`. -/
+  augFillReflect : Bool := false
   /-- AutoAugment, ImageNet learned policy (Cubuk et al. 2018) — the full 25
       sub-policies, applied per-image after crop/hflip on the imagenet (tfds)
       path. Unlike `useRandAugment` (color subset only), this includes the
@@ -932,6 +938,22 @@ structure TrainConfig where
       (the TensorFlow references shuffle a buffer too, of their own sizes and file orders). With `repeatedAug` it needs `repeatedAugAdjacent`. The
       verified peer is the shim's `SHIM_EPOCH_STEP_ROWS`. -/
   epochPermutation : Bool := false
+  /-- The pixel arithmetic of a PIL pipeline (timm's, torchvision's), where every image between two
+      transforms is 8-bit: the resized train crop and the resized eval image are rounded to the
+      nearest level and clipped (PIL's resize adds a half and truncates), the eval centre crop's
+      offset is `int(round((side - size) / 2))` (torchvision's `center_crop`; an odd difference
+      rounds half to even, where `//` floors), and Posterize at 0 bits is a black image (PIL's
+      `ImageOps.posterize`; TensorFlow clamps the shift of 8 to 7 and keeps the top bit). Off, the
+      train crop is truncated where RandAugment casts it, the eval image stays float and unclipped,
+      and the offset floors. Gate: `scripts/gates/crop_sampler_gate.py` part 5. -/
+  pilUint8 : Bool := false
+  /-- The train order of tf-models' `input_reader` (`_shard_files_then_read`, its
+      image-classification defaults): the split's file list reshuffled each pass and dealt over
+      the input pipelines, `cycle_length = 10` of them read at once a record each in turn, then a
+      10,000-record shuffle buffer. The pass's file order is drawn from (stream seed, pass), so a
+      resumed run starts at a pass it has not used. Off keeps the 8,192-record window over the
+      fixed file order, byte for byte. Not with `epochPermutation` or `repeatedAug`. -/
+  fileShuffleTf : Bool := false
   /-- Train/test resolution split (RSB-A3): TRAIN at `trainRes`×`trainRes`, EVAL at
       the spec's `imageH/imageW`. 0 = no split (train and eval same resolution). The
       generated `forward` infers the square resolution from the flat input length, so

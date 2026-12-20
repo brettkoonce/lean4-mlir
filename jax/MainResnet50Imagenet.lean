@@ -89,6 +89,7 @@ def resnet50ImagenetConfig : TrainConfig where
   repeatedAugAdjacent := true -- the 3 copies in one optimizer step, as timm's RepeatAugSampler places them
   repeatedAugReplicas := 4    -- and on different GPUs of the RSB runs' 4: the sampler deals `indices[rank::4]`
   epochPermutation := true    -- a permutation of the whole split each epoch, as the samplers draw it
+  pilUint8 := true          -- PIL's 8-bit pixels: resized crops rounded and clipped, torchvision's centre-crop offset, Posterize 0 bits black
   dropPath       := 0.05     -- stochastic depth, RSB-A2 value
   useEMA         := true     -- model EMA; eval + checkpoints use the shadow
   emaDecay       := 0.9999
@@ -225,6 +226,7 @@ def resnet50ImagenetConfig2018 : TrainConfig :=
       randAugmentFillMean := false
       repeatedAugAdjacent := false
       epochPermutation := false
+      pilUint8 := false
       evalF32        := false
       useRandAugment := false
       repeatedAug    := 1

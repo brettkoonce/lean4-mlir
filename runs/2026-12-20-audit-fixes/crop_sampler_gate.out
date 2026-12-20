@@ -1,0 +1,82 @@
+WARNING:tensorflow:From /home/skoonce/lean/klawd_max_power/lean4-jax/.venv/lib/python3.12/site-packages/tensorflow/python/util/dispatch.py:1264: resize_bicubic (from tensorflow.python.ops.image_ops_impl) is deprecated and will be removed in a future version.
+Instructions for updating:
+Use `tf.image.resize(...method=ResizeMethod.BICUBIC...)` instead.
+torchvision reference: 200000 draws per shape (.venv-timm)
+    shape        sampler  KS scale  KS logr  fallback   tv fb  Δoffset
+ 375x375         emitted    0.0025   0.0021    0.0000  0.0000   0.0013  ✅
+ 375x375      tf_sampler    0.1109   0.0837    0.0000  0.0000   0.0087  red
+ 375x375   uniform_ratio    0.0024   0.0680    0.0000  0.0000   0.0005  red
+ 500x375         emitted    0.0017   0.0041    0.0000  0.0000   0.0007  ✅
+ 500x375      tf_sampler    0.1248   0.1485    0.0000  0.0000   0.0135  red
+ 500x375   uniform_ratio    0.0243   0.0724    0.0000  0.0000   0.0009  red
+ 360x640         emitted    0.0027   0.0039    0.0005  0.0005   0.0010  ✅
+ 360x640      tf_sampler    0.0810   0.0079    0.0000  0.0005   0.0161  red
+ 360x640   uniform_ratio    0.0194   0.0682    0.0004  0.0005   0.0020  red
+ 500x200         emitted    0.0029   0.0023    0.0124  0.0122   0.0017  ✅
+ 500x200      tf_sampler    0.1009   0.1593    0.0000  0.0122   0.0267  red
+ 500x200   uniform_ratio    0.0235   0.0692    0.0145  0.0122   0.0012  red
+B0 fallback on 120x1600: 298/300 centre windows [8, 748, 105, 105], 0 whole-image  ✅
+MNv4 fallback on 40x1600: 300/300 tf-models centre windows [2, 782, 35, 35], 0 EfficientNet-form [3, 783, 35, 35], 0 whole-image  ✅
+resize 480x640 -> 224 bilinear mean |Δ| 0.132 max 1  ✅
+resize 480x640 -> 224 bicubic  mean |Δ| 0.147 max 4  ✅
+resize 300x300 -> 224 bilinear mean |Δ| 0.171 max 1  ✅
+resize 300x300 -> 224 bicubic  mean |Δ| 0.204 max 11  ✅
+resize 150x200 -> 224 bilinear mean |Δ| 0.195 max 1  ✅
+resize 150x200 -> 224 bicubic  mean |Δ| 0.240 max 17  ✅
+resize 80x80 -> 224 bilinear mean |Δ| 0.199 max 1  ✅
+resize 80x80 -> 224 bicubic  mean |Δ| 0.267 max 17  ✅
+emitted sampler: ✅ matches torchvision
+CONTROL tf_sampler: ✅ red, as it must be
+CONTROL uniform_ratio: ✅ red, as it must be
+ crop     shape  torchvision      emitted       pre-F6
+0.875  375x375    [256, 256]   [256, 256]   [256, 256]  ✅
+0.875  500x375    [341, 256]   [341, 256]   [341, 256]  ✅
+0.875  375x500    [256, 341]   [256, 341]   [256, 341]  ✅
+0.875  333x500    [256, 384]   [256, 384]   [256, 384]  ✅
+0.875  500x333    [384, 256]   [384, 256]   [384, 256]  ✅
+0.875  350x500    [256, 365]   [256, 365]   [256, 366]  ✅
+0.875  500x350    [365, 256]   [365, 256]   [366, 256]  ✅
+0.875  360x640    [256, 455]   [256, 455]   [256, 455]  ✅
+0.875  640x360    [455, 256]   [455, 256]   [455, 256]  ✅
+0.875  500x200    [640, 256]   [640, 256]   [640, 256]  ✅
+0.875  200x500    [256, 640]   [256, 640]   [256, 640]  ✅
+0.875 1200x1600   [256, 341]   [256, 341]   [256, 341]  ✅
+0.900  375x375    [248, 248]   [248, 248]   [249, 249]  ✅
+0.900  500x375    [330, 248]   [330, 248]   [332, 249]  ✅
+0.900  375x500    [248, 330]   [248, 330]   [249, 332]  ✅
+0.900  333x500    [248, 372]   [248, 372]   [249, 374]  ✅
+0.900  500x333    [372, 248]   [372, 248]   [374, 249]  ✅
+0.900  350x500    [248, 354]   [248, 354]   [249, 356]  ✅
+0.900  500x350    [354, 248]   [354, 248]   [356, 249]  ✅
+0.900  360x640    [248, 440]   [248, 440]   [249, 443]  ✅
+0.900  640x360    [440, 248]   [440, 248]   [443, 249]  ✅
+0.900  500x200    [620, 248]   [620, 248]   [622, 249]  ✅
+0.900  200x500    [248, 620]   [248, 620]   [249, 622]  ✅
+0.900 1200x1600   [248, 330]   [248, 330]   [249, 332]  ✅
+0.950  375x375    [235, 235]   [235, 235]   [236, 236]  ✅
+0.950  500x375    [313, 235]   [313, 235]   [315, 236]  ✅
+0.950  375x500    [235, 313]   [235, 313]   [236, 315]  ✅
+0.950  333x500    [235, 352]   [235, 352]   [236, 354]  ✅
+0.950  500x333    [352, 235]   [352, 235]   [354, 236]  ✅
+0.950  350x500    [235, 335]   [235, 335]   [236, 337]  ✅
+0.950  500x350    [335, 235]   [335, 235]   [337, 236]  ✅
+0.950  360x640    [235, 417]   [235, 417]   [236, 420]  ✅
+0.950  640x360    [417, 235]   [417, 235]   [420, 236]  ✅
+0.950  500x200    [587, 235]   [587, 235]   [590, 236]  ✅
+0.950  200x500    [235, 587]   [235, 587]   [236, 590]  ✅
+0.950 1200x1600   [235, 313]   [235, 313]   [236, 315]  ✅
+eval resize (0.875, 0.9, 0.95): ✅ matches torchvision Resize(floor(224/crop)) on every shape
+CONTROL pre-F6 round: ✅ red, as it must be
+vit-ti shim: eval centre-crop offsets vs torchvision center_crop, 36 cases, 0 differ  ✅
+vit-ti shim: eval image whole levels in [0, 255] (min 0.00, max 245.00)  ✅
+vit-ti shim: train crop rounded after the resize and before RandAugment  ✅
+vit-ti shim: Posterize 0..4 bits vs PIL ImageOps.posterize (0 bits black), 0 of 10 differ  ✅
+rsb shim: eval centre-crop offsets vs torchvision center_crop, 36 cases, 0 differ  ✅
+rsb shim: eval image whole levels in [0, 255] (min 0.00, max 245.00)  ✅
+rsb shim: train crop rounded after the resize and before RandAugment  ✅
+rsb shim: Posterize 0..4 bits vs PIL ImageOps.posterize (0 bits black), 0 of 10 differ  ✅
+rounded resize vs PIL: worst mean signed error 0.003 (≤ 0.05)  ✅
+CONTROL floored offset: ✅ red, as it must be
+CONTROL unrounded eval image: ✅ red, as it must be
+CONTROL truncated resize (mean error -0.499): ✅ red, as it must be
+CONTROL TF shift clamped to 7 at 0 bits: ✅ red, as it must be

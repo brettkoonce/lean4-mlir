@@ -1,0 +1,12 @@
+ViT-Tiny (ImageNet, bf16) · Lean 4 → JAX
+  Patch(3→192,16x16) → Trans(12x[3h,192]) → 192→1000
+
+ImageNet (1000-class) — tfds streaming pipeline
+lr=0.001000  batch_size=1024 (4 devices x 256)  epochs=300  params=5717416
+steps_per_epoch=1251  total_steps=375300
+backend=gpu  devices=[CudaDevice(id=0), CudaDevice(id=1), CudaDevice(id=2), CudaDevice(id=3)]
+repeated-aug=3x (timm RASampler placement: the copies in one optimizer step, dealt over 4 per-GPU chunks)
+shuffle: one permutation of the train split an epoch (the reference's sampler), not a shuffle window
+Starting training...
+  step 100/375300  loss=6.9365  lr=0.0  (603.0ms/step avg)
+  step 200/375300  loss=6.9458  lr=0.0  (556.0ms/step avg)
