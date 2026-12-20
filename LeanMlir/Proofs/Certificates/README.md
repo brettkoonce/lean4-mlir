@@ -8,6 +8,8 @@ proof: same kernel, zero `sorry`s, three-axiom audit. Some files are
 hand-written — the engines the generated files instantiate and the trained
 weight instance: `LipschitzCert/Basic.lean`, `DenseEuclid.lean` (the dense / ReLU layers, their L2
 bounds and `CertifiedAt`), `IntervalBound.lean`, `CrownBound.lean`,
+`TauCetiBridge.lean` (the IBP, Lipschitz-margin, product-bound and LipSDP certificates read off
+TauCeti's robustness library),
 `LipschitzCert/Instance.lean`, `LipschitzCert/PairSDP.lean`,
 `GaussianQuantile.lean` (Φ, Φ⁻¹), `Smoothing/CP.lean`, `Smoothing/Gaussian.lean`,
 `Smoothing/MC.lean`, `Smoothing/NetSemantics.lean` and `Smoothing/PhiBounds.lean`. The float
