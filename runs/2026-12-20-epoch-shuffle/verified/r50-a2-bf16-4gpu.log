@@ -1,0 +1,144 @@
+I1220 03:43:04.847776  277672 service.cc:154] XLA service 0x7a012079ab40 initialized for platform CUDA (this does not guarantee that XLA will be used). Devices:
+I1220 03:43:04.847845  277672 service.cc:170]   StreamExecutor [0]: NVIDIA GeForce RTX 4060 Ti, Compute Capability 8.9 (Driver: 12.9.0[575.57.8]; Runtime: 12.9.0; Toolkit: 12.9.0; DNN: 9.23.2)
+I1220 03:43:04.847855  277672 service.cc:170]   StreamExecutor [1]: NVIDIA GeForce RTX 4060 Ti, Compute Capability 8.9 (Driver: 12.9.0[575.57.8]; Runtime: 12.9.0; Toolkit: 12.9.0; DNN: 9.23.2)
+I1220 03:43:04.847860  277672 service.cc:170]   StreamExecutor [2]: NVIDIA GeForce RTX 4060 Ti, Compute Capability 8.9 (Driver: 12.9.0[575.57.8]; Runtime: 12.9.0; Toolkit: 12.9.0; DNN: 9.23.2)
+I1220 03:43:04.847866  277672 service.cc:170]   StreamExecutor [3]: NVIDIA GeForce RTX 4060 Ti, Compute Capability 8.9 (Driver: 12.9.0[575.57.8]; Runtime: 12.9.0; Toolkit: 12.9.0; DNN: 9.23.2)
+I1220 03:43:04.850701  277672 se_gpu_pjrt_client.cc:1342] Using BFC allocator.
+I1220 03:43:04.850730  277672 gpu_helpers.cc:162] XLA backend allocating 11.68GiB (12543066112 bytes) on device 0 for BFCAllocator.
+I1220 03:43:04.850765  277672 gpu_helpers.cc:162] XLA backend allocating 11.68GiB (12543066112 bytes) on device 1 for BFCAllocator.
+I1220 03:43:04.850777  277672 gpu_helpers.cc:162] XLA backend allocating 11.68GiB (12543066112 bytes) on device 2 for BFCAllocator.
+I1220 03:43:04.850791  277672 gpu_helpers.cc:162] XLA backend allocating 11.68GiB (12543066112 bytes) on device 3 for BFCAllocator.
+I1220 03:43:04.860542  277672 cuda_dnn.cc:440] Loaded cuDNN version 92302
+[pjrt_ffi] XLA backend: PJRT 0.114, 4 device(s)
+[pjrt_ffi] command buffers: enabled (default)
+[pjrt_ffi] h2d: batched (default)
+[pjrt_ffi] d2h: batched (default)
+[pjrt_ffi] residency: on — parameters stay on the device between steps (default)
+I1220 03:43:09.348950  277741 subprocess_compilation.cc:349] ptxas warning : Registers are spilled to local memory in function 'gemm_fusion_dot_6', 4 bytes spill stores, 4 bytes spill loads
+
+I1220 03:43:09.625709  277721 subprocess_compilation.cc:349] ptxas warning : Registers are spilled to local memory in function 'gemm_fusion_dot_6', 144 bytes spill stores, 92 bytes spill loads
+
+I1220 03:43:10.270011  277715 subprocess_compilation.cc:349] ptxas warning : Registers are spilled to local memory in function 'gemm_fusion_dot_2', 56 bytes spill stores, 56 bytes spill loads
+
+I1220 03:43:10.464305  277730 subprocess_compilation.cc:349] ptxas warning : Registers are spilled to local memory in function 'gemm_fusion_dot_2', 832 bytes spill stores, 832 bytes spill loads
+
+E1220 03:43:14.260681  277733 cuda_timer.cc:88] Delay kernel timed out: measured time has sub-optimal accuracy. There may be a missing warmup execution, please investigate in Nsight Systems.
+I1220 03:43:39.025857  277720 subprocess_compilation.cc:349] ptxas warning : Registers are spilled to local memory in function 'input_reduce_select_fusion_3', 20 bytes spill stores, 20 bytes spill loads
+
+I1220 03:43:39.044253  277744 subprocess_compilation.cc:349] ptxas warning : Registers are spilled to local memory in function 'input_reduce_select_fusion_1', 60 bytes spill stores, 36 bytes spill loads
+
+I1220 03:43:39.108460  277741 subprocess_compilation.cc:349] ptxas warning : Registers are spilled to local memory in function 'input_reduce_select_fusion_2', 60 bytes spill stores, 36 bytes spill loads
+
+I1220 03:43:39.127374  277735 subprocess_compilation.cc:349] ptxas warning : Registers are spilled to local memory in function 'input_reduce_select_fusion', 60 bytes spill stores, 36 bytes spill loads
+
+[pjrt_ffi] compiled verified_mlir/resnet50in_lambaccdp4x128wxclipdropbcebf16_train_step.mlir (@resnet50in_lambaccdp4x128wxclipdropbcebf16_train_step, 771 outputs, 4 replicas) in 34739 ms
+I1220 03:43:40.533658  277724 subprocess_compilation.cc:349] ptxas warning : Registers are spilled to local memory in function 'gemm_fusion_dot', 56 bytes spill stores, 56 bytes spill loads
+
+I1220 03:43:40.686462  277728 subprocess_compilation.cc:349] ptxas warning : Registers are spilled to local memory in function 'gemm_fusion_dot', 832 bytes spill stores, 832 bytes spill loads
+
+[pjrt_ffi] compiled verified_mlir/resnet50in_fwd.mlir (@resnet50in_fwd, 1 outputs, 4 replicas, SHARDED — outputs gathered from every replica) in 14036 ms
+[pjrt_ffi] compiled verified_mlir/resnet50in_fwd_eval.mlir (@resnet50in_fwd_eval, 1 outputs, 4 replicas, SHARDED — outputs gathered from every replica) in 289 ms
+  ▸ TRAIN RES: 224×224 (slug resnet50in, d0 150528, shim generated_resnet50_imagenet_a2accum_shim.py)
+  ▸ RECIPE: a2 — augmentation comes from generated_resnet50_imagenet_a2accum_shim.py
+ResNet-50 on full 1000-class ImageNet with RSB-A2's augmentation and BCE target threshold, via the VERIFIED renderer.
+  xla/pjrt verified_mlir/resnet50in_lambaccdp4x128wxclipdropbcebf16_train_step.mlir
+  xla/pjrt verified_mlir/resnet50in_fwd.mlir  (eval, SHARDED over 4 replicas)
+  xla/pjrt verified_mlir/resnet50in_fwd_eval.mlir  (eval, SHARDED over 4 replicas)
+  imagenet: val streams per pass (50,000 images at eval width 150528) — nothing is held
+  train 1281167, test 50000; bs 128, ResNet-50 (ImageNet-1k, RSB-A2) lambaccdp4x128wxclipdropbcebf16 (cosine→0.000001+warmup 5ep, baseLR 0.005000), He init
+  ▸ LR SCHEDULE: per epoch (timm CosineLRScheduler, t_in_epochs) — warmup 0.000100→0.005000 over 5 epochs, then cosine over all 300 epochs to the floor 0.000001; the rate is constant within an epoch
+  ▸ LR COOLDOWN: 10 more epochs at 0.000001 after the cosine (timm train.py --cooldown-epochs), 310 epochs in all
+  ▸ STOCHASTIC DEPTH: 16 drop sites, keeps #[1.000000, 0.997000, 0.993000, 0.990000, 0.987000, 0.983000, 0.980000, 0.977000, 0.973000, 0.970000, 0.967000, 0.963000, 0.960000, 0.957000, 0.953000, 0.950000] — host-drawn per step, 1/keep folded in, NOT on the resident path. Eval is the identity (drop-free forward).
+  ▸ GRADIENT ACCUMULATION: k = 4, blob region 3 of 4 [θ|m|v|G]. Micro-batch 512 x 4 = EFFECTIVE BATCH 2048. 2500 micro-batches/epoch = 625 updates/epoch; the LR schedule and Adam's bias correction run on UPDATES, the augmentation and the prefetch on micro-batches.
+     ▸ LAMB (per-tensor trust ratio) + BCE-with-logits: RSB-faithful optimizer and loss at this batch.
+  eval batch 256 (the batch @resnet50in_fwd_eval was RENDERED at) != train batch 128 — sound because eval is class-batch-independent
+  running-stats BN: 53 layers, 53120 stat floats → eval via @resnet50in_fwd_eval
+     decay 0.900000 (TF sense; = PyTorch/timm momentum 0.100000), new-batch weight 0.025996 = 1 − 0.900000^(1/4), compensated for grad-accum
+  DATA-PARALLEL: 4 replicas x bs 128 = global batch 512, 2500 steps/epoch
+  EVAL SHARDED: 4 replicas x 256 = 1024 test images per invoke, 49 invokes, last one 848 real + 176 pad
+WARNING: All log messages before absl::InitializeLog() is called are written to STDERR
+I0000 00:00:1797738234.693356  282232 cpu_feature_guard.cc:227] This TensorFlow binary is optimized to use available CPU instructions in performance-critical operations.
+To enable the following instructions: AVX2 FMA, in other operations, rebuild TensorFlow with the appropriate compiler flags.
+shim: repeated-aug copies dealt over 4 per-GPU chunks of 512 rows (SHIM_RA_REPLICAS, SHIM_RA_CHUNK), producer 0 of 8
+shim: one permutation of the split an epoch, producer 0 of 8 (stream seed 1)
+shim: Mixup/CutMix drawn per 512 rows (SHIM_MIX_CHUNK)
+WARNING: All log messages before absl::InitializeLog() is called are written to STDERR
+I0000 00:00:1797738239.858242  282388 cpu_feature_guard.cc:227] This TensorFlow binary is optimized to use available CPU instructions in performance-critical operations.
+To enable the following instructions: AVX2 FMA, in other operations, rebuild TensorFlow with the appropriate compiler flags.
+I0000 00:00:1797738240.304839  282453 tf_record_dataset_op.cc:396] The default buffer size is 262144, which is overridden by the user specified `buffer_size` of 153472
+shim: repeated-aug copies dealt over 4 per-GPU chunks of 512 rows (SHIM_RA_REPLICAS, SHIM_RA_CHUNK), producer 1 of 8
+shim: one permutation of the split an epoch, producer 1 of 8 (stream seed 1)
+shim: Mixup/CutMix drawn per 512 rows (SHIM_MIX_CHUNK)
+WARNING: All log messages before absl::InitializeLog() is called are written to STDERR
+I0000 00:00:1797738247.459303  282684 cpu_feature_guard.cc:227] This TensorFlow binary is optimized to use available CPU instructions in performance-critical operations.
+To enable the following instructions: AVX2 FMA, in other operations, rebuild TensorFlow with the appropriate compiler flags.
+I0000 00:00:1797738247.944498  282751 tf_record_dataset_op.cc:396] The default buffer size is 262144, which is overridden by the user specified `buffer_size` of 153472
+shim: repeated-aug copies dealt over 4 per-GPU chunks of 512 rows (SHIM_RA_REPLICAS, SHIM_RA_CHUNK), producer 2 of 8
+shim: one permutation of the split an epoch, producer 2 of 8 (stream seed 1)
+shim: Mixup/CutMix drawn per 512 rows (SHIM_MIX_CHUNK)
+WARNING: All log messages before absl::InitializeLog() is called are written to STDERR
+I0000 00:00:1797738254.874465  282928 cpu_feature_guard.cc:227] This TensorFlow binary is optimized to use available CPU instructions in performance-critical operations.
+To enable the following instructions: AVX2 FMA, in other operations, rebuild TensorFlow with the appropriate compiler flags.
+I0000 00:00:1797738255.326334  282993 tf_record_dataset_op.cc:396] The default buffer size is 262144, which is overridden by the user specified `buffer_size` of 153472
+shim: repeated-aug copies dealt over 4 per-GPU chunks of 512 rows (SHIM_RA_REPLICAS, SHIM_RA_CHUNK), producer 3 of 8
+shim: one permutation of the split an epoch, producer 3 of 8 (stream seed 1)
+shim: Mixup/CutMix drawn per 512 rows (SHIM_MIX_CHUNK)
+WARNING: All log messages before absl::InitializeLog() is called are written to STDERR
+I0000 00:00:1797738262.302984  283160 cpu_feature_guard.cc:227] This TensorFlow binary is optimized to use available CPU instructions in performance-critical operations.
+To enable the following instructions: AVX2 FMA, in other operations, rebuild TensorFlow with the appropriate compiler flags.
+I0000 00:00:1797738262.756239  283226 tf_record_dataset_op.cc:396] The default buffer size is 262144, which is overridden by the user specified `buffer_size` of 166277
+shim: repeated-aug copies dealt over 4 per-GPU chunks of 512 rows (SHIM_RA_REPLICAS, SHIM_RA_CHUNK), producer 4 of 8
+shim: one permutation of the split an epoch, producer 4 of 8 (stream seed 1)
+shim: Mixup/CutMix drawn per 512 rows (SHIM_MIX_CHUNK)
+WARNING: All log messages before absl::InitializeLog() is called are written to STDERR
+I0000 00:00:1797738269.505751  283402 cpu_feature_guard.cc:227] This TensorFlow binary is optimized to use available CPU instructions in performance-critical operations.
+To enable the following instructions: AVX2 FMA, in other operations, rebuild TensorFlow with the appropriate compiler flags.
+I0000 00:00:1797738269.982082  283464 tf_record_dataset_op.cc:396] The default buffer size is 262144, which is overridden by the user specified `buffer_size` of 16829
+shim: repeated-aug copies dealt over 4 per-GPU chunks of 512 rows (SHIM_RA_REPLICAS, SHIM_RA_CHUNK), producer 5 of 8
+shim: one permutation of the split an epoch, producer 5 of 8 (stream seed 1)
+shim: Mixup/CutMix drawn per 512 rows (SHIM_MIX_CHUNK)
+WARNING: All log messages before absl::InitializeLog() is called are written to STDERR
+I0000 00:00:1797738276.654812  283634 cpu_feature_guard.cc:227] This TensorFlow binary is optimized to use available CPU instructions in performance-critical operations.
+To enable the following instructions: AVX2 FMA, in other operations, rebuild TensorFlow with the appropriate compiler flags.
+I0000 00:00:1797738277.108771  283702 tf_record_dataset_op.cc:396] The default buffer size is 262144, which is overridden by the user specified `buffer_size` of 167166
+shim: repeated-aug copies dealt over 4 per-GPU chunks of 512 rows (SHIM_RA_REPLICAS, SHIM_RA_CHUNK), producer 6 of 8
+shim: one permutation of the split an epoch, producer 6 of 8 (stream seed 1)
+shim: Mixup/CutMix drawn per 512 rows (SHIM_MIX_CHUNK)
+WARNING: All log messages before absl::InitializeLog() is called are written to STDERR
+I0000 00:00:1797738283.803323  283872 cpu_feature_guard.cc:227] This TensorFlow binary is optimized to use available CPU instructions in performance-critical operations.
+To enable the following instructions: AVX2 FMA, in other operations, rebuild TensorFlow with the appropriate compiler flags.
+I0000 00:00:1797738284.274001  283936 tf_record_dataset_op.cc:396] The default buffer size is 262144, which is overridden by the user specified `buffer_size` of 167166
+shim: repeated-aug copies dealt over 4 per-GPU chunks of 512 rows (SHIM_RA_REPLICAS, SHIM_RA_CHUNK), producer 7 of 8
+shim: one permutation of the split an epoch, producer 7 of 8 (stream seed 1)
+shim: Mixup/CutMix drawn per 512 rows (SHIM_MIX_CHUNK)
+I0000 00:00:1797738292.136605  284140 tf_record_dataset_op.cc:396] The default buffer size is 262144, which is overridden by the user specified `buffer_size` of 167166
+[pjrt_ffi] RESIDENT: @resnet50in_lambaccdp4x128wxclipdropbcebf16_train_step holds 644 parameter tensors (390.0 MB) on 4 devices; they stop crossing PCIe from here
+I1220 03:44:53.893657  277712 cuda_dnn.cc:440] Loaded cuDNN version 92302
+I1220 03:44:53.893873  277709 cuda_dnn.cc:440] Loaded cuDNN version 92302
+I1220 03:44:53.894054  277706 cuda_dnn.cc:440] Loaded cuDNN version 92302
+  ▸ INIT: zero-γ on 16 residual-closing BNs (the JAX reference's zero_init_last)
+  ▸ INIT: classifier weight and bias on PyTorch's nn.Linear default U(±1/√fan_in) (timm's ResNet leaves fc there), not Glorot and a zero bias
+  ▸ MIXUP/CUTMIX: this net's recipe declares SHIM_MIX=both; ON (wire v2, soft float32 targets — the reference recipe). ⚠ λ is drawn from numpy's Generator, not jax.random — agreement with the reference is DISTRIBUTIONAL, never per-step.
+  imagenet shim: jax/.lake/build/generated_resnet50_imagenet_a2accum_shim.py — train split, batch 512, 150528 floats/img (seed 1), wire v4 soft targets [512x1000]
+  imagenet shim: jax/.lake/build/generated_resnet50_imagenet_a2accum_shim.py — train split, batch 512, 150528 floats/img (seed 2), wire v4 soft targets [512x1000]
+  imagenet shim: jax/.lake/build/generated_resnet50_imagenet_a2accum_shim.py — train split, batch 512, 150528 floats/img (seed 3), wire v4 soft targets [512x1000]
+  imagenet shim: jax/.lake/build/generated_resnet50_imagenet_a2accum_shim.py — train split, batch 512, 150528 floats/img (seed 4), wire v4 soft targets [512x1000]
+  imagenet shim: jax/.lake/build/generated_resnet50_imagenet_a2accum_shim.py — train split, batch 512, 150528 floats/img (seed 5), wire v4 soft targets [512x1000]
+  imagenet shim: jax/.lake/build/generated_resnet50_imagenet_a2accum_shim.py — train split, batch 512, 150528 floats/img (seed 6), wire v4 soft targets [512x1000]
+  imagenet shim: jax/.lake/build/generated_resnet50_imagenet_a2accum_shim.py — train split, batch 512, 150528 floats/img (seed 7), wire v4 soft targets [512x1000]
+  imagenet shim: jax/.lake/build/generated_resnet50_imagenet_a2accum_shim.py — train split, batch 512, 150528 floats/img (seed 8), wire v4 soft targets [512x1000]
+  imagenet shim: 8 sharded producers (round-robin over batches)
+  ▸ SHIM RESPAWN: one producer every 10 epoch(s), round-robin over 8 — no loader lives past 80 epochs.
+  ▸ SHIM PREFETCH: ON (depth 8 over 8 producer handle(s) — each step's read is issued before the previous step's invoke, one in flight PER HANDLE, so every producer drains during compute instead of blocking in write()). Measured 377 → 224 ms/step on R34/ImageNet 4×bs64 for depth 1. Batch buffers are allocated and freed on the main thread; the pool only fills them.
+  step 0/2500: loss=0.698179
+  step 1/2500: loss=0.698437
+  step 2/2500: loss=0.698590
+  step 100/2500: loss=0.682156
+  step 200/2500: loss=0.664016
+  step 300/2500: loss=0.647814
+  step 400/2500: loss=0.630054
+  step 500/2500: loss=0.613682
+  step 600/2500: loss=0.594723
+  step 700/2500: loss=0.578550
+  step 800/2500: loss=0.562018
+  step 900/2500: loss=0.543937

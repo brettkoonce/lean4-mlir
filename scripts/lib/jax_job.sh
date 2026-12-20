@@ -15,9 +15,12 @@
 #   * `LEAN_MLIR_RESUME=<newest .state.npz>` restores the full train state: weights, optimizer
 #     moments, the EMA shadow, BN running stats and the global step, so the LR schedule and the
 #     drop-path/dropout keys (`fold_in(_drop_base, _global_step)`) continue where they stopped. The
-#     DATA stream does not: a fresh process restarts the `shuffle(8192, seed=42)` order from its
-#     first permutation and draws augmentation unseeded (`AUG_SEED` unset), so a chunked run is the
-#     same recipe on a different sample of crops and orderings, not the same bits as one launch.
+#     DATA stream: a trainer with the epoch permutation (`TrainConfig.epochPermutation`: RSB, DeiT,
+#     ConvNeXt) builds its stream after the resume is read and starts it at the resumed epoch, so
+#     epoch e's order is the one a single launch draws. The others restart their
+#     `shuffle(8192, seed=42)` window from its first pass. Augmentation is drawn unseeded either way
+#     (`AUG_SEED` unset), so a chunked run is the same recipe on a different sample of crops, not
+#     the same bits as one launch.
 #   * `JAX_COMPILATION_CACHE_DIR`: a cold compile is minutes (MNv4's UIB is ~15). The cache makes it
 #     once per graph, not once per chunk.
 

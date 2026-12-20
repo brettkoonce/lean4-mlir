@@ -189,7 +189,7 @@ and `gen_mlir_manifest.py --selftest` replays those collisions through this deco
 | `convnextin_fwd.mlir` | fwd | `—` | — | 0.1 | `LeanMlir/Proofs/Codegen/ConvNeXtRenderB.lean` | 5 |
 | `convnextin_drop_fwd.mlir` | fwd | `drop` | stochastic depth | 0.1 | `LeanMlir/Proofs/Codegen/ConvNeXtRenderB.lean` | — |
 | `convnextin_droperf_fwd.mlir` | fwd | `droperf` | stochastic depth, exact GELU | 0.1 | `LeanMlir/Proofs/Codegen/ConvNeXtRenderB.lean` | — |
-| `convnextin_erf_fwd.mlir` | fwd | `erf` | exact GELU | 0.1 | `LeanMlir/Proofs/Codegen/ConvNeXtRenderB.lean` | 5 |
+| `convnextin_erf_fwd.mlir` | fwd | `erf` | exact GELU | 0.1 | `LeanMlir/Proofs/Codegen/ConvNeXtRenderB.lean` | 6 |
 | `convnextin_fwd_s288.mlir` | fwd @288px | `—` | — | 0.1 | `LeanMlir/Proofs/Codegen/ConvNeXtRenderB.lean` | — |
 | `convnextin_erf_fwd_s288.mlir` | fwd @288px | `erf` | exact GELU | 0.1 | `LeanMlir/Proofs/Codegen/ConvNeXtRenderB.lean` | — |
 | `convnextin_adam_train_step.mlir` | train_step | `adam` | AdamW | 1.0 | `LeanMlir/Proofs/Codegen/ConvNeXtRenderB.lean` | — |
@@ -212,7 +212,7 @@ and `gen_mlir_manifest.py --selftest` replays those collisions through this deco
 | `convnextin_adamwxerf_train_step.mlir` | train_step | `adamwxerf` | AdamW, no decay on norm/bias, exact GELU | 1.0 | `LeanMlir/Proofs/Codegen/ConvNeXtRenderB.lean` | — |
 | `convnextin_ema_train_step.mlir` | train_step | `ema` | EMA shadow (4-region blob), AdamW | 1.1 | `LeanMlir/Proofs/Codegen/ConvNeXtRenderB.lean` | — |
 | `convnextin_emaaccdp16xwxdropbf16_train_step.mlir` | train_step | `emaaccdp16xwxdropbf16` | EMA shadow (5-region blob), AdamW, data-parallel, grad-accum ×16, stochastic depth, no decay on norm/bias, bf16, batch 16 per replica | 1.3 | `LeanMlir/Proofs/Codegen/ConvNeXtRenderB.lean` | — |
-| `convnextin_emaaccdp16xwxdroperfbf16_train_step.mlir` | train_step | `emaaccdp16xwxdroperfbf16` | EMA shadow (5-region blob), AdamW, data-parallel, grad-accum ×16, stochastic depth, no decay on norm/bias, exact GELU, bf16, batch 16 per replica | 1.2 | `LeanMlir/Proofs/Codegen/ConvNeXtRenderB.lean` | 4 |
+| `convnextin_emaaccdp16xwxdroperfbf16_train_step.mlir` | train_step | `emaaccdp16xwxdroperfbf16` | EMA shadow (5-region blob), AdamW, data-parallel, grad-accum ×16, stochastic depth, no decay on norm/bias, exact GELU, bf16, batch 16 per replica | 1.2 | `LeanMlir/Proofs/Codegen/ConvNeXtRenderB.lean` | 5 |
 | `convnextin_emadp_train_step.mlir` | train_step | `emadp` | EMA shadow (4-region blob), AdamW, data-parallel | 1.1 | `LeanMlir/Proofs/Codegen/ConvNeXtRenderB.lean` | — |
 | `convnextin_emadperf_train_step.mlir` | train_step | `emadperf` | EMA shadow (4-region blob), AdamW, data-parallel, exact GELU | 1.1 | `LeanMlir/Proofs/Codegen/ConvNeXtRenderB.lean` | — |
 | `convnextin_emadpwxclipdropbf16_train_step.mlir` | train_step | `emadpwxclipdropbf16` | EMA shadow (4-region blob), AdamW, data-parallel, stochastic depth, no decay on norm/bias, grad clip, bf16 | 1.4 | `LeanMlir/Proofs/Codegen/ConvNeXtRenderB.lean` | — |
@@ -421,8 +421,8 @@ and `gen_mlir_manifest.py --selftest` replays those collisions through this deco
 
 | file | kind | variant | decoded | MB | writer | runs |
 |---|---|---|---|---|---|---|
-| `resnet50in_fwd.mlir` | fwd | `—` | — | 0.2 | `LeanMlir/Proofs/Codegen/ResNet50RenderB.lean` | 19 |
-| `resnet50in_fwd_eval.mlir` | fwd_eval | `—` | — | 0.1 | `LeanMlir/Proofs/Codegen/ResNet50RenderB.lean` | 20 |
+| `resnet50in_fwd.mlir` | fwd | `—` | — | 0.2 | `LeanMlir/Proofs/Codegen/ResNet50RenderB.lean` | 20 |
+| `resnet50in_fwd_eval.mlir` | fwd_eval | `—` | — | 0.1 | `LeanMlir/Proofs/Codegen/ResNet50RenderB.lean` | 21 |
 | `resnet50in_fwd_eval_s288.mlir` | fwd_eval @288px | `—` | — | 0.1 | `LeanMlir/Proofs/Codegen/ResNet50RenderB.lean` | — |
 | `resnet50in_acc4x64_train_step.mlir` | train_step | `acc4x64` | AdamW, grad-accum ×4, micro-batch 64 | 1.1 | `LeanMlir/Proofs/Codegen/ResNet50RenderB.lean` | 2 |
 | `resnet50in_accdp4x64_train_step.mlir` | train_step | `accdp4x64` | AdamW, data-parallel, grad-accum ×4, micro-batch 64 per replica | 1.3 | `LeanMlir/Proofs/Codegen/ResNet50RenderB.lean` | — |
@@ -441,7 +441,7 @@ and `gen_mlir_manifest.py --selftest` replays those collisions through this deco
 | `resnet50in_lamb64_train_step.mlir` | train_step | `lamb64` | LAMB, batch 64 | 1.3 | `LeanMlir/Proofs/Codegen/ResNet50RenderB.lean` | — |
 | `resnet50in_lamb64bce_train_step.mlir` | train_step | `lamb64bce` | LAMB, BCE loss, batch 64 | 1.3 | `LeanMlir/Proofs/Codegen/ResNet50RenderB.lean` | — |
 | `resnet50in_lambaccdp4x128wxclipdropbce_train_step.mlir` | train_step | `lambaccdp4x128wxclipdropbce` | LAMB, data-parallel, grad-accum ×4, stochastic depth, no decay on norm/bias, grad clip, BCE loss, micro-batch 128 per replica | 1.6 | `LeanMlir/Proofs/Codegen/ResNet50RenderB.lean` | — |
-| `resnet50in_lambaccdp4x128wxclipdropbcebf16_train_step.mlir` | train_step | `lambaccdp4x128wxclipdropbcebf16` | LAMB, data-parallel, grad-accum ×4, stochastic depth, no decay on norm/bias, grad clip, BCE loss, bf16, micro-batch 128 per replica | 1.7 | `LeanMlir/Proofs/Codegen/ResNet50RenderB.lean` | 7 |
+| `resnet50in_lambaccdp4x128wxclipdropbcebf16_train_step.mlir` | train_step | `lambaccdp4x128wxclipdropbcebf16` | LAMB, data-parallel, grad-accum ×4, stochastic depth, no decay on norm/bias, grad clip, BCE loss, bf16, micro-batch 128 per replica | 1.7 | `LeanMlir/Proofs/Codegen/ResNet50RenderB.lean` | 8 |
 | `resnet50in_lambaccdp4x128wxclipdropbcewd001_train_step.mlir` | train_step | `lambaccdp4x128wxclipdropbcewd001` | LAMB, data-parallel, grad-accum ×4, stochastic depth, no decay on norm/bias, grad clip, BCE loss, weight decay 0.01, micro-batch 128 per replica | 1.6 | `LeanMlir/Proofs/Codegen/ResNet50RenderB.lean` | — |
 | `resnet50in_lambaccdp4x128wxclipdropbcewd001bf16_train_step.mlir` | train_step | `lambaccdp4x128wxclipdropbcewd001bf16` | LAMB, data-parallel, grad-accum ×4, stochastic depth, no decay on norm/bias, grad clip, BCE loss, bf16, weight decay 0.01, micro-batch 128 per replica | 1.7 | `LeanMlir/Proofs/Codegen/ResNet50RenderB.lean` | 4 |
 | `resnet50in_mom256_train_step.mlir` | train_step | `mom256` | momentum, batch 256 | 0.7 | `LeanMlir/Proofs/Codegen/ResNet50RenderB.lean` | — |
@@ -453,15 +453,15 @@ and `gen_mlir_manifest.py --selftest` replays those collisions through this deco
 
 | file | kind | variant | decoded | MB | writer | runs |
 |---|---|---|---|---|---|---|
-| `resnet50in160_fwd.mlir` | fwd | `—` | — | 0.2 | `LeanMlir/Proofs/Codegen/ResNet50RenderB.lean` | 18 |
-| `resnet50in160_fwd_eval.mlir` | fwd_eval | `—` | — | 0.1 | `LeanMlir/Proofs/Codegen/ResNet50RenderB.lean` | 20 |
+| `resnet50in160_fwd.mlir` | fwd | `—` | — | 0.2 | `LeanMlir/Proofs/Codegen/ResNet50RenderB.lean` | 21 |
+| `resnet50in160_fwd_eval.mlir` | fwd_eval | `—` | — | 0.1 | `LeanMlir/Proofs/Codegen/ResNet50RenderB.lean` | 23 |
 | `resnet50in160_lamb64bce_train_step.mlir` | train_step | `lamb64bce` | LAMB, BCE loss, batch 64 | 1.3 | `LeanMlir/Proofs/Codegen/ResNet50RenderB.lean` | — |
 | `resnet50in160_lambacc4x64bce_train_step.mlir` | train_step | `lambacc4x64bce` | LAMB, grad-accum ×4, BCE loss, micro-batch 64 | 1.3 | `LeanMlir/Proofs/Codegen/ResNet50RenderB.lean` | 1 |
 | `resnet50in160_lambacc8x64bce_train_step.mlir` | train_step | `lambacc8x64bce` | LAMB, grad-accum ×8, BCE loss, micro-batch 64 | 1.3 | `LeanMlir/Proofs/Codegen/ResNet50RenderB.lean` | — |
 | `resnet50in160_lambacc8x64wxbce_train_step.mlir` | train_step | `lambacc8x64wxbce` | LAMB, grad-accum ×8, no decay on norm/bias, BCE loss, micro-batch 64 | 1.3 | `LeanMlir/Proofs/Codegen/ResNet50RenderB.lean` | — |
 | `resnet50in160_lambacc8x64wxclipbce_train_step.mlir` | train_step | `lambacc8x64wxclipbce` | LAMB, grad-accum ×8, no decay on norm/bias, grad clip, BCE loss, micro-batch 64 | 1.4 | `LeanMlir/Proofs/Codegen/ResNet50RenderB.lean` | — |
 | `resnet50in160_lambacc8x64wxclipbcebf16_train_step.mlir` | train_step | `lambacc8x64wxclipbcebf16` | LAMB, grad-accum ×8, no decay on norm/bias, grad clip, BCE loss, bf16, micro-batch 64 | 1.5 | `LeanMlir/Proofs/Codegen/ResNet50RenderB.lean` | — |
-| `resnet50in160_lambaccdp4x128wxclipbcebf16_train_step.mlir` | train_step | `lambaccdp4x128wxclipbcebf16` | LAMB, data-parallel, grad-accum ×4, no decay on norm/bias, grad clip, BCE loss, bf16, micro-batch 128 per replica | 1.7 | `LeanMlir/Proofs/Codegen/ResNet50RenderB.lean` | 18 |
+| `resnet50in160_lambaccdp4x128wxclipbcebf16_train_step.mlir` | train_step | `lambaccdp4x128wxclipbcebf16` | LAMB, data-parallel, grad-accum ×4, no decay on norm/bias, grad clip, BCE loss, bf16, micro-batch 128 per replica | 1.7 | `LeanMlir/Proofs/Codegen/ResNet50RenderB.lean` | 21 |
 | `resnet50in160_lambaccdp8x128bce_train_step.mlir` | train_step | `lambaccdp8x128bce` | LAMB, data-parallel, grad-accum ×8, BCE loss, micro-batch 128 per replica | 1.5 | `LeanMlir/Proofs/Codegen/ResNet50RenderB.lean` | — |
 | `resnet50in160_lambaccdp8x64bce_train_step.mlir` | train_step | `lambaccdp8x64bce` | LAMB, data-parallel, grad-accum ×8, BCE loss, micro-batch 64 per replica | 1.5 | `LeanMlir/Proofs/Codegen/ResNet50RenderB.lean` | — |
 | `resnet50in160_lambaccdp8x64wxbce_train_step.mlir` | train_step | `lambaccdp8x64wxbce` | LAMB, data-parallel, grad-accum ×8, no decay on norm/bias, BCE loss, micro-batch 64 per replica | 1.5 | `LeanMlir/Proofs/Codegen/ResNet50RenderB.lean` | — |
@@ -534,7 +534,7 @@ and `gen_mlir_manifest.py --selftest` replays those collisions through this deco
 | `vitin_emadp256x4wxdropeps0000001bf16_fwd.mlir` | fwd | `emadp256x4wxdropeps0000001bf16` | EMA shadow (4-region blob), AdamW, data-parallel, stochastic depth, no decay on norm/bias, bf16, norm ε 0.000001, batch 256 per replica × 4 replicas | 0.2 | `LeanMlir/Proofs/Codegen/ViTRenderB.lean` | — |
 | `vitin_emadp256x4wxdropeps0000001erfbf16_fwd.mlir` | fwd | `emadp256x4wxdropeps0000001erfbf16` | EMA shadow (4-region blob), AdamW, data-parallel, stochastic depth, no decay on norm/bias, exact GELU, bf16, norm ε 0.000001, batch 256 per replica × 4 replicas | 0.2 | `LeanMlir/Proofs/Codegen/ViTRenderB.lean` | — |
 | `vitin_emadp256x4wxdropeps0000001smxbf16_fwd.mlir` | fwd | `emadp256x4wxdropeps0000001smxbf16` | EMA shadow (4-region blob), AdamW, data-parallel, stochastic depth, no decay on norm/bias, max-shifted softmax, bf16, norm ε 0.000001, batch 256 per replica × 4 replicas | 0.2 | `LeanMlir/Proofs/Codegen/ViTRenderB.lean` | — |
-| `vitin_emadp256x4wxdropeps0000001smxerfbf16_fwd.mlir` | fwd | `emadp256x4wxdropeps0000001smxerfbf16` | EMA shadow (4-region blob), AdamW, data-parallel, stochastic depth, no decay on norm/bias, max-shifted softmax, exact GELU, bf16, norm ε 0.000001, batch 256 per replica × 4 replicas | 0.2 | `LeanMlir/Proofs/Codegen/ViTRenderB.lean` | 7 |
+| `vitin_emadp256x4wxdropeps0000001smxerfbf16_fwd.mlir` | fwd | `emadp256x4wxdropeps0000001smxerfbf16` | EMA shadow (4-region blob), AdamW, data-parallel, stochastic depth, no decay on norm/bias, max-shifted softmax, exact GELU, bf16, norm ε 0.000001, batch 256 per replica × 4 replicas | 0.2 | `LeanMlir/Proofs/Codegen/ViTRenderB.lean` | 8 |
 | `vitin_erf_fwd.mlir` | fwd | `erf` | exact GELU | 0.2 | `LeanMlir/Proofs/Codegen/ViTRenderB.lean` | — |
 | `vitin_adam128_train_step.mlir` | train_step | `adam128` | AdamW, batch 128 | 1.2 | `LeanMlir/Proofs/Codegen/ViTRenderB.lean` | 1 |
 | `vitin_adam128erf_train_step.mlir` | train_step | `adam128erf` | AdamW, exact GELU, batch 128 | 1.2 | `LeanMlir/Proofs/Codegen/ViTRenderB.lean` | — |
@@ -569,7 +569,7 @@ and `gen_mlir_manifest.py --selftest` replays those collisions through this deco
 | `vitin_emadp256x4wxdropeps0000001bf16_train_step.mlir` | train_step | `emadp256x4wxdropeps0000001bf16` | EMA shadow (4-region blob), AdamW, data-parallel, stochastic depth, no decay on norm/bias, bf16, norm ε 0.000001, batch 256 per replica × 4 replicas | 1.5 | `LeanMlir/Proofs/Codegen/ViTRenderB.lean` | — |
 | `vitin_emadp256x4wxdropeps0000001erfbf16_train_step.mlir` | train_step | `emadp256x4wxdropeps0000001erfbf16` | EMA shadow (4-region blob), AdamW, data-parallel, stochastic depth, no decay on norm/bias, exact GELU, bf16, norm ε 0.000001, batch 256 per replica × 4 replicas | 1.5 | `LeanMlir/Proofs/Codegen/ViTRenderB.lean` | — |
 | `vitin_emadp256x4wxdropeps0000001smxbf16_train_step.mlir` | train_step | `emadp256x4wxdropeps0000001smxbf16` | EMA shadow (4-region blob), AdamW, data-parallel, stochastic depth, no decay on norm/bias, max-shifted softmax, bf16, norm ε 0.000001, batch 256 per replica × 4 replicas | 1.6 | `LeanMlir/Proofs/Codegen/ViTRenderB.lean` | — |
-| `vitin_emadp256x4wxdropeps0000001smxerfbf16_train_step.mlir` | train_step | `emadp256x4wxdropeps0000001smxerfbf16` | EMA shadow (4-region blob), AdamW, data-parallel, stochastic depth, no decay on norm/bias, max-shifted softmax, exact GELU, bf16, norm ε 0.000001, batch 256 per replica × 4 replicas | 1.6 | `LeanMlir/Proofs/Codegen/ViTRenderB.lean` | 5 |
+| `vitin_emadp256x4wxdropeps0000001smxerfbf16_train_step.mlir` | train_step | `emadp256x4wxdropeps0000001smxerfbf16` | EMA shadow (4-region blob), AdamW, data-parallel, stochastic depth, no decay on norm/bias, max-shifted softmax, exact GELU, bf16, norm ε 0.000001, batch 256 per replica × 4 replicas | 1.6 | `LeanMlir/Proofs/Codegen/ViTRenderB.lean` | 6 |
 
 ## `vitsin` — 22 artifacts, 27.6 MB
 

@@ -924,6 +924,14 @@ structure TrainConfig where
       0 keeps the copies adjacent rows of one chunk, byte for byte. The verified peer is the shim's
       `SHIM_RA_REPLICAS` / `SHIM_RA_CHUNK`. -/
   repeatedAugReplicas : Nat := 0
+  /-- The train order of a PyTorch reference: a fresh permutation of the WHOLE split each epoch, of
+      which whole optimizer steps are used and the tail dropped (`DistributedSampler` with
+      `drop_last`; with `repeatedAug`, timm's `RepeatAugSampler` list, cut where it cuts it). The
+      loader draws the permutation over record numbers and reads each record at its file offset.
+      Off keeps the 8,192-record shuffle window over the split's fixed file order, byte for byte
+      (the TensorFlow references shuffle a buffer too, of their own sizes and file orders). With `repeatedAug` it needs `repeatedAugAdjacent`. The
+      verified peer is the shim's `SHIM_EPOCH_STEP_ROWS`. -/
+  epochPermutation : Bool := false
   /-- Train/test resolution split (RSB-A3): TRAIN at `trainRes`×`trainRes`, EVAL at
       the spec's `imageH/imageW`. 0 = no split (train and eval same resolution). The
       generated `forward` infers the square resolution from the flat input length, so

@@ -758,6 +758,15 @@ def shimMixDefault (shimScript : String) : IO String := do
     | _ :: rest :: _ => pure ((rest.splitOn "'").headD "")
     | _              => pure ""
 
+/-- Whether this net's shim deals ONE permuted stream over its producers (the emitter's
+    `TrainConfig.epochPermutation`), read off the shim's text as `shimMixDefault` reads the mixing.
+    Such producers share a stream seed and an epoch counter, so they are only ever replaced
+    together. -/
+def shimSharesStream (shimScript : String) : IO Bool := do
+  match ← resolveShimScript shimScript with
+  | none => pure false
+  | some script => pure (((← IO.FS.readFile script).splitOn "stateless_shuffle").length > 1)
+
 /-- The stdio shape every shim child is spawned with. It has a name because `IO.Process.Child` is
     INDEXED by its config: without a concrete one the child cannot be stored in a structure, and
     without storing it the trainer holds a pipe it can neither kill nor reap. -/
@@ -1025,7 +1034,12 @@ reading a misframed batch"
 
     Each worker gets a distinct seed (`seed + i`). With one shared seed every worker draws the
     same augmentation sequence, and since the shards hold different images that is not a
-    correctness bug — but it needlessly correlates the crops across workers. -/
+    correctness bug — but it needlessly correlates the crops across workers.
+
+    A shim that deals one permuted stream each epoch (`shimSharesStream`) does not shard its train
+    split: it takes `SHIM_SHARD` as its place among the producers, every producer walks the same
+    stream (stream seed `seed`, the same for all), and each keeps the records the round-robin
+    reads from it, so there the batches ARE the one-producer stream's. -/
 def spawnShimSharded (shimScript : String) (split : String) (batch flat seed n : Nat)
     (nclasses : Nat := 0) (extraEnv : Array (String × Option String) := #[]) (u8 : Bool := false) :
     IO (Array ShimProc) := do
@@ -2565,7 +2579,12 @@ re-seeded from the running stats over the first 100 steps, not restored"
   -- verdict needs, but a constant batch is less numerically varied, so re-confirm the FAULT
   -- control fires before trusting a green from it.
   -- The base seed for the producers. Bound rather than read inline because a REPLACEMENT loader
-  -- has to derive its own from it (`shimSeed + slot + generation × n`).
+  -- has to derive its own from it. A producer started at epoch k (a fresh run's 0, a resume's
+  -- `startEpoch`, a respawn's next epoch) is seeded `shimSeed + slot + k × n`, so no two starts of
+  -- a run draw one sequence — augmentation, Mixup/CutMix, or a shared stream's epoch permutations —
+  -- and a process restarted by the supervisor does not replay the run's first epochs.
+  -- `SHIM_RR_OFFSET` tells a shared-stream shim where the round-robin stands when it starts: the
+  -- consumer reads step s from producer s % n, and the new stream's record 0 is step `k × nb`.
   let shimSeed := ((← IO.getEnv "LEAN_MLIR_SEED").bind (·.toNat?)).getD 1
   let mut imgStreams : Array ShimProc ←
     if net.data == .imagenet && !synth then
@@ -2576,7 +2595,9 @@ re-seeded from the running stats over the first 100 steps, not restored"
       -- INERT for every incumbent — `LeanMlir/Verified/NetsCore.lean`'s closing `#guard` block proves
       -- `net.d0 == 3*224*224` for all six 224 ImageNet nets, so this substitutes equal for equal
       -- there and changes only `resnet50in160`.
-      spawnShimSharded net.shimScript "train" gbs net.d0 shimSeed shimWorkers shimNC (u8 := shimU8)
+      spawnShimSharded net.shimScript "train" gbs net.d0 (shimSeed + startEpoch * shimWorkers) shimWorkers
+        shimNC (u8 := shimU8)
+        (extraEnv := #[("SHIM_RR_OFFSET", some (toString ((startEpoch * nb) % shimWorkers)))])
     else pure #[]
   -- `LEAN_MLIR_SHIM_RESPAWN_EPOCHS=E` (default 0 = off): every E epochs ONE producer is killed
   -- and replaced, cycling through the slots, so no loader lives past `E × n` epochs and at most one
@@ -2590,7 +2611,11 @@ re-seeded from the running stats over the first 100 steps, not restored"
   -- says so nowhere is indistinguishable in the log from one that is not.
   let respawnEvery := ((← IO.getEnv "LEAN_MLIR_SHIM_RESPAWN_EPOCHS").bind (·.toNat?)).getD 0
   if respawnEvery > 0 && !imgStreams.isEmpty then
-    IO.println s!"  ▸ SHIM RESPAWN: one producer every {respawnEvery} epoch(s), round-robin over \
+    if ← shimSharesStream net.shimScript then
+      IO.println s!"  ▸ SHIM RESPAWN: all {imgStreams.size} producers every {respawnEvery} epoch(s) \
+(they share one dealt stream) — no loader lives past {respawnEvery} epochs."
+    else
+      IO.println s!"  ▸ SHIM RESPAWN: one producer every {respawnEvery} epoch(s), round-robin over \
 {imgStreams.size} — no loader lives past {respawnEvery * imgStreams.size} epochs."
   if synth && net.data == .imagenet then
     -- ANNOUNCED, because silence is the defect: a number measured this way is NOT a step time, and
@@ -3319,7 +3344,9 @@ loss={stepLoss} ‖g‖²={g2Tot} ‖θ‖²={t2Tot}; input blob + batch written
       -- Under the repeated-augmentation deal (`SHIM_RA_REPLICAS`) the producers walk ONE stream and
       -- each keeps its own rows of it, so a lone replacement would restart that stream beside three
       -- producers far into it. There every producer is replaced at once, on one new generation.
+      -- The same holds for a shim that deals one permuted stream each epoch (`shimSharesStream`).
       let raDeal := ((← IO.getEnv "SHIM_RA_REPLICAS").bind (·.toNat?)).getD 0 > 0
+        || (← shimSharesStream net.shimScript)
       if raDeal then
         for t in inflight do
           if let some t := t then let _ ← IO.wait t
@@ -3329,9 +3356,10 @@ loss={stepLoss} ‖g‖²={g2Tot} ‖θ‖²={t2Tot}; input blob + batch written
           let _ ← old.child.wait
         shimGen := shimGen + 1
         imgStreams ← spawnShimSharded net.shimScript "train" gbs net.d0
-          (shimSeed + shimGen * imgStreams.size) imgStreams.size shimNC (u8 := shimU8)
+          (shimSeed + (ep + 1) * imgStreams.size) imgStreams.size shimNC (u8 := shimU8)
+          (extraEnv := #[("SHIM_RR_OFFSET", some (toString (((ep + 1) * nb) % imgStreams.size)))])
         IO.println s!"  ▸ shim respawn: all {imgStreams.size} producers replaced after epoch \
-{ep + 1} (generation {shimGen}; the repeated-augmentation deal shares one stream)"
+{ep + 1} (seeds from {shimSeed + (ep + 1) * imgStreams.size}; the producers share one dealt stream)"
         (← IO.getStdout).flush
       else
       let slot := shimGen % imgStreams.size
@@ -3349,7 +3377,7 @@ loss={stepLoss} ‖g‖²={g2Tot} ‖θ‖²={t2Tot}; input blob + batch written
         try old.child.kill catch _ => pure ()
         let _ ← old.child.wait
         shimGen := shimGen + 1
-        let newSeed := shimSeed + slot + shimGen * imgStreams.size
+        let newSeed := shimSeed + slot + (ep + 1) * imgStreams.size
         let fresh ← spawnShim net.shimScript "train" gbs net.d0 newSeed
                       (some (slot, imgStreams.size)) shimNC (u8 := shimU8)
         imgStreams := imgStreams.set! slot fresh

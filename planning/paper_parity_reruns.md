@@ -25,42 +25,71 @@ Both paths, gates in the confs, checks in `runs/2026-12-19-recipe-fixes/`.
 
 Checked and left alone: RSB-A1's smoothing followed by the BCE threshold matches timm's code.
 
-## 2. Still to fix before any rerun (phase 0, on ares)
+## 2. Phase 0, on ares
 
 Everything here changes the training distribution, so it lands before the first run or the runs
 happen twice.
 
-1. **Repeated-augmentation sampler** (RSB-A2/A1, DeiT-Ti/S/B). Done 2026-12-20, uncommitted at the
-   time of writing: an image's three copies go to three different per-GPU chunks of one step, as
-   timm's `RepeatAugSampler` deals them, on both paths (`repeatedAugReplicas`, `SHIM_RA_REPLICAS`;
-   gate `scripts/gates/ra_deal_gate.py`). Before, the copies were adjacent rows, so an RSB 512-row
-   BatchNorm group held about 171 distinct images. DeiT-Ti's step time under it wants a clean
-   re-measure.
-2. **Epoch shuffle** (the PyTorch-derived recipes: RSB, DeiT, ConvNeXt). Every trainer shuffles an
-   8,192-row window over a fixed file order; the references draw a full permutation each epoch.
-   Fix: an index-level permutation per epoch. The TensorFlow-derived recipes (MobileNetV2,
-   EfficientNet-B0, MobileNetV4) use a shuffle buffer in their references too; confirmed for
-   EfficientNet, to be confirmed for the other two.
-3. **Second hostile audit**, each net against its reference source after items 1 and 2, then the
-   recipe freeze. Update the faithfulness ledger (`planning/archive/paper_faithfulness.md` is the
-   last one) with what is matched, what is a judgment call, and what is unknown.
-4. **Smoke and timing**, each frozen trainer: memory, NaN, and a measured step time on ares, and on
-   one rented box before the long runs are priced.
+Done:
+
+1. **Repeated-augmentation sampler** (RSB-A2/A1, DeiT-Ti/S/B), 95284fa8: an image's three copies
+   go to three different per-GPU chunks of one step, as timm's `RepeatAugSampler` deals them
+   (`repeatedAugReplicas`, `SHIM_RA_REPLICAS`; gate `scripts/gates/ra_deal_gate.py`).
+2. **Lean v4.37.1** (7682a12c): rebuilt on ares; every verified render and every unflagged JAX
+   trainer is byte-identical under it.
+3. **Epoch permutation** (RSB, DeiT, ConvNeXt), 2026-12-20: a fresh permutation of the whole split
+   each epoch, cut as the reference samplers cut it, on both paths (`epochPermutation`,
+   `SHIM_EPOCH_STEP_ROWS`; gate `scripts/gates/epoch_perm_gate.py`; evidence
+   `runs/2026-12-20-epoch-shuffle/`). A restart goes on with unused orders and draws.
+4. **Second hostile audit**, 2026-12-20: five reviewers, one per family, both paths against the
+   reference source. No fault found in an optimizer, loss, schedule, block table or the sampler
+   arithmetic. Findings are in section 2a.
+
+To do:
+
+5. The fixes of section 2a, then a recipe freeze and the faithfulness ledger
+   (`planning/archive/paper_faithfulness.md` is the last one).
+6. **Timing on a rented box**, to replace the assumed 2.1× before the long runs are priced.
+
+## 2a. Audit findings, 2026-12-20
+
+As the reviewers reported them; each is to be re-read against the reference before it is fixed.
+
+To fix before the reruns:
+
+| finding | nets |
+|---|---|
+| RandAugment's geometric ops fill by reflection in tf-models (`fill_mode='reflect'`); ours fill grey 128 | MobileNetV4 |
+| Train order: tf-models reshuffles the 1,024 files each epoch, interleaves 10, and shuffles a 10,000-record buffer; ours is a fixed file order and 8,192 | MobileNetV4 |
+| Resized train crops are truncated to uint8, not rounded (−0.5 level); eval pixels are neither rounded nor clipped | RSB, DeiT, ConvNeXt |
+| Eval centre crop floors its offset where torchvision rounds (one pixel on RSB's 235 side) | RSB, DeiT, ConvNeXt |
+| Posterize at magnitude 10 keeps one bit; timm's gives a black image | DeiT, ConvNeXt (RSB cannot reach it) |
+| Patch-embed bias starts at 0; the reference and our S/B draw PyTorch's default | DeiT-Ti |
+| Restart replays the stream of a net without the epoch permutation from its first pass | MobileNetV4 (with its train-order fix) |
+
+Stale comments named by the reviewers are corrected as each file is touched.
 
 ## 3. Decisions open
 
 | question | recommendation |
 |---|---|
 | ViT-B: keep the f32 query/key path? Plain bf16 with the lag left the plateau in one from-scratch run (loss 6.30 at epoch 12). | Keep it. One run is not proof and a stall costs hours of rented time. |
-| ResNet-34 and ResNet-50 "2018": rerun under the full-epoch shuffle, or footnote? | Footnote. No published number to match and the effect should sit inside seed noise. |
 | BatchNorm group size where the reference's is unknown (MobileNetV4) or differs by hardware (MobileNetV2 4 × 64 synced against 8 × 96) | Leave as judgment calls, stated in the ledger. |
 | EfficientNet-B0 and MobileNetV2 per-step EMA/BN constants unscaled for our step count | Leave, stated in the ledger. |
+| ResNet-34 and ResNet-50 "2018" are not torchvision's recipe: cosine with warmup against step decay, label smoothing 0.1 against none, BatchNorm and biases exempt from decay, zero-initialised block-closing BatchNorm scale; eval resize bicubic against bilinear. | Open: relabel as a Bag-of-Tricks subset with no published number, or rerun the literal recipe. |
+| DeiT: the code that trained the published weights decayed `pos_embed` and `cls_token` (a wrapper hid `no_weight_decay`; fixed upstream 2021-01-16). Ours exempts both. | Open: the paper's run or the intended recipe. |
+| RSB RandAugment resampling: the two A3 args files disagree (random per op against bicubic); ours is bicubic ops under a random crop resize, matching neither. | Take the seed-21 file: bicubic throughout. |
+| JPEG decode: TensorFlow's default IDCT differs from PIL's by about one level; `INTEGER_ACCURATE` matched PIL bit for bit in one test. `decode_and_crop_jpeg` returns a wrong last column for some windows. | Measure the CPU cost first. |
+| Init distributions: verified draws a variance-matched sum of three uniforms everywhere; JAX draws uniform where torchvision and timm draw normal for convs. | Open. |
+| MobileNetV4 Contrast (ours matches neither tf-models master nor the paper-era code) and strided-conv padding (ours symmetric, tf-models `same`). | Open. |
+| EfficientNet-B0 and MobileNetV2 averaging horizons are 8× and 3× short in epochs at our batch. | Ledger; both landed pairs meet their reference numbers. |
+| DeiT-B at 16 × 64 is the README's launch; whether the published run used it or 8 × 128 is unknown. | Ledger. |
 | RSB starts more slowly with the new classifier init (verified A3 epoch-1 loss 0.4817 against 0.3738) | Faithful to timm; the A3 gate run decides whether it matters. |
 
 ## 4. What stands as landed
 
-No rerun: ResNet-34, ResNet-50 "2018" (subject to the shuffle decision), MobileNetV2,
-EfficientNet-B0. Their remaining differences are judgment calls or reference unknowns.
+No rerun: MobileNetV2 and EfficientNet-B0 (the audit's verdict for both: stands as landed).
+ResNet-34 and ResNet-50 "2018" wait on the relabel-or-rerun decision in section 3. Their remaining differences are judgment calls or reference unknowns.
 
 ## 5. The reruns
 
@@ -83,7 +112,7 @@ and A1 verified figures predate the cooldown and want about 3 % more.
 About 2,210 ares-hours in all, three months on this box alone. On the 5080s, at the roughly 2.1×
 per-card speed assumed so far, that is about 1,050 four-card-hours: an 8-card box runs two jobs at
 once, so about 520 box-hours, 22 days, about $1,040 at $2 an hour. The 2.1× is an assumption until
-phase 0 step 4 measures it on a rented box, and the loaders there may be the limit, as they were on
+phase 0 item 6 measures it on a rented box, and the loaders there may be the limit, as they were on
 the A100 pod.
 
 ## 6. Order
@@ -108,6 +137,6 @@ mars is the sandbox for other work and is not in the plan.
 
 ## 8. Lineage
 
-The reruns write under the `2612` checkpoint tag (verified) and `*_2612` directories (JAX). If
-phase 0 items 1 or 2 change the recipe again, the tag moves with them, so a `2612` checkpoint is
-never resumed by a later recipe.
+The reruns write under the `2612` checkpoint tag (verified) and `*_2612` directories (JAX). The
+epoch permutation and the section 2a fixes change the recipe again, so the tag moves before the
+first launch and a `2612` checkpoint is never resumed by a later recipe.

@@ -65,6 +65,8 @@ class _Tfds:
     class decode:
         SkipDecoding = staticmethod(lambda: None)
 ref.tfds = _Tfds
+if hasattr(ref, '_imagenet_train_by_index'):   # `epochPermutation`: the train split is read by record number
+    ref._imagenet_train_by_index = lambda: (N, lambda ds: ds.map(lambda i: {'image': tf.strings.as_string(i), 'label': i}))
 
 def records(batch, n, ra_deal=None, shard=None):
     it = iter(ref.build_imagenet_iter('train', batch, True, True, shard, ra_deal=ra_deal))

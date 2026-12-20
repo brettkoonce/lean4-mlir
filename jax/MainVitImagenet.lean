@@ -70,6 +70,7 @@ def vitTinyImagenetConfig : TrainConfig where
   evalF32        := true    -- score through an f32 forward, as the verified path and timm do
   repeatedAugAdjacent := true   -- the 3 RA copies of an image in one optimizer step (timm RASampler)
   repeatedAugReplicas := 4     -- dealt over DeiT-Ti's 4 GPUs, as RASampler's `indices[rank::num_replicas]` does
+  epochPermutation := true      -- a permutation of the whole split each epoch (RASampler's `torch.randperm`)
   cropTorchvision := true   -- torchvision RandomResizedCrop, not TF's sampler (bicubic resize, the recipe's)
   geluExact      := true    -- nn.GELU's exact x·Φ(x), not jax.nn.gelu's tanh default
   randAugmentGeometric := true      -- shear/rotate/translate via ImageProjectiveTransformV3

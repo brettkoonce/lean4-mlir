@@ -212,9 +212,10 @@ def shim_call_sites(path):
         "ra_lite":      "img = tf.image.random_brightness(img, 0.3 * 255.0 * _M)" in py,
         "slim_color":   "img = tf.image.random_brightness(img, 32. / 255.)" in py,
         "random_erase": "img = _random_erase(" in py,
-        # Repeated augmentation is a STREAM change (K copies before the shuffle), not a per-image
-        # one — `flat_map` is its only fingerprint, and no other feature emits one.
-        "repeated_aug": "flat_map" in py,
+        # Repeated augmentation is a STREAM change (K copies of each record), not a per-image one.
+        # the copies: `from_tensors(ex).repeat(K)` in the window loader, `_K = K` (K > 1) in the
+        # epoch-permutation one, whose `flat_map` over epochs every such net has
+        "repeated_aug": ("from_tensors(ex).repeat(" in py) or bool(re.search(r"^        _K = ([2-9]|\d\d)$", py, re.M)),
     }
 
 def shim_defs(path):

@@ -411,7 +411,64 @@ def _random_erase(img):
         return tf.cond(tf.reduce_any(ok), box, lambda: img)
     return tf.cond(tf.random.uniform([]) < 0.250000, erase, lambda: img)
 
-def build_imagenet_iter(split, batch_size, training, augment, shard=None):
+def _imagenet_train_index():
+    """The train split's records as (files, int64[n, 3] of file id, payload offset, payload length),
+    in the split's file order. A TFRecord is u64 length, u32 crc, payload, u32 crc; the scan reads
+    the lengths alone and is kept under LEAN_MLIR_INDEX_DIR (default ~/.cache/lean_mlir)."""
+    import hashlib
+    b = tfds.builder('imagenet2012', data_dir=os.environ.get('TFDS_DATA_DIR'))
+    sp = b.info.splits['train']
+    files = [os.path.join(b.data_dir, f) for f in sp.filenames]
+    key = hashlib.sha1('\n'.join('%s %d' % (os.path.basename(f), os.path.getsize(f)) for f in files).encode()).hexdigest()[:16]
+    cache = os.path.join(os.environ.get('LEAN_MLIR_INDEX_DIR') or os.path.join(os.path.expanduser('~'), '.cache', 'lean_mlir'),
+                         'imagenet2012_train_%s.npy' % key)
+    try:
+        idx = np.load(cache)
+    except Exception:
+        rows = []
+        for fi, f in enumerate(files):
+            size = os.path.getsize(f); pos = 0
+            fd = os.open(f, os.O_RDONLY)
+            try:
+                while pos < size:
+                    n = struct.unpack('<Q', os.pread(fd, 8, pos))[0]
+                    rows.append((fi, pos + 12, n)); pos += 16 + n
+            finally:
+                os.close(fd)
+            if pos != size:
+                raise SystemExit('train index: %s does not end on a record boundary' % f)
+        idx = np.asarray(rows, dtype=np.int64)
+        try:
+            os.makedirs(os.path.dirname(cache), exist_ok=True)
+            tmp = '%s.%d' % (cache, os.getpid())
+            with open(tmp, 'wb') as fh:
+                np.save(fh, idx)
+            os.replace(tmp, cache)
+        except OSError:
+            pass
+    if len(idx) != sp.num_examples:
+        raise SystemExit('train index: %d records, the split has %d' % (len(idx), sp.num_examples))
+    return files, idx
+
+def _imagenet_train_by_index():
+    """(n, read): the train split's record count, and `read`, which maps a dataset of int64 record
+    numbers to those records' {'image': JPEG bytes, 'label'} rows, undecoded and in order. Each
+    record is read at its own offset by TensorFlow's TFRecord reader, with no Python in the stream."""
+    files, idx = _imagenet_train_index()
+    _files = tf.constant(files); _fi = tf.constant(idx[:, 0])
+    _off = tf.constant(idx[:, 1] - 12); _len = tf.constant(idx[:, 2])
+    def _one(i):
+        v = tf.raw_ops.TFRecordDatasetV2(filenames=tf.gather(_files, tf.gather(_fi, i)), compression_type='',
+                                         buffer_size=tf.gather(_len, i) + 16, byte_offsets=tf.gather(_off, i))
+        return tf.data.experimental.from_variant(v, tf.TensorSpec([], tf.string)).take(1)
+    def read(ds):
+        ds = ds.interleave(_one, cycle_length=16, block_length=1,
+                           num_parallel_calls=tf.data.AUTOTUNE, deterministic=True)
+        return ds.map(lambda s: tf.io.parse_single_example(
+            s, {'image': tf.io.FixedLenFeature([], tf.string), 'label': tf.io.FixedLenFeature([], tf.int64)}))
+    return len(idx), read
+
+def build_imagenet_iter(split, batch_size, training, augment, shard=None, epoch_deal=None):
     ds = tfds.load('imagenet2012', split=split,
                    decoders={'image': tfds.decode.SkipDecoding()},
                    data_dir=os.environ.get('TFDS_DATA_DIR'))
@@ -430,8 +487,26 @@ def build_imagenet_iter(split, batch_size, training, augment, shard=None):
         img = tf.reshape(img, [3 * _IMG_SIZE * _IMG_SIZE])  # flat to match forward()
         return img, ex['label']
     if training:
-        ds = ds.shuffle(8192, seed=42 + _SEED_OFF, reshuffle_each_iteration=True)
-        ds = ds.repeat()
+        if shard is not None:
+            raise SystemExit('epoch permutation: the train split is dealt over the producers, not sharded')
+        _n, _read = _imagenet_train_by_index()
+        _K = 1
+        _S, _w, _W = epoch_deal[:3] if epoch_deal is not None else (batch_size, 0, 1)
+        _sseed = epoch_deal[3] if (epoch_deal is not None and epoch_deal[3] is not None) else 42 + _SEED_OFF
+        _e0 = epoch_deal[4] if (epoch_deal is not None and len(epoch_deal) > 4) else 0   # the epoch the stream starts at (a resume)
+        if _S <= 0 or _S % batch_size:
+            raise SystemExit('epoch permutation: an optimizer step of %d rows is not whole %d-row records' % (_S, batch_size))
+        # DistributedSampler + drop_last: whole optimizer steps of the split, the tail of the permutation unused
+        _E = (_n // _S) * _S
+        def _epoch(e):
+            perm = tf.random.experimental.stateless_shuffle(
+                tf.range(_n, dtype=tf.int64), seed=tf.stack([tf.constant(_sseed, tf.int64), e]))
+            p = tf.range(_E, dtype=tf.int64)
+            g = (e - _e0) * _E + p   # position in THIS process's stream: its records are counted from the start epoch
+            t = g // batch_size
+            return tf.data.Dataset.from_tensor_slices(
+                tf.boolean_mask(tf.gather(perm, p // _K), tf.equal(t % _W, _w)))
+        ds = _read(tf.data.Dataset.range(_e0, 1 << 40).flat_map(_epoch))
     ds = ds.map(_pp, num_parallel_calls=tf.data.AUTOTUNE)
     ds = ds.batch(batch_size, drop_remainder=training)
     ds = ds.prefetch(tf.data.AUTOTUNE)
@@ -499,7 +574,17 @@ def _main():
     if not training and os.environ.get('SHIM_EVAL_SIZE'):
         globals()['_IMG_SIZE'] = int(os.environ['SHIM_EVAL_SIZE'])
         globals()['_CROP_PCT'] = float(os.environ.get('SHIM_EVAL_CROP', globals().get('_CROP_PCT', 0.875)))
-    it = iter(build_imagenet_iter(split, batch, training, training, shard))
+    epoch_deal = None
+    if training:
+        _ep_w, _ep_W = shard if shard is not None else (0, 1)
+        _ep_S = int(os.environ.get('SHIM_EPOCH_STEP_ROWS', '0'))
+        if _ep_S <= 0 and _ep_W > 1:
+            raise SystemExit('shim: SHIM_EPOCH_STEP_ROWS (the optimizer step in rows) is needed to deal one permuted stream over %d producers' % _ep_W)
+        # SHIM_RR_OFFSET: the consumer reads this stream's record t from producer (t + offset) % W
+        epoch_deal = (_ep_S or batch, (_ep_w - int(os.environ.get('SHIM_RR_OFFSET', '0'))) % _ep_W, _ep_W, seed - _ep_w)
+        shard = None
+        sys.stderr.write('shim: one permutation of the split an epoch, whole steps of %d rows (SHIM_EPOCH_STEP_ROWS), producer %d of %d (stream seed %d)\n' % epoch_deal)
+    it = iter(build_imagenet_iter(split, batch, training, training, shard, epoch_deal=epoch_deal))
     _wire_img = ((lambda a: np.ascontiguousarray(a)) if _U8_ACTIVE[0]
                  else (lambda a: np.ascontiguousarray(a, dtype=np.float32)))
     flat = 3 * _IMG_SIZE * _IMG_SIZE

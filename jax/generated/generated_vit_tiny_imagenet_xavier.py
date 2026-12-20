@@ -386,6 +386,63 @@ def _random_erase(img):
         return tf.cond(tf.reduce_any(ok), box, lambda: img)
     return tf.cond(tf.random.uniform([]) < 0.250000, erase, lambda: img)
 
+def _imagenet_train_index():
+    """The train split's records as (files, int64[n, 3] of file id, payload offset, payload length),
+    in the split's file order. A TFRecord is u64 length, u32 crc, payload, u32 crc; the scan reads
+    the lengths alone and is kept under LEAN_MLIR_INDEX_DIR (default ~/.cache/lean_mlir)."""
+    import hashlib
+    b = tfds.builder('imagenet2012', data_dir=os.environ.get('TFDS_DATA_DIR'))
+    sp = b.info.splits['train']
+    files = [os.path.join(b.data_dir, f) for f in sp.filenames]
+    key = hashlib.sha1('\n'.join('%s %d' % (os.path.basename(f), os.path.getsize(f)) for f in files).encode()).hexdigest()[:16]
+    cache = os.path.join(os.environ.get('LEAN_MLIR_INDEX_DIR') or os.path.join(os.path.expanduser('~'), '.cache', 'lean_mlir'),
+                         'imagenet2012_train_%s.npy' % key)
+    try:
+        idx = np.load(cache)
+    except Exception:
+        rows = []
+        for fi, f in enumerate(files):
+            size = os.path.getsize(f); pos = 0
+            fd = os.open(f, os.O_RDONLY)
+            try:
+                while pos < size:
+                    n = struct.unpack('<Q', os.pread(fd, 8, pos))[0]
+                    rows.append((fi, pos + 12, n)); pos += 16 + n
+            finally:
+                os.close(fd)
+            if pos != size:
+                raise SystemExit('train index: %s does not end on a record boundary' % f)
+        idx = np.asarray(rows, dtype=np.int64)
+        try:
+            os.makedirs(os.path.dirname(cache), exist_ok=True)
+            tmp = '%s.%d' % (cache, os.getpid())
+            with open(tmp, 'wb') as fh:
+                np.save(fh, idx)
+            os.replace(tmp, cache)
+        except OSError:
+            pass
+    if len(idx) != sp.num_examples:
+        raise SystemExit('train index: %d records, the split has %d' % (len(idx), sp.num_examples))
+    return files, idx
+
+def _imagenet_train_by_index():
+    """(n, read): the train split's record count, and `read`, which maps a dataset of int64 record
+    numbers to those records' {'image': JPEG bytes, 'label'} rows, undecoded and in order. Each
+    record is read at its own offset by TensorFlow's TFRecord reader, with no Python in the stream."""
+    files, idx = _imagenet_train_index()
+    _files = tf.constant(files); _fi = tf.constant(idx[:, 0])
+    _off = tf.constant(idx[:, 1] - 12); _len = tf.constant(idx[:, 2])
+    def _one(i):
+        v = tf.raw_ops.TFRecordDatasetV2(filenames=tf.gather(_files, tf.gather(_fi, i)), compression_type='',
+                                         buffer_size=tf.gather(_len, i) + 16, byte_offsets=tf.gather(_off, i))
+        return tf.data.experimental.from_variant(v, tf.TensorSpec([], tf.string)).take(1)
+    def read(ds):
+        ds = ds.interleave(_one, cycle_length=16, block_length=1,
+                           num_parallel_calls=tf.data.AUTOTUNE, deterministic=True)
+        return ds.map(lambda s: tf.io.parse_single_example(
+            s, {'image': tf.io.FixedLenFeature([], tf.string), 'label': tf.io.FixedLenFeature([], tf.int64)}))
+    return len(idx), read
+
 def build_imagenet_iter(split, batch_size, training, augment, shard=None, ra_deal=None):
     ds = tfds.load('imagenet2012', split=split,
                    decoders={'image': tfds.decode.SkipDecoding()},
@@ -405,32 +462,29 @@ def build_imagenet_iter(split, batch_size, training, augment, shard=None, ra_dea
         img = tf.reshape(img, [3 * _IMG_SIZE * _IMG_SIZE])  # flat to match forward()
         return img, ex['label']
     if training:
-        if ra_deal is not None and ra_deal[4] is not None:
-            tf.random.set_seed(ra_deal[4])   # the stream seed: every producer shuffles the same order
-        ds = ds.shuffle(8192, seed=42 + _SEED_OFF, reshuffle_each_iteration=True)
-        ds = ds.repeat()
-        # Repeated Augmentation (RSB-A2 3×; Hoffer et al. 2020 / timm RASampler). flat_map gives K raw copies of
-        # each image; _pp below augments each copy independently (its crop/
-        # flip use per-call tf.random). The re-shuffle spreads the K copies
-        # across batches. APPROXIMATION: stream-level repeat+shuffle, not
-        # timm's exact index-level RASampler. steps_per_epoch is unchanged,
-        # so an epoch sees ~1/K unique images ×K views (the RSB recipe).
-        if ra_deal is None:
-            ds = ds.flat_map(lambda ex: tf.data.Dataset.from_tensors(ex).repeat(3))
-        else:
-            _R, _b, _w, _W = ra_deal[:4]
-            _C = batch_size // _b; _KR = (_R * _b) // batch_size
-            if _b <= 0 or batch_size % _b or (_R * _b) % batch_size or _C * _KR != _R or _W % _KR:
-                raise SystemExit('repeated-aug deal: %d GPUs x %d rows does not tile %d-row records over %d producers' % (_R, _b, batch_size, _W))
-            def _ra_own(i, ex):
-                p = i * 3 + tf.range(3, dtype=tf.int64)
-                t = ((p // _R) // _b) * _KR + (p % _R) // _C
-                return tf.data.Dataset.from_tensors(ex).repeat(tf.reduce_sum(tf.cast(t % _W == _w, tf.int64)))
-            ds = ds.enumerate().flat_map(_ra_own)
-            if ra_deal[5] is not None:
-                tf.random.set_seed(ra_deal[5])   # back to this producer's own seed for the augmentation draws
-        # repeatedAugAdjacent: no re-shuffle — the K copies stay adjacent, in one optimizer
-        # step, as timm's RASampler places them (its 3 indices of an image are consecutive).
+        if shard is not None:
+            raise SystemExit('epoch permutation: the train split is dealt over the producers, not sharded')
+        _n, _read = _imagenet_train_by_index()
+        _K = 3
+        _R, _b, _w, _W = ra_deal[:4] if ra_deal is not None else (1, batch_size, 0, 1)
+        _sseed = ra_deal[4] if (ra_deal is not None and ra_deal[4] is not None) else 42 + _SEED_OFF
+        _e0 = ra_deal[6] if (ra_deal is not None and len(ra_deal) > 6) else 0   # the epoch the stream starts at (a resume)
+        _C = batch_size // _b; _KR = (_R * _b) // batch_size
+        if _b <= 0 or batch_size % _b or (_R * _b) % batch_size or _C * _KR != _R or _W % _KR:
+            raise SystemExit('repeated-aug deal: %d GPUs x %d rows does not tile %d-row records over %d producers' % (_R, _b, batch_size, _W))
+        # repeatedAugAdjacent: an image's K copies are adjacent positions of the epoch's list, as timm's
+        # RepeatAugSampler repeats them (`repeat_interleave`), and the deal puts them on K GPUs of one step.
+        # timm RepeatAugSampler: num_selected_samples = (n // 256 * 256) // R positions a GPU, in whole batches of b
+        _E = (((_n // 256 * 256) // _R) // _b) * _R * _b
+        def _epoch(e):
+            perm = tf.random.experimental.stateless_shuffle(
+                tf.range(_n, dtype=tf.int64), seed=tf.stack([tf.constant(_sseed, tf.int64), e]))
+            p = tf.range(_E, dtype=tf.int64)
+            g = (e - _e0) * _E + p   # position in THIS process's stream: its records are counted from the start epoch
+            t = ((g // _R) // _b) * _KR + (g % _R) // _C   # position g: GPU g % R, slot g // R (indices[rank::R])
+            return tf.data.Dataset.from_tensor_slices(
+                tf.boolean_mask(tf.gather(perm, p // _K), tf.equal(t % _W, _w)))
+        ds = _read(tf.data.Dataset.range(_e0, 1 << 40).flat_map(_epoch))
     ds = ds.map(_pp, num_parallel_calls=tf.data.AUTOTUNE)
     ds = ds.batch(batch_size, drop_remainder=training)
     if training and ra_deal is not None:
@@ -2006,6 +2060,7 @@ if __name__ == "__main__":
     print("steps_per_epoch=" + str(steps_per_epoch) + "  total_steps=" + str(total_steps))
     print("backend=" + str(jax.default_backend()) + "  devices=" + str(jax.devices()))
     print("repeated-aug=3x (timm RASampler placement: the copies in one optimizer step, dealt over 4 per-GPU chunks)")
+    print("shuffle: one permutation of the train split an epoch (the reference's sampler), not a shuffle window")
     print("Starting training...")
 
     _init_load = os.environ.get('LEAN_MLIR_INIT_LOAD')
@@ -2109,12 +2164,15 @@ if __name__ == "__main__":
         # the producers deal the repeated-augmentation copies as the in-process loader does
         os.environ['SHIM_RA_REPLICAS'] = '4'
         os.environ['SHIM_RA_CHUNK'] = str(BATCH_SIZE // 4)
-    train_iter = prefetch_to_device(
-        (_mp_train_iter(BATCH_SIZE, 1, _feed_k, 314159 + _SEED_OFF) if _feed_k > 0 else
+    _stream_start = [0]   # the epoch the train stream starts at; set below once a resume is read
+    def _train_stream():
+        yield from (
+        (_mp_train_iter(BATCH_SIZE, 1, _feed_k, 314159 + _SEED_OFF + _feed_k * _stream_start[0]) if _feed_k > 0 else
          iter(build_imagenet_iter('train', BATCH_SIZE,
                                   training=True,
                                   augment=True,
-                                  ra_deal=(4, BATCH_SIZE // 4, 0, 1, None, None)))),
+                                  ra_deal=(4, BATCH_SIZE // 4, 0, 1, None, None, _stream_start[0])))))
+    train_iter = prefetch_to_device(_train_stream(),
         data_sharding)
     # LEAN_MLIR_START_STEP lets a resumed run continue the cosine LR schedule
     # from where it left off (instead of restarting from warmup which would
@@ -2136,6 +2194,7 @@ if __name__ == "__main__":
         del _rstate
         _start_epoch = _global_step // steps_per_epoch
         print(f'Resumed full train state from {_resume}: step={_global_step} (epoch {_start_epoch + 1}/{EPOCHS})')
+    _stream_start[0] = _start_epoch
     for epoch in range(_start_epoch, EPOCHS):
         # timm CosineLRScheduler, t_in_epochs (DeiT / RSB): set ONCE PER EPOCH — warmup linear from
         # warmup_lr, then the cosine over ALL EPOCHS counted from epoch 0 (warmup_prefix=False),

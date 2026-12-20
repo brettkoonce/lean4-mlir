@@ -1,0 +1,12 @@
+ResNet-50 (ImageNet) · Lean 4 → JAX
+  Conv(3→64,7x7/2)+BN → Pool(3x3) → BN3(64→256,s1) → BN4(256→512,s2) → BN6(512→1024,s2) → BN3(1024→2048,s2) → GAP → 2048→1000
+
+ImageNet (1000-class) — tfds streaming pipeline
+lr=0.008000  batch_size=2048 (4 devices x 512)  epochs=110  params=25557032
+steps_per_epoch=625  total_steps=68750
+grad-accum=4x  micro_batch=512 (4 devices x 128)  -> effective_batch=2048  (LR targets effective)
+backend=gpu  devices=[CudaDevice(id=0), CudaDevice(id=1), CudaDevice(id=2), CudaDevice(id=3)]
+shuffle: one permutation of the train split an epoch (the reference's sampler), not a shuffle window
+Starting training...
+  step 100/68750  loss=0.6383  lr=0.0001  (791.0ms/step avg)
+  step 200/68750  loss=0.5698  lr=0.0001  (740.0ms/step avg)

@@ -453,6 +453,112 @@ def _torchvision_rrc(shape):
 
 /-- `u8Wire` is the batch shim's: it adds one trace-time branch to `_pp` (below) and nothing else,
     so the reference trainers, which call this with the default, regenerate byte-identical. -/
+private def trainByIndexPy : String := r#"def _imagenet_train_index():
+    """The train split's records as (files, int64[n, 3] of file id, payload offset, payload length),
+    in the split's file order. A TFRecord is u64 length, u32 crc, payload, u32 crc; the scan reads
+    the lengths alone and is kept under LEAN_MLIR_INDEX_DIR (default ~/.cache/lean_mlir)."""
+    import hashlib
+    b = tfds.builder('imagenet2012', data_dir=os.environ.get('TFDS_DATA_DIR'))
+    sp = b.info.splits['train']
+    files = [os.path.join(b.data_dir, f) for f in sp.filenames]
+    key = hashlib.sha1('\n'.join('%s %d' % (os.path.basename(f), os.path.getsize(f)) for f in files).encode()).hexdigest()[:16]
+    cache = os.path.join(os.environ.get('LEAN_MLIR_INDEX_DIR') or os.path.join(os.path.expanduser('~'), '.cache', 'lean_mlir'),
+                         'imagenet2012_train_%s.npy' % key)
+    try:
+        idx = np.load(cache)
+    except Exception:
+        rows = []
+        for fi, f in enumerate(files):
+            size = os.path.getsize(f); pos = 0
+            fd = os.open(f, os.O_RDONLY)
+            try:
+                while pos < size:
+                    n = struct.unpack('<Q', os.pread(fd, 8, pos))[0]
+                    rows.append((fi, pos + 12, n)); pos += 16 + n
+            finally:
+                os.close(fd)
+            if pos != size:
+                raise SystemExit('train index: %s does not end on a record boundary' % f)
+        idx = np.asarray(rows, dtype=np.int64)
+        try:
+            os.makedirs(os.path.dirname(cache), exist_ok=True)
+            tmp = '%s.%d' % (cache, os.getpid())
+            with open(tmp, 'wb') as fh:
+                np.save(fh, idx)
+            os.replace(tmp, cache)
+        except OSError:
+            pass
+    if len(idx) != sp.num_examples:
+        raise SystemExit('train index: %d records, the split has %d' % (len(idx), sp.num_examples))
+    return files, idx
+
+def _imagenet_train_by_index():
+    """(n, read): the train split's record count, and `read`, which maps a dataset of int64 record
+    numbers to those records' {'image': JPEG bytes, 'label'} rows, undecoded and in order. Each
+    record is read at its own offset by TensorFlow's TFRecord reader, with no Python in the stream."""
+    files, idx = _imagenet_train_index()
+    _files = tf.constant(files); _fi = tf.constant(idx[:, 0])
+    _off = tf.constant(idx[:, 1] - 12); _len = tf.constant(idx[:, 2])
+    def _one(i):
+        v = tf.raw_ops.TFRecordDatasetV2(filenames=tf.gather(_files, tf.gather(_fi, i)), compression_type='',
+                                         buffer_size=tf.gather(_len, i) + 16, byte_offsets=tf.gather(_off, i))
+        return tf.data.experimental.from_variant(v, tf.TensorSpec([], tf.string)).take(1)
+    def read(ds):
+        ds = ds.interleave(_one, cycle_length=16, block_length=1,
+                           num_parallel_calls=tf.data.AUTOTUNE, deterministic=True)
+        return ds.map(lambda s: tf.io.parse_single_example(
+            s, {'image': tf.io.FixedLenFeature([], tf.string), 'label': tf.io.FixedLenFeature([], tf.int64)}))
+    return len(idx), read
+
+"#
+
+/-- The train stream of `TrainConfig.epochPermutation`: the body of `build_imagenet_iter`'s
+    `if training:` up to the decode. Epoch `e` is a permutation of the whole split drawn from
+    (stream seed, e), of which the reference's samplers use a prefix: timm's `RepeatAugSampler`
+    repeats each index `repeatedAug` times and gives each of R GPUs `(n // 256 * 256) // R` of the
+    list in whole batches of b; `DistributedSampler` with `drop_last` gives whole steps of the
+    split. Global position g of the concatenated epochs falls in record t, and a producer keeps
+    the positions whose record is its own (t % W = w), so the producers together emit the stream
+    one loader would and none reads a record it does not decode. -/
+private def epochPermTrainPy (cfg : TrainConfig) : String :=
+  let ra := cfg.repeatedAug > 1
+  "    if training:\n" ++
+  "        if shard is not None:\n" ++
+  "            raise SystemExit('epoch permutation: the train split is dealt over the producers, not sharded')\n" ++
+  "        _n, _read = _imagenet_train_by_index()\n" ++
+  "        _K = " ++ toString cfg.repeatedAug ++ "\n" ++
+  (if ra then
+    "        _R, _b, _w, _W = ra_deal[:4] if ra_deal is not None else (1, batch_size, 0, 1)\n" ++
+    "        _sseed = ra_deal[4] if (ra_deal is not None and ra_deal[4] is not None) else 42 + _SEED_OFF\n" ++
+    "        _e0 = ra_deal[6] if (ra_deal is not None and len(ra_deal) > 6) else 0   # the epoch the stream starts at (a resume)\n" ++
+    "        _C = batch_size // _b; _KR = (_R * _b) // batch_size\n" ++
+    "        if _b <= 0 or batch_size % _b or (_R * _b) % batch_size or _C * _KR != _R or _W % _KR:\n" ++
+    "            raise SystemExit('repeated-aug deal: %d GPUs x %d rows does not tile %d-row records over %d producers' % (_R, _b, batch_size, _W))\n" ++
+    "        # repeatedAugAdjacent: an image's K copies are adjacent positions of the epoch's list, as timm's\n" ++
+    "        # RepeatAugSampler repeats them (`repeat_interleave`), and the deal puts them on K GPUs of one step.\n" ++
+    "        # timm RepeatAugSampler: num_selected_samples = (n // 256 * 256) // R positions a GPU, in whole batches of b\n" ++
+    "        _E = (((_n // 256 * 256) // _R) // _b) * _R * _b\n"
+   else
+    "        _S, _w, _W = epoch_deal[:3] if epoch_deal is not None else (batch_size, 0, 1)\n" ++
+    "        _sseed = epoch_deal[3] if (epoch_deal is not None and epoch_deal[3] is not None) else 42 + _SEED_OFF\n" ++
+    "        _e0 = epoch_deal[4] if (epoch_deal is not None and len(epoch_deal) > 4) else 0   # the epoch the stream starts at (a resume)\n" ++
+    "        if _S <= 0 or _S % batch_size:\n" ++
+    "            raise SystemExit('epoch permutation: an optimizer step of %d rows is not whole %d-row records' % (_S, batch_size))\n" ++
+    "        # DistributedSampler + drop_last: whole optimizer steps of the split, the tail of the permutation unused\n" ++
+    "        _E = (_n // _S) * _S\n") ++
+  "        def _epoch(e):\n" ++
+  "            perm = tf.random.experimental.stateless_shuffle(\n" ++
+  "                tf.range(_n, dtype=tf.int64), seed=tf.stack([tf.constant(_sseed, tf.int64), e]))\n" ++
+  "            p = tf.range(_E, dtype=tf.int64)\n" ++
+  "            g = (e - _e0) * _E + p   # position in THIS process's stream: its records are counted from the start epoch\n" ++
+  (if ra then
+    "            t = ((g // _R) // _b) * _KR + (g % _R) // _C   # position g: GPU g % R, slot g // R (indices[rank::R])\n"
+   else
+    "            t = g // batch_size\n") ++
+  "            return tf.data.Dataset.from_tensor_slices(\n" ++
+  "                tf.boolean_mask(tf.gather(perm, p // _K), tf.equal(t % _W, _w)))\n" ++
+  "        ds = _read(tf.data.Dataset.range(_e0, 1 << 40).flat_map(_epoch))\n"
+
 private def emitDataLoading (ds : DatasetKind) (cfg : TrainConfig) (u8Wire : Bool := false) : String :=
   match ds with
   | .brats | .brats224 | .brats224Ctx _ => panic! "JAX backend does not support the brats segmentation dataset (MLIR backend only)"
@@ -855,8 +961,10 @@ private def emitDataLoading (ds : DatasetKind) (cfg : TrainConfig) (u8Wire : Boo
       "        return img * (1.0 - mask)\n" ++
       "    return tf.cond(tf.random.uniform([]) < " ++ toString cfg.randomErasingProb ++ ", erase, lambda: img)\n\n"
      else "") ++
+    (if cfg.epochPermutation then trainByIndexPy else "") ++
     "def build_imagenet_iter(split, batch_size, training, augment, shard=None" ++
-      (if cfg.repeatedAug > 1 && cfg.repeatedAugAdjacent then ", ra_deal=None" else "") ++ "):\n" ++
+      (if cfg.repeatedAug > 1 && cfg.repeatedAugAdjacent then ", ra_deal=None"
+       else if cfg.epochPermutation then ", epoch_deal=None" else "") ++ "):\n" ++
     "    ds = tfds.load('imagenet2012', split=split,\n" ++
     "                   decoders={'image': tfds.decode.SkipDecoding()},\n" ++
     "                   data_dir=os.environ.get('TFDS_DATA_DIR'))\n" ++
@@ -912,6 +1020,7 @@ private def emitDataLoading (ds : DatasetKind) (cfg : TrainConfig) (u8Wire : Boo
      else
       "        img = tf.reshape(img, [3 * _IMG_SIZE * _IMG_SIZE])  # flat to match forward()\n") ++
     "        return img, ex['label']\n" ++
+    (if cfg.epochPermutation then epochPermTrainPy cfg else
     "    if training:\n" ++
     (if cfg.repeatedAug > 1 && cfg.repeatedAugAdjacent then
       "        if ra_deal is not None and ra_deal[4] is not None:\n" ++
@@ -955,7 +1064,7 @@ private def emitDataLoading (ds : DatasetKind) (cfg : TrainConfig) (u8Wire : Boo
        else
         "        ds = ds.flat_map(lambda ex: tf.data.Dataset.from_tensors(ex).repeat(" ++ toString cfg.repeatedAug ++ "))\n" ++
         "        ds = ds.shuffle(8192, seed=43 + _SEED_OFF, reshuffle_each_iteration=True)\n")
-     else "") ++
+     else "")) ++
     "    ds = ds.map(_pp, num_parallel_calls=tf.data.AUTOTUNE)\n" ++
     -- `drop_remainder` is TRUE ON TRAIN AND FALSE ON VALIDATION, and the asymmetry is the
     -- point. On TRAIN it must stay: the train batch is baked into the graph
@@ -3651,6 +3760,9 @@ private def emitMainImagenet (spec : NetSpec) (cfg : TrainConfig) (dataDir : Str
              else "x (timm RASampler placement: the copies adjacent, in one optimizer step)\")\n")
        else "x (RSB / timm RASampler approximation: stream-level repeat+shuffle)\")\n")
    else "") ++
+  (if cfg.epochPermutation then
+    "    print(\"shuffle: one permutation of the train split an epoch (the reference's sampler), not a shuffle window\")\n"
+   else "") ++
   "    print(\"Starting training...\")\n\n" ++
   "    _init_load = os.environ.get('LEAN_MLIR_INIT_LOAD')\n" ++
   "    if _init_load:\n" ++
@@ -3704,15 +3816,30 @@ private def emitMainImagenet (spec : NetSpec) (cfg : TrainConfig) (dataDir : Str
     "        # the producers deal the repeated-augmentation copies as the in-process loader does\n" ++
     "        os.environ['SHIM_RA_REPLICAS'] = '" ++ toString cfg.repeatedAugReplicas ++ "'\n" ++
     "        os.environ['SHIM_RA_CHUNK'] = str(BATCH_SIZE // " ++ toString cfg.repeatedAugReplicas ++ ")\n"
+   else if cfg.epochPermutation && cfg.repeatedAug <= 1 then
+    "        # the producers deal one permuted stream, whole optimizer steps of it an epoch\n" ++
+    "        os.environ['SHIM_EPOCH_STEP_ROWS'] = str(BATCH_SIZE)\n"
    else "") ++
-  "    train_iter = prefetch_to_device(\n" ++
-  "        (_mp_train_iter(" ++ feedArgs ++ ", _feed_k, " ++ seed ++ ") if _feed_k > 0 else\n" ++
+  (if cfg.epochPermutation then
+    -- The stream is built at the first `next`, after a resume has been read: epoch e's permutation
+    -- is drawn from (seed, e), so a resumed run goes on with the permutations it has not used, and
+    -- its feed producers take seeds no earlier start used.
+    "    _stream_start = [0]   # the epoch the train stream starts at; set below once a resume is read\n" ++
+    "    def _train_stream():\n" ++
+    "        yield from (\n"
+   else
+    "    train_iter = prefetch_to_device(\n") ++
+  "        (_mp_train_iter(" ++ feedArgs ++ ", _feed_k, " ++ seed ++
+    (if cfg.epochPermutation then " + _feed_k * _stream_start[0]" else "") ++ ") if _feed_k > 0 else\n" ++
   "         iter(build_imagenet_iter('train', BATCH_SIZE,\n" ++
   "                                  training=True,\n" ++
   "                                  augment=" ++ (if cfg.augment then "True" else "False") ++
     (if cfg.repeatedAug > 1 && cfg.repeatedAugAdjacent && cfg.repeatedAugReplicas > 0 then
-      ",\n                                  ra_deal=(" ++ toString cfg.repeatedAugReplicas ++ ", BATCH_SIZE // " ++ toString cfg.repeatedAugReplicas ++ ", 0, 1, None, None)"
-     else "") ++ "))),\n" ++
+      ",\n                                  ra_deal=(" ++ toString cfg.repeatedAugReplicas ++ ", BATCH_SIZE // " ++ toString cfg.repeatedAugReplicas ++ ", 0, 1, None, None" ++
+        (if cfg.epochPermutation then ", _stream_start[0]" else "") ++ ")"
+     else if cfg.epochPermutation && cfg.repeatedAug <= 1 then
+      ",\n                                  epoch_deal=(BATCH_SIZE, 0, 1, None, _stream_start[0])"
+     else "") ++ "))" ++ (if cfg.epochPermutation then "))\n    train_iter = prefetch_to_device(_train_stream(),\n" else "),\n") ++
   "        data_sharding)\n" ++
   "    # LEAN_MLIR_START_STEP lets a resumed run continue the cosine LR schedule\n" ++
   "    # from where it left off (instead of restarting from warmup which would\n" ++
@@ -3740,6 +3867,7 @@ private def emitMainImagenet (spec : NetSpec) (cfg : TrainConfig) (dataDir : Str
   "        del _rstate\n" ++
   "        _start_epoch = _global_step // steps_per_epoch\n" ++
   "        print(f'Resumed full train state from {_resume}: step={_global_step} (epoch {_start_epoch + 1}/{EPOCHS})')\n" ++
+  (if cfg.epochPermutation then "    _stream_start[0] = _start_epoch\n" else "") ++
   "    for epoch in range(_start_epoch, EPOCHS):\n" ++
   (if cfg.schedPerEpoch then
     -- timm's `CosineLRScheduler` with `t_in_epochs` (DeiT, the RSB tiers): `warmup_lr_init + t·(lr −
@@ -4375,7 +4503,35 @@ def generateShim (spec : NetSpec) (cfg : TrainConfig) : String :=
     "        ra_deal = (_ra_R, int(os.environ.get('SHIM_RA_CHUNK', '0')), _ra_w, _ra_W, seed - _ra_w, seed)\n" ++
     "        shard = None\n" ++
     "        sys.stderr.write('shim: repeated-aug copies dealt over %d per-GPU chunks of %d rows (SHIM_RA_REPLICAS, SHIM_RA_CHUNK), producer %d of %d\\n' % (ra_deal[:4]))\n" ++
+    (if cfg.epochPermutation then
+      -- no deal asked for: the producers still walk ONE permuted stream, a record each in turn
+      "    if training and ra_deal is None:\n" ++
+      "        _ra_w, _ra_W = shard if shard is not None else (0, 1)\n" ++
+      "        ra_deal = (1, batch, _ra_w, _ra_W, seed - _ra_w, seed)\n" ++
+      "        shard = None\n" ++
+      "    if training:\n" ++
+      "        sys.stderr.write('shim: one permutation of the split an epoch, producer %d of %d (stream seed %d)\\n' % (ra_deal[2], ra_deal[3], ra_deal[4]))\n"
+     else "") ++
+    (if cfg.epochPermutation then
+      "    if training:   # SHIM_RR_OFFSET: the consumer reads this stream's record t from producer (t + offset) % W\n" ++
+      "        ra_deal = ra_deal[:2] + ((ra_deal[2] - int(os.environ.get('SHIM_RR_OFFSET', '0'))) % ra_deal[3],) + ra_deal[3:]\n"
+     else "") ++
     "    it = iter(build_imagenet_iter(split, batch, training, training, shard, ra_deal=ra_deal))\n"
+   else if cfg.epochPermutation then
+    -- SHIM_EPOCH_STEP_ROWS: the reference's optimizer step in rows (its GPUs x per-GPU batch x
+    -- update frequency), which sets how much of each epoch's permutation is used. The producers
+    -- walk one stream (stream seed `seed - i`, as above) and each keeps its own records.
+    "    epoch_deal = None\n" ++
+    "    if training:\n" ++
+    "        _ep_w, _ep_W = shard if shard is not None else (0, 1)\n" ++
+    "        _ep_S = int(os.environ.get('SHIM_EPOCH_STEP_ROWS', '0'))\n" ++
+    "        if _ep_S <= 0 and _ep_W > 1:\n" ++
+    "            raise SystemExit('shim: SHIM_EPOCH_STEP_ROWS (the optimizer step in rows) is needed to deal one permuted stream over %d producers' % _ep_W)\n" ++
+    "        # SHIM_RR_OFFSET: the consumer reads this stream's record t from producer (t + offset) % W\n" ++
+    "        epoch_deal = (_ep_S or batch, (_ep_w - int(os.environ.get('SHIM_RR_OFFSET', '0'))) % _ep_W, _ep_W, seed - _ep_w)\n" ++
+    "        shard = None\n" ++
+    "        sys.stderr.write('shim: one permutation of the split an epoch, whole steps of %d rows (SHIM_EPOCH_STEP_ROWS), producer %d of %d (stream seed %d)\\n' % epoch_deal)\n" ++
+    "    it = iter(build_imagenet_iter(split, batch, training, training, shard, epoch_deal=epoch_deal))\n"
    else
     "    it = iter(build_imagenet_iter(split, batch, training, training, shard))\n") ++
   -- `_pp` was traced by the line above, so `_U8_ACTIVE` now says which wire this stream is. A

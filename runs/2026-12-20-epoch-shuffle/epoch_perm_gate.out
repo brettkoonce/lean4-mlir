@@ -1,0 +1,126 @@
+Please report this to the TensorFlow team. When filing the bug, set the verbosity to 10 (on Linux, `export AUTOGRAPH_VERBOSITY=10`) and attach the full output.
+Cause: 'NoneType' object has no attribute '__dict__'
+To silence this warning, decorate the function with @tf.autograph.experimental.do_not_convert
+Please report this to the TensorFlow team. When filing the bug, set the verbosity to 10 (on Linux, `export AUTOGRAPH_VERBOSITY=10`) and attach the full output.
+Cause: 'NoneType' object has no attribute '__dict__'
+To silence this warning, decorate the function with @tf.autograph.experimental.do_not_convert
+Please report this to the TensorFlow team. When filing the bug, set the verbosity to 10 (on Linux, `export AUTOGRAPH_VERBOSITY=10`) and attach the full output.
+Cause: 'NoneType' object has no attribute '__dict__'
+To silence this warning, decorate the function with @tf.autograph.experimental.do_not_convert
+Please report this to the TensorFlow team. When filing the bug, set the verbosity to 10 (on Linux, `export AUTOGRAPH_VERBOSITY=10`) and attach the full output.
+Cause: 'NoneType' object has no attribute '__dict__'
+To silence this warning, decorate the function with @tf.autograph.experimental.do_not_convert
+Please report this to the TensorFlow team. When filing the bug, set the verbosity to 10 (on Linux, `export AUTOGRAPH_VERBOSITY=10`) and attach the full output.
+Cause: 'NoneType' object has no attribute '__dict__'
+To silence this warning, decorate the function with @tf.autograph.experimental.do_not_convert
+Please report this to the TensorFlow team. When filing the bug, set the verbosity to 10 (on Linux, `export AUTOGRAPH_VERBOSITY=10`) and attach the full output.
+Cause: 'NoneType' object has no attribute '__dict__'
+To silence this warning, decorate the function with @tf.autograph.experimental.do_not_convert
+Please report this to the TensorFlow team. When filing the bug, set the verbosity to 10 (on Linux, `export AUTOGRAPH_VERBOSITY=10`) and attach the full output.
+Cause: 'NoneType' object has no attribute '__dict__'
+To silence this warning, decorate the function with @tf.autograph.experimental.do_not_convert
+Please report this to the TensorFlow team. When filing the bug, set the verbosity to 10 (on Linux, `export AUTOGRAPH_VERBOSITY=10`) and attach the full output.
+Cause: 'NoneType' object has no attribute '__dict__'
+To silence this warning, decorate the function with @tf.autograph.experimental.do_not_convert
+Please report this to the TensorFlow team. When filing the bug, set the verbosity to 10 (on Linux, `export AUTOGRAPH_VERBOSITY=10`) and attach the full output.
+Cause: 'NoneType' object has no attribute '__dict__'
+To silence this warning, decorate the function with @tf.autograph.experimental.do_not_convert
+Please report this to the TensorFlow team. When filing the bug, set the verbosity to 10 (on Linux, `export AUTOGRAPH_VERBOSITY=10`) and attach the full output.
+Cause: 'NoneType' object has no attribute '__dict__'
+To silence this warning, decorate the function with @tf.autograph.experimental.do_not_convert
+Please report this to the TensorFlow team. When filing the bug, set the verbosity to 10 (on Linux, `export AUTOGRAPH_VERBOSITY=10`) and attach the full output.
+Cause: 'NoneType' object has no attribute '__dict__'
+To silence this warning, decorate the function with @tf.autograph.experimental.do_not_convert
+Please report this to the TensorFlow team. When filing the bug, set the verbosity to 10 (on Linux, `export AUTOGRAPH_VERBOSITY=10`) and attach the full output.
+Cause: 'NoneType' object has no attribute '__dict__'
+To silence this warning, decorate the function with @tf.autograph.experimental.do_not_convert
+Please report this to the TensorFlow team. When filing the bug, set the verbosity to 10 (on Linux, `export AUTOGRAPH_VERBOSITY=10`) and attach the full output.
+Cause: 'NoneType' object has no attribute '__dict__'
+To silence this warning, decorate the function with @tf.autograph.experimental.do_not_convert
+Please report this to the TensorFlow team. When filing the bug, set the verbosity to 10 (on Linux, `export AUTOGRAPH_VERBOSITY=10`) and attach the full output.
+Cause: 'NoneType' object has no attribute '__dict__'
+To silence this warning, decorate the function with @tf.autograph.experimental.do_not_convert
+Please report this to the TensorFlow team. When filing the bug, set the verbosity to 10 (on Linux, `export AUTOGRAPH_VERBOSITY=10`) and attach the full output.
+Cause: 'NoneType' object has no attribute '__dict__'
+To silence this warning, decorate the function with @tf.autograph.experimental.do_not_convert
+Please report this to the TensorFlow team. When filing the bug, set the verbosity to 10 (on Linux, `export AUTOGRAPH_VERBOSITY=10`) and attach the full output.
+Cause: 'NoneType' object has no attribute '__dict__'
+To silence this warning, decorate the function with @tf.autograph.experimental.do_not_convert
+Please report this to the TensorFlow team. When filing the bug, set the verbosity to 10 (on Linux, `export AUTOGRAPH_VERBOSITY=10`) and attach the full output.
+Cause: 'NoneType' object has no attribute '__dict__'
+To silence this warning, decorate the function with @tf.autograph.experimental.do_not_convert
+Please report this to the TensorFlow team. When filing the bug, set the verbosity to 10 (on Linux, `export AUTOGRAPH_VERBOSITY=10`) and attach the full output.
+Cause: 'NoneType' object has no attribute '__dict__'
+To silence this warning, decorate the function with @tf.autograph.experimental.do_not_convert
+Please report this to the TensorFlow team. When filing the bug, set the verbosity to 10 (on Linux, `export AUTOGRAPH_VERBOSITY=10`) and attach the full output.
+Cause: 'NoneType' object has no attribute '__dict__'
+To silence this warning, decorate the function with @tf.autograph.experimental.do_not_convert
+Please report this to the TensorFlow team. When filing the bug, set the verbosity to 10 (on Linux, `export AUTOGRAPH_VERBOSITY=10`) and attach the full output.
+Cause: 'NoneType' object has no attribute '__dict__'
+To silence this warning, decorate the function with @tf.autograph.experimental.do_not_convert
+Please report this to the TensorFlow team. When filing the bug, set the verbosity to 10 (on Linux, `export AUTOGRAPH_VERBOSITY=10`) and attach the full output.
+Cause: 'NoneType' object has no attribute '__dict__'
+To silence this warning, decorate the function with @tf.autograph.experimental.do_not_convert
+Please report this to the TensorFlow team. When filing the bug, set the verbosity to 10 (on Linux, `export AUTOGRAPH_VERBOSITY=10`) and attach the full output.
+Cause: 'NoneType' object has no attribute '__dict__'
+To silence this warning, decorate the function with @tf.autograph.experimental.do_not_convert
+Please report this to the TensorFlow team. When filing the bug, set the verbosity to 10 (on Linux, `export AUTOGRAPH_VERBOSITY=10`) and attach the full output.
+Cause: 'NoneType' object has no attribute '__dict__'
+To silence this warning, decorate the function with @tf.autograph.experimental.do_not_convert
+Please report this to the TensorFlow team. When filing the bug, set the verbosity to 10 (on Linux, `export AUTOGRAPH_VERBOSITY=10`) and attach the full output.
+Cause: 'NoneType' object has no attribute '__dict__'
+To silence this warning, decorate the function with @tf.autograph.experimental.do_not_convert
+Please report this to the TensorFlow team. When filing the bug, set the verbosity to 10 (on Linux, `export AUTOGRAPH_VERBOSITY=10`) and attach the full output.
+Cause: 'NoneType' object has no attribute '__dict__'
+To silence this warning, decorate the function with @tf.autograph.experimental.do_not_convert
+Please report this to the TensorFlow team. When filing the bug, set the verbosity to 10 (on Linux, `export AUTOGRAPH_VERBOSITY=10`) and attach the full output.
+Cause: 'NoneType' object has no attribute '__dict__'
+To silence this warning, decorate the function with @tf.autograph.experimental.do_not_convert
+Please report this to the TensorFlow team. When filing the bug, set the verbosity to 10 (on Linux, `export AUTOGRAPH_VERBOSITY=10`) and attach the full output.
+Cause: 'NoneType' object has no attribute '__dict__'
+To silence this warning, decorate the function with @tf.autograph.experimental.do_not_convert
+Please report this to the TensorFlow team. When filing the bug, set the verbosity to 10 (on Linux, `export AUTOGRAPH_VERBOSITY=10`) and attach the full output.
+Cause: 'NoneType' object has no attribute '__dict__'
+To silence this warning, decorate the function with @tf.autograph.experimental.do_not_convert
+Please report this to the TensorFlow team. When filing the bug, set the verbosity to 10 (on Linux, `export AUTOGRAPH_VERBOSITY=10`) and attach the full output.
+Cause: 'NoneType' object has no attribute '__dict__'
+To silence this warning, decorate the function with @tf.autograph.experimental.do_not_convert
+Please report this to the TensorFlow team. When filing the bug, set the verbosity to 10 (on Linux, `export AUTOGRAPH_VERBOSITY=10`) and attach the full output.
+Cause: 'NoneType' object has no attribute '__dict__'
+To silence this warning, decorate the function with @tf.autograph.experimental.do_not_convert
+generated_resnet50_imagenet_a2accum.py
+  ✓ the trainer emits the epoch permutation (TrainConfig.epochPermutation)
+  ✓ the trainer and its shim emit the same build_imagenet_iter
+  ✓ an epoch is 28672 positions (14 steps of 4 x 512): 9558 distinct images, three adjacent list positions each
+  ✓ consecutive epochs are fresh draws: they share 0.325 of their images (independent draws: 0.319) and 1.000 of places hold another image
+  ✓ an image's place does not track its record number: mean distance 0.336 of the split (uniform permutation: 0.333)
+  ✓ a stream started at epoch 2 emits epoch 2 of the stream started at 0 (a resume goes on with unused permutations)
+  ✓ verified RSB: 512-row records, 8 producers: the in-process stream row for row, 3 epochs (168 records)
+  ✓ verified RSB: 512-row records, 8 producers: started with the round-robin at producer 3, still the stream row for row
+  ✓ JAX feed: 512-row records, 4 producers: the in-process stream row for row, 3 epochs (168 records)
+  ✓ JAX feed: 512-row records, 4 producers: started with the round-robin at producer 3, still the stream row for row
+generated_convnext_tiny_imagenet.py
+  ✓ the trainer emits the epoch permutation (TrainConfig.epochPermutation)
+  ✓ the trainer and its shim emit the same build_imagenet_iter
+  ✓ an epoch is 28672 rows (7 steps of 4096), every image distinct; 1328 of the split unused
+  ✓ consecutive epochs are fresh draws: they share 0.956 of their images (independent draws: 0.956) and 1.000 of places hold another image
+  ✓ an image's place does not track its record number: mean distance 0.335 of the split (uniform permutation: 0.333)
+  ✓ a stream started at epoch 2 emits epoch 2 of the stream started at 0 (a resume goes on with unused permutations)
+  ✓ verified: 256-row records, 4 producers: the in-process stream row for row, 3 epochs (336 records)
+  ✓ verified: 256-row records, 4 producers: started with the round-robin at producer 3, still the stream row for row
+  ✓ JAX feed: 1024-row records, 3 producers: the in-process stream row for row, 3 epochs (84 records)
+  ✓ JAX feed: 1024-row records, 3 producers: started with the round-robin at producer 0, still the stream row for row
+  ✓ control (generated_efficientnet_b0_imagenet.py, shuffle window): an image stays near its record number, mean distance 0.169 of the split
+  ✓ timm RepeatAugSampler, n 30000, 4 x 512: 14 steps = 28672 positions an epoch, the list of triples dealt by rank, a new order each epoch
+  ✓ timm RepeatAugSampler, n 1281167, 4 x 512: 625 steps = 1280000 positions an epoch, the list of triples dealt by rank, a new order each epoch
+  ✓ timm RepeatAugSampler, n 1281167, 4 x 256: 1251 steps = 1281024 positions an epoch, the list of triples dealt by rank, a new order each epoch
+  ✓ timm RepeatAugSampler, n 1281167, 16 x 64: 1251 steps = 1281024 positions an epoch, the list of triples dealt by rank, a new order each epoch
+  ✓ torch DistributedSampler + drop_last, n 1281167, 4 x 512: 625 steps = n // 2048, a new order each epoch
+  ✓ torch DistributedSampler + drop_last, n 1281167, 32 x 128: 312 steps = n // 4096, a new order each epoch
+  ✓ torch DistributedSampler + drop_last, n 1281167, 8 x 512: 312 steps = n // 4096, a new order each epoch
+  ✓ torch DistributedSampler + drop_last, n 30000, 4 x 1024: 7 steps = n // 4096, a new order each epoch
+  ✓ generated_resnet50_imagenet_a2accum.py --real: the index holds the split's 1281167 records, and 40 of them read back as TFRecordDataset's bytes
+  ✓ generated_resnet50_imagenet_a2accum.py --real: four producer processes on the real split emit the one-process stream, 6144 rows
+  ✓ generated_convnext_tiny_imagenet.py --real: the index holds the split's 1281167 records, and 40 of them read back as TFRecordDataset's bytes
+  ✓ generated_convnext_tiny_imagenet.py --real: four producer processes on the real split emit the one-process stream, 8192 rows
+✅ the train order is a fresh permutation of the split each epoch, cut as the samplers cut it
