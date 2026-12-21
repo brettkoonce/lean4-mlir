@@ -765,24 +765,34 @@ def dep_table(deps):
     return o
 
 
+LEGEND = ("🟢 JAX and PJRT match. 🟠 they differ and a departure accounts for it. 🔴 they differ and nothing "
+          "accounts for it. ⚪ a value was not read. The source column is hand-kept text and is not compared.")
+
+
 def row_tag(x):
     if x["state"] == "unread":
-        return "not read"
+        return "⚪ not read"
     if x["state"] == "differs":
-        return "≠ accounted for" if x["explained"] else "**≠ unaccounted**"
-    return ""
+        return "🟠 accounted for" if x["explained"] else "🔴 **unaccounted**"
+    return "🟢"
+
+
+def net_tag(r):
+    """One mark a net: the worst of its rows, red too when a reader had a problem."""
+    nd, nu, nr, _, _ = counts(r)
+    return "🔴" if nu or r["problems"] else "⚪" if nr else "🟠" if nd else "🟢"
 
 
 def render_md(reps, shared, rev):
     o = [f"## ImageNet recipes: source, JAX, PJRT (`{rev}`)", "",
          "The JAX and PJRT columns are read from the files each job launches from; the source column and the "
-         "departures are hand-kept in `scripts/gates/recipe_sources.py`.", "",
-         "| net | source | rows read | paths differ | unaccounted | not read | departures | open |",
-         "|---|---|--:|--:|--:|--:|--:|--:|"]
+         "departures are hand-kept in `scripts/gates/recipe_sources.py`.", "", LEGEND, "",
+         "| net | source | rows read | paths differ | unaccounted | not read | departures | open | |",
+         "|---|---|--:|--:|--:|--:|--:|--:|:-:|"]
     for r in reps:
         nd, nu, nr, ndep, nopen = counts(r)
         o.append(f"| {md(r['net']['label'])} | {md(r['fam']['source_short'])} | {len(r['rows'])} | {nd} | "
-                 f"{'**' + str(nu) + '**' if nu else 0} | {nr}{' ⚠' if r['problems'] else ''} | {ndep} | {nopen} |")
+                 f"{'**' + str(nu) + '**' if nu else 0} | {nr}{' ⚠' if r['problems'] else ''} | {ndep} | {nopen} | {net_tag(r)} |")
     # what needs reading first: every row where the paths differ or a value was not read
     for r in reps:
         d = [x for x in r["rows"] if x["state"] != "same"]
@@ -797,12 +807,12 @@ def render_md(reps, shared, rev):
     for r in reps:
         n, f = r["net"], r["fam"]
         nd, nu, nr, ndep, nopen = counts(r)
-        o += ["", f"<details><summary><b>{md(n['label'])}</b>: {len(r['rows'])} rows, {nd} differ, "
+        o += ["", f"<details><summary>{net_tag(r)} <b>{md(n['label'])}</b>: {len(r['rows'])} rows, {nd} differ, "
                   f"{ndep} departures</summary>", "",
               md(f["source"]), "",
               f"- JAX: {md(r['jax_from'])}", f"- PJRT: {md(r['pjrt_from'])}",
               f"- PJRT render: {md(r['render'])}", f"- PJRT data shim: {md(r['shim_from'])}", "",
-              "| item | source | JAX | PJRT | |", "|---|---|---|---|---|"]
+              "| item | source | JAX | PJRT | |", "|---|---|---|---|:-:|"]
         grp = None
         for x in r["rows"]:
             if x["group"] != grp:
