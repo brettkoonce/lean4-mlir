@@ -1,0 +1,83 @@
+# The ImageNet recipes, source | JAX | PJRT, on one page a build.
+#
+# scripts/gates/recipe_report.py reads the recipe both paths would train out of the files a run
+# launches from (the JAX TrainConfig; the job conf, variant string, verified driver and committed
+# render on the PJRT side) and lays the two beside the source they replicate. The run's summary
+# shows the per-net counts and every row where the paths differ; the full page is the
+# `recipe-report` artifact. Text reads only: no Lean build, no GPU.
+#
+# Two steps can fail the job. The control perturbs one value a side in memory and requires its row
+# to turn, so a reader that stopped reading is caught. `--strict` fails on a difference between
+# the paths that no departure in scripts/gates/recipe_sources.py accounts for.
+
+name: Recipes
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'jax/Main*.lean'
+      - 'jax/Jax/Codegen.lean'
+      - 'apps/imagenette/Main*Imagenet.lean'
+      - 'LeanMlir/Types.lean'
+      - 'LeanMlir/Verified/Train.lean'
+      - 'LeanMlir/Verified/NetsCore.lean'
+      - 'LeanMlir/Verified/Spec.lean'
+      - 'verified_mlir/*_train_step.mlir'
+      - 'scripts/jobs/**'
+      - 'scripts/lib/jax_job.sh'
+      - 'scripts/platform/env.sh'
+      - 'scripts/gates/recipe_report.py'
+      - 'scripts/gates/recipe_sources.py'
+      - 'lakefile.lean'
+      - '.github/workflows/recipes.yml'
+  pull_request:
+    paths:
+      - 'jax/Main*.lean'
+      - 'jax/Jax/Codegen.lean'
+      - 'apps/imagenette/Main*Imagenet.lean'
+      - 'LeanMlir/Types.lean'
+      - 'LeanMlir/Verified/Train.lean'
+      - 'LeanMlir/Verified/NetsCore.lean'
+      - 'LeanMlir/Verified/Spec.lean'
+      - 'verified_mlir/*_train_step.mlir'
+      - 'scripts/jobs/**'
+      - 'scripts/lib/jax_job.sh'
+      - 'scripts/platform/env.sh'
+      - 'scripts/gates/recipe_report.py'
+      - 'scripts/gates/recipe_sources.py'
+      - 'lakefile.lean'
+      - '.github/workflows/recipes.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  report:
+    name: source | JAX | PJRT
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Control (one value perturbed a side; its row must turn)
+        run: python3 scripts/gates/recipe_report.py --selftest
+
+      - name: Build the page
+        id: report
+        run: |
+          set +e
+          python3 scripts/gates/recipe_report.py --strict --out recipe-report
+          rc=$?
+          [ -f recipe-report/summary.md ] && cat recipe-report/summary.md >> "$GITHUB_STEP_SUMMARY"
+          exit $rc
+
+      - name: Upload the page
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: recipe-report
+          path: recipe-report/
+          if-no-files-found: warn
