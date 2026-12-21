@@ -690,6 +690,31 @@ def same(a, b):
     return a == b
 
 
+def src_norm(text):
+    """A shown value reduced to what the source comparison reads: a trailing parenthesis dropped,
+    `a = b` reduced to its numeric side when exactly one side is a number, a number as a float."""
+    t = re.sub(r"\s*\([^()]*\)\s*$", "", str(text).strip())
+    def num(x):
+        try:
+            return float(x)
+        except ValueError:
+            return None
+    sides = [num(x.strip()) for x in t.split(" = ")]
+    if len(sides) == 2 and (sides[0] is None) != (sides[1] is None):
+        return sides[0] if sides[0] is not None else sides[1]
+    n = num(t)
+    return n if n is not None else t.lower()
+
+
+def vs_source(source, value, also):
+    """Does a path's shown value say what the source says? Literally (after `src_norm`), or as one
+    of the hand-kept readings in `also`. Anything else departs: an unrecognised value is never green."""
+    if not source:
+        return ""
+    a, b = src_norm(source), src_norm(value)
+    return "match" if same(a, b) or value in also else "departs"
+
+
 # ───────────────────────────── assembling a net ─────────────────────────────
 
 def net_report(net, fam, jax, pjrt, env_patch=None):
@@ -714,13 +739,19 @@ def net_report(net, fam, jax, pjrt, env_patch=None):
     rows = build_rows(jc, pj, shim[2] if shim else None, fam.get("layernorm", False), jax, jfile,
                       shim[1] if shim else None)
     out_rows = []
+    faithful = fam.get("faithful", {})
     for key, group, label, jv, pv in rows:
         if canon(jv) is None and canon(pv) is None and not isinstance(pv, tuple):
             continue
         unread = jv is UNREAD or pv is UNREAD or isinstance(canon(pv), Raw) or isinstance(pv, Raw)
         state = "unread" if unread else ("same" if same(jv, pv) else "differs")
+        source = fam.get("values", {}).get(key, "")
+        also = faithful.get(f"{key}@{net['id']}", faithful.get(key, []))
+        jsrc = "" if jv is UNREAD else vs_source(source, shown(jv), also)
+        # where the paths agree PJRT says what JAX says, however each is worded
+        psrc = jsrc if state == "same" else "" if pv is UNREAD else vs_source(source, shown(pv), also)
         out_rows.append({"key": key, "group": group, "label": label, "jax": shown(jv), "pjrt": shown(pv),
-                         "state": state, "source": fam.get("values", {}).get(key, "")})
+                         "state": state, "source": source, "jsrc": jsrc, "psrc": psrc})
     deps = [d for d in fam.get("departures", []) if "nets" not in d or net["id"] in d["nets"]]
     explained = {k for d in deps for k in d.get("rows", [])}
     for r in out_rows:
@@ -750,6 +781,10 @@ def md(s):
     return s
 
 
+def off_source(rep, side):
+    return sum(r[side] == "departs" for r in rep["rows"])
+
+
 def counts(rep):
     d = [r for r in rep["rows"] if r["state"] == "differs"]
     return (len(d), sum(not r["explained"] for r in d), sum(r["state"] == "unread" for r in rep["rows"]),
@@ -765,8 +800,12 @@ def dep_table(deps):
     return o
 
 
-LEGEND = ("🟢 JAX and PJRT match. 🟠 they differ and a departure accounts for it. 🔴 they differ and nothing "
-          "accounts for it. ⚪ a value was not read. The source column is hand-kept text and is not compared.")
+LEGEND = ("**JAX = PJRT**: 🟢 the two paths match. 🟠 they differ and a departure accounts for it. 🔴 they differ "
+          "and nothing accounts for it. ⚪ a value was not read. "
+          "**JAX / PJRT vs source**: 🟢 the path says what the source says. 🟡 it departs from the source. Blank "
+          "where the source column is not filled in. The source is hand-kept text: a value matches when it reads "
+          "the same, or is listed as a reading of it under `faithful` in `recipe_sources.py`.")
+SRC_MARK = {"match": "🟢", "departs": "🟡", "": ""}
 
 
 def row_tag(x):
@@ -787,12 +826,15 @@ def render_md(reps, shared, rev):
     o = [f"## ImageNet recipes: source, JAX, PJRT (`{rev}`)", "",
          "The JAX and PJRT columns are read from the files each job launches from; the source column and the "
          "departures are hand-kept in `scripts/gates/recipe_sources.py`.", "", LEGEND, "",
-         "| net | source | rows read | paths differ | unaccounted | not read | departures | open | |",
-         "|---|---|--:|--:|--:|--:|--:|--:|:-:|"]
+         "| net | source | rows read | paths differ | unaccounted | not read | departures | open | JAX = PJRT "
+         "| source rows | JAX off source | PJRT off source |",
+         "|---|---|--:|--:|--:|--:|--:|--:|:-:|--:|--:|--:|"]
     for r in reps:
         nd, nu, nr, ndep, nopen = counts(r)
+        nsrc, oj, op = sum(bool(x["source"]) for x in r["rows"]), off_source(r, "jsrc"), off_source(r, "psrc")
         o.append(f"| {md(r['net']['label'])} | {md(r['fam']['source_short'])} | {len(r['rows'])} | {nd} | "
-                 f"{'**' + str(nu) + '**' if nu else 0} | {nr}{' ⚠' if r['problems'] else ''} | {ndep} | {nopen} | {net_tag(r)} |")
+                 f"{'**' + str(nu) + '**' if nu else 0} | {nr}{' ⚠' if r['problems'] else ''} | {ndep} | {nopen} | {net_tag(r)} | "
+                 + (f"{nsrc} | {'🟡 ' if oj else '🟢 '}{oj} | {'🟡 ' if op else '🟢 '}{op} |" if nsrc else "0 | | |"))
     # what needs reading first: every row where the paths differ or a value was not read
     for r in reps:
         d = [x for x in r["rows"] if x["state"] != "same"]
@@ -812,13 +854,15 @@ def render_md(reps, shared, rev):
               md(f["source"]), "",
               f"- JAX: {md(r['jax_from'])}", f"- PJRT: {md(r['pjrt_from'])}",
               f"- PJRT render: {md(r['render'])}", f"- PJRT data shim: {md(r['shim_from'])}", "",
-              "| item | source | JAX | PJRT | |", "|---|---|---|---|:-:|"]
+              "| item | source | JAX | PJRT | JAX vs source | PJRT vs source | JAX = PJRT |",
+              "|---|---|---|---|:-:|:-:|:-:|"]
         grp = None
         for x in r["rows"]:
             if x["group"] != grp:
                 grp = x["group"]
-                o.append(f"| **{md(grp)}** | | | | |")
-            o.append(f"| {md(x['label'])} | {md(x['source'])} | {md(x['jax'])} | {md(x['pjrt'])} | {row_tag(x)} |")
+                o.append(f"| **{md(grp)}** | | | | | | |")
+            o.append(f"| {md(x['label'])} | {md(x['source'])} | {md(x['jax'])} | {md(x['pjrt'])} | "
+                     f"{SRC_MARK[x['jsrc']]} | {SRC_MARK[x['psrc']]} | {row_tag(x)} |")
         o += ["", "Departures from the source:", ""]
         o += dep_table(r["departures"]) if r["departures"] else ["None recorded beyond the shared rows."]
         o += ["", "</details>"]
@@ -869,6 +913,24 @@ def selftest(data):
         fails += not ok
         print(f"  {'ok  ' if ok else 'FAIL'} {nid:<8} {side:<4} {change!s:<40} -> row `{key}` "
               f"{row['state'] if row else 'absent'}")
+    # the source marks: a row that matches its source must depart once the value moves, on the side
+    # that moved and not on the other
+    net = by_id["deit-ti"]
+    fam = data["families"][net["family"]]
+    jax = Jax()
+    jenv, _ = conf_env(net["jax_conf"])
+    name = jax.by_out[os.path.basename(jenv["PY_REL"])][0]
+    base, fields = jax.defs[name]
+    was = {r["key"]: r for r in net_report(net, fam, Jax(), Pjrt())["rows"]}
+    jax.defs[name] = (base, {**fields, "weightDecay": 0.04, "gradClipNorm": 1.0})
+    now = {r["key"]: r for r in net_report(net, fam, jax, Pjrt())["rows"]}
+    src_cases = [("wd", "a literal match"), ("clip", "a `faithful` reading")]
+    for key, what in src_cases:
+        ok = ((was[key]["jsrc"], was[key]["psrc"]) == ("match", "match")
+              and (now[key]["jsrc"], now[key]["psrc"]) == ("departs", "match"))
+        fails += not ok
+        print(f"  {'ok  ' if ok else 'FAIL'} deit-ti  jax  source mark on `{key}` ({what}): "
+              f"{was[key]['jsrc']}/{was[key]['psrc']} -> {now[key]['jsrc']}/{now[key]['psrc']}")
     # a variant with no committed render must be reported, not read past
     net = by_id["deit-ti"]
     rep = net_report(net, data["families"][net["family"]], Jax(), Pjrt(),
@@ -876,7 +938,8 @@ def selftest(data):
     ok = any("render not found" in p for p in rep["problems"])
     fails += not ok
     print(f"  {'ok  ' if ok else 'FAIL'} deit-ti  pjrt a variant with no render             -> reported as a reader problem")
-    print(f"selftest: {len(cases) + 1 - fails} of {len(cases) + 1} controls turned their row")
+    total = len(cases) + len(src_cases) + 1
+    print(f"selftest: {total - fails} of {total} controls turned their row")
     return fails
 
 

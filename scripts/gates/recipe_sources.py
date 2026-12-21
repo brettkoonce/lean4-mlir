@@ -11,6 +11,11 @@ paths differ there, which is what `--strict` checks. Kinds: hardware (forced by 
 choice (deliberate, or a pick between two readings of the source), unknown (the source does not
 say), open (not yet decided).
 
+`faithful` lists, by row key (or `key@net` for one net), the shown values that say what the source
+says in other words: the report marks a path as matching the source when its value reads the same
+as `values` or is listed here, and as departing otherwise. A value this file does not list is
+never marked as matching.
+
 An empty `values` means the source column for that family has not been filled in from a re-read
 of the source; the report shows it blank and does not guess.
 """
@@ -101,6 +106,8 @@ FAMILIES = {'resnet': {'source_short': 'torchvision + Bag of Tricks',
                        'order': 'a permutation of the split each epoch',
                        'pixels': "PIL's 8-bit",
                        'bn_decay': '0.9 (momentum 0.1)'},
+            'faithful': {'optimizer': ['SGD, momentum 0.9'],
+                         'crop': ['torchvision RandomResizedCrop, area ≥ 0.08']},
             'departures': [{'item': 'Schedule',
                             'source': '×0.1 every 30 epochs, no warmup',
                             'kind': 'choice',
@@ -266,6 +273,12 @@ FAMILIES = {'resnet': {'source_short': 'torchvision + Bag of Tricks',
                          'erasing': 'p 0.25',
                          'train_res': '224',
                          'mix_rows': "128, one card's batch"},
+              'faithful': {'drop_path@cnx-t': ['0.1'],
+                           'drop_path@cnx-s': ['0.4'],
+                           'drop_path@cnx-b': ['0.5'],
+                           'randaug': ['N 2, M 9, σ 0.5, increasing, with geometric ops'],
+                           'erasing': ['p 0.25, per-pixel noise'],
+                           'mix_rows': ['128']},
               'departures': [{'item': 'Batch 4096',
                               'source': '32 card-batches of 128: four nodes of eight cards, or eight cards accumulating four',
                               'kind': 'hardware',
@@ -312,6 +325,12 @@ FAMILIES = {'resnet': {'source_short': 'torchvision + Bag of Tricks',
                      'kernel': 'bicubic',
                      'train_res': '224',
                      'mix_rows': "one card's batch: 256 (Ti, S), 64 (B, if the script's default)"},
+          'faithful': {'clip': ['off'],
+                       'kernel': ['PIL bicubic'],
+                       'randaug': ['N 2, M 9, σ 0.5, increasing, with geometric ops'],
+                       'mix_rows@deit-ti': ['256'],
+                       'mix_rows@deit-s': ['256'],
+                       'mix_rows@deit-b': ['64']},
           'departures': [{'item': 'Decay on the position embedding and class token',
                           'source': 'the public code decayed both from its release until a fix on 2021-01-16: the optimizer was built from the '
                                     'wrapped model, which hid the exemption list. The authors say their original code did not have the fault; which '
