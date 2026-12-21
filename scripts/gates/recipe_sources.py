@@ -16,6 +16,10 @@ says in other words: the report marks a path as matching the source when its val
 as `values` or is listed here, and as departing otherwise. A value this file does not list is
 never marked as matching.
 
+RERUNS    per net: whether the landed pair still stands for the recipe the tree now holds, or a
+          rerun is owed, and why. Kept from planning/paper_parity_reruns.md; a net with no entry
+          fails `--strict`.
+
 An empty `values` means the source column for that family has not been filled in from a re-read
 of the source; the report shows it blank and does not guess.
 """
@@ -60,6 +64,34 @@ NETS = [{'id': 'r34',
  {'id': 'deit-s', 'label': 'DeiT-S', 'family': 'deit', 'jax_conf': 'vits-accum-jax-4gpu', 'pjrt_conf': 'vits-default-emabf16-4gpu'},
  {'id': 'deit-b', 'label': 'DeiT-B', 'family': 'deit', 'jax_conf': 'vitb-accumqkf32-jax-4gpu', 'pjrt_conf': 'vitb-default-qkf32-4gpu'}]
 
+_RSB = ("Mixup/CutMix drawn per 512 rows, 10-epoch cooldown, PyTorch's default classifier init (2026-12-19); "
+        "a permutation of the split each epoch, PIL's 8-bit pixels (2026-12-20)")
+_RA = "; repeated-augmentation copies dealt as timm's sampler deals them"
+_CNX = ("Mixup/CutMix drawn per 128 rows (2026-12-19); a permutation of the split each epoch, PIL's 8-bit pixels "
+        "(2026-12-20)")
+_DEIT = ("Mixup/CutMix drawn per card's batch, schedule one epoch behind, live weights scored (2026-12-19); "
+         "repeated-augmentation dealing, a permutation of the split each epoch, PIL's 8-bit pixels (2026-12-20)")
+_BOT = ("the landed pair (2026-10-22) trained this recipe; labelled a Bag of Tricks subset on torchvision's script "
+        "(2026-12-21), and the literal torchvision recipe is not run")
+_STANDS = "the 2026-12-20 audit's verdict: stands as landed"
+
+RERUNS = {'r34': {'rerun': False, 'why': _BOT},
+          'r50-2018': {'rerun': False, 'why': _BOT},
+          'rsb-a3': {'rerun': True, 'why': _RSB},
+          'rsb-a2': {'rerun': True, 'why': _RSB + _RA},
+          'rsb-a1': {'rerun': True, 'why': _RSB + _RA},
+          'mnv2': {'rerun': False, 'why': _STANDS},
+          'enet-b0': {'rerun': False, 'why': _STANDS},
+          'mnv4': {'rerun': True,
+                   'why': "RandAugment translate 10 (2026-12-19); reflected RandAugment fill, tf-models' file-shuffled train "
+                          'order (2026-12-20)'},
+          'cnx-t': {'rerun': True, 'why': _CNX},
+          'cnx-s': {'rerun': True, 'why': _CNX},
+          'cnx-b': {'rerun': True, 'why': _CNX},
+          'deit-ti': {'rerun': True, 'why': _DEIT + "; patch-embed bias on PyTorch's default"},
+          'deit-s': {'rerun': True, 'why': _DEIT},
+          'deit-b': {'rerun': True, 'why': _DEIT}}
+
 SHARED = [{'item': 'Precision',
   'source': 'fp32 for torchvision, TF-slim, TF EfficientNet and ConvNeXt (mixed precision is off by default and the published commands do not turn '
             'it on); fp16 mixed precision for DeiT, always on; not recorded for RSB and MobileNetV4',
@@ -86,19 +118,21 @@ SHARED = [{'item': 'Precision',
 FAMILIES = {'resnet': {'source_short': 'torchvision + Bag of Tricks',
             'layernorm': False,
             'source': "No single source, and no published number is claimed. The base is torchvision's reference script, whose weights score 73.31 "
-                      '(ResNet-34) and 76.13 (ResNet-50); five ingredients of Bag of Tricks are added. DAWNBench is the lineage, not the recipe. The '
-                      "source column is torchvision's script.",
+                      '(ResNet-34) and 76.13 (ResNet-50); five ingredients of Bag of Tricks (He et al. 2018) replace its step schedule, '
+                      'decay on every parameter and unit closing scale: cosine decay, a five-epoch warmup, label smoothing 0.1, no decay '
+                      'on norm and bias, and a zero closing BatchNorm scale. DAWNBench is the lineage, not the recipe. The source column '
+                      "is torchvision's script, and Bag of Tricks on the five rows that name it.",
             'values': {'batch': '256 = 8 × 32',
                        'epochs': '90',
                        'optimizer': 'SGD, momentum 0.9, no Nesterov',
                        'lr': '0.1',
                        'wd': '1e-4',
-                       'wd_scope': 'every parameter',
-                       'schedule': '×0.1 every 30 epochs',
-                       'warmup': '0',
+                       'wd_scope': 'all but norm and bias (Bag of Tricks §3.1)',
+                       'schedule': 'cosine (Bag of Tricks §5.1)',
+                       'warmup': '5 (Bag of Tricks §3.1)',
                        'precision': 'fp32',
-                       'smoothing': 'none',
-                       'init_zero_gamma': 'no',
+                       'smoothing': '0.1 (Bag of Tricks §5.2)',
+                       'init_zero_gamma': 'yes (Bag of Tricks §3.1)',
                        'train_res': '224',
                        'eval_crop': '0.875 (256 → 224)',
                        'crop': 'torchvision RandomResizedCrop',
@@ -108,17 +142,7 @@ FAMILIES = {'resnet': {'source_short': 'torchvision + Bag of Tricks',
                        'bn_decay': '0.9 (momentum 0.1)'},
             'faithful': {'optimizer': ['SGD, momentum 0.9'],
                          'crop': ['torchvision RandomResizedCrop, area ≥ 0.08']},
-            'departures': [{'item': 'Schedule',
-                            'source': '×0.1 every 30 epochs, no warmup',
-                            'kind': 'choice',
-                            'ours': 'five-epoch linear warmup, then cosine, stepped every iteration'},
-                           {'item': 'Label smoothing', 'source': 'none', 'kind': 'choice', 'ours': '0.1'},
-                           {'item': 'Weight decay',
-                            'source': '1e-4 on every parameter',
-                            'kind': 'choice',
-                            'ours': '1e-4 on convolution and dense weights only'},
-                           {'item': 'Closing BatchNorm scale', 'source': 'starts at 1', 'kind': 'choice', 'ours': 'starts at 0 in every block'},
-                           {'item': 'Evaluation resize',
+            'departures': [{'item': 'Evaluation resize',
                             'source': 'bilinear to 256, centre 224',
                             'kind': 'choice',
                             'ours': 'bicubic, antialiased, to 256, centre 224'},

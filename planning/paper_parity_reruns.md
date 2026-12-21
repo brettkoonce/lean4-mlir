@@ -77,7 +77,7 @@ Not done: a sweep of the stale comments the reviewers named, beyond the files th
 | ViT-B: keep the f32 query/key path? Plain bf16 with the lag left the plateau in one from-scratch run (loss 6.30 at epoch 12). | Keep it. One run is not proof and a stall costs hours of rented time. |
 | BatchNorm group size where the reference's is unknown (MobileNetV4) or differs by hardware (MobileNetV2 4 × 64 synced against 8 × 96) | Leave as judgment calls, stated in the ledger. |
 | EfficientNet-B0 and MobileNetV2 per-step EMA/BN constants unscaled for our step count | Leave, stated in the ledger. |
-| ResNet-34 and ResNet-50 "2018" are not torchvision's recipe: cosine with warmup against step decay, label smoothing 0.1 against none, BatchNorm and biases exempt from decay, zero-initialised block-closing BatchNorm scale; eval resize bicubic against bilinear. | Open: relabel as a Bag-of-Tricks subset with no published number, or rerun the literal recipe. |
+| ResNet-34 and ResNet-50 "2018" are not torchvision's recipe: cosine with warmup against step decay, label smoothing 0.1 against none, BatchNorm and biases exempt from decay, zero-initialised block-closing BatchNorm scale; eval resize bicubic against bilinear. | Decided 2026-12-21: a Bag-of-Tricks subset on torchvision's script, no published number claimed, no rerun. The recipe page's source column cites Bag of Tricks on those five rows. |
 | DeiT: the code that trained the published weights decayed `pos_embed` and `cls_token` (a wrapper hid `no_weight_decay`; fixed upstream 2021-01-16). Ours exempts both. | Open: the paper's run or the intended recipe. |
 | RSB RandAugment resampling: the two A3 args files disagree (random per op against bicubic); ours is bicubic ops under a random crop resize, matching neither. | Take the seed-21 file: bicubic throughout. |
 | JPEG decode: TensorFlow's default IDCT differs from PIL's by about one level; `INTEGER_ACCURATE` matched PIL bit for bit in one test. `decode_and_crop_jpeg` returns a wrong last column for some windows. | Measure the CPU cost first. |
@@ -90,7 +90,11 @@ Not done: a sweep of the stale comments the reviewers named, beyond the files th
 ## 4. What stands as landed
 
 No rerun: MobileNetV2 and EfficientNet-B0 (the audit's verdict for both: stands as landed).
-ResNet-34 and ResNet-50 "2018" wait on the relabel-or-rerun decision in section 3. Their remaining differences are judgment calls or reference unknowns.
+ResNet-34 and ResNet-50 "2018" stand as landed too, labelled a Bag-of-Tricks subset (section 3,
+2026-12-21). Their remaining differences are judgment calls or reference unknowns.
+
+The Recipes workflow's summary page carries this as a table, a row a net, from `RERUNS` in
+`scripts/gates/recipe_sources.py`: move both together.
 
 ## 5. The reruns
 

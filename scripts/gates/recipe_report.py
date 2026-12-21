@@ -154,7 +154,7 @@ def conf_env(conf):
     if not os.path.exists(path):
         sys.exit(f"recipe_report: no such job conf {path}")
     script = ('. "$1" >/dev/null 2>&1; printf "%s\\0" "RECIPE=${RECIPE:-}" "EPOCHS=${EPOCHS:-}" '
-              '"PY_REL=${PY_REL:-}" "EXE=${CMD[0]:-}" "${ENV_EXTRA[@]}"')
+              '"PY_REL=${PY_REL:-}" "EXE=${CMD[0]:-}" "ETA=${ETA:-}" "${ENV_EXTRA[@]}"')
     r = subprocess.run(["bash", "-c", script, "bash", path], cwd=ROOT, capture_output=True)
     env = {}
     for kv in r.stdout.decode("utf-8", "replace").split("\0"):
@@ -717,6 +717,12 @@ def vs_source(source, value, also):
 
 # ───────────────────────────── assembling a net ─────────────────────────────
 
+def eta_hours(text):
+    """The hours a conf's own `ETA` line leads with (`~78 h`, `bf16 ~70-73 h`): the upper figure."""
+    m = re.search(r"~\s*(?:[\d.]+-)?([\d.]+)\s*h\b", text)
+    return float(m.group(1)) if m else None
+
+
 def net_report(net, fam, jax, pjrt, env_patch=None):
     jenv, _ = conf_env(net["jax_conf"])
     penv, ptxt = conf_env(net["pjrt_conf"])
@@ -760,6 +766,7 @@ def net_report(net, fam, jax, pjrt, env_patch=None):
         problems.append(f"JAX conf EPOCHS={jenv['EPOCHS']} but {jname} trains {shown(j_epochs(jc))}")
     return {
         "net": net, "fam": fam, "rows": out_rows, "departures": deps, "problems": problems,
+        "eta": (eta_hours(jenv.get("ETA", "")), eta_hours(penv.get("ETA", ""))),
         "jax_from": f"{jfile} · {jname} (conf {net['jax_conf']})",
         "pjrt_from": f"{pj.get('driver')} · variant {pj.get('variant')} (conf {net['pjrt_conf']})",
         "shim_from": (f"{pj.get('shim')} = {shim[0]}" if shim else str(pj.get("shim"))),
@@ -822,7 +829,33 @@ def net_tag(r):
     return "🔴" if nu or r["problems"] else "⚪" if nr else "🟠" if nd else "🟢"
 
 
-def render_md(reps, shared, rev):
+def rerun_table(reps, reruns):
+    """Which nets owe a rerun for the recipe the tree now holds: hand-kept verdicts, the confs' own hours."""
+    h = lambda x: "" if x is None else f"{x:g}"
+    o = ["### Reruns", "",
+         "🔴 a rerun is owed: the recipe moved after the pair landed. 🟢 the landed pair stands. Hand-kept in "
+         "`recipe_sources.py` from `planning/paper_parity_reruns.md`; hours are each conf's own estimate on "
+         "four RTX 4060 Ti.", "",
+         "| net | rerun | JAX conf | h | PJRT conf | h | why |", "|---|:-:|---|--:|---|--:|---|"]
+    tj = tp = 0.0
+    for r in reps:
+        n, v = r["net"], reruns.get(r["net"]["id"])
+        if v is None:
+            o.append(f"| {md(n['label'])} | ⚪ | | | | | no entry in `RERUNS` |")
+            continue
+        if v["rerun"]:
+            tj += r["eta"][0] or 0
+            tp += r["eta"][1] or 0
+            o.append(f"| {md(n['label'])} | 🔴 | `{n['jax_conf']}` | {h(r['eta'][0])} | `{n['pjrt_conf']}` | "
+                     f"{h(r['eta'][1])} | {md(v['why'])} |")
+        else:
+            o.append(f"| {md(n['label'])} | 🟢 | | | | | {md(v['why'])} |")
+    owed = sum(bool(reruns.get(r["net"]["id"], {}).get("rerun")) for r in reps)
+    o.append(f"| **{owed} of {len(reps)} nets** | | | **{tj:g}** | | **{tp:g}** | **{tj + tp:g} h both paths** |")
+    return o
+
+
+def render_md(reps, shared, rev, reruns):
     o = [f"## ImageNet recipes: source, JAX, PJRT (`{rev}`)", "",
          "The JAX and PJRT columns are read from the files each job launches from; the source column and the "
          "departures are hand-kept in `scripts/gates/recipe_sources.py`.", "", LEGEND, "",
@@ -845,6 +878,7 @@ def render_md(reps, shared, rev):
         if d:
             o += ["", "| item | JAX | PJRT | |", "|---|---|---|---|"]
             o += [f"| {md(x['label'])} | {md(x['jax'])} | {md(x['pjrt'])} | {row_tag(x)} |" for x in d]
+    o += [""] + rerun_table(reps, reruns)
     o += ["", "### Departures shared by several nets", "", KIND_NOTE, ""] + dep_table(shared)
     for r in reps:
         n, f = r["net"], r["fam"]
@@ -966,7 +1000,12 @@ def main():
     rev = subprocess.run(["git", "describe", "--always", "--dirty"], cwd=ROOT, capture_output=True,
                          text=True).stdout.strip() or "unknown"
     with open(args.out, "w", encoding="utf-8") as f:
-        f.write(render_md(reps, data.get("shared", []), rev))
+        f.write(render_md(reps, data.get("shared", []), rev, recipe_sources.RERUNS))
+    for r in reps:
+        if r["net"]["id"] not in recipe_sources.RERUNS:
+            r["problems"].append("no entry in recipe_sources.RERUNS")
+        elif recipe_sources.RERUNS[r["net"]["id"]]["rerun"] and None in r["eta"]:
+            r["problems"].append("a rerun is owed and a conf's ETA names no hours")
     bad = 0
     for r in reps:
         nd, nu, nr, ndep, nopen = counts(r)
