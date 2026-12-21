@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""recipe_report.py — the ImageNet recipes, source | JAX | PJRT side by side, one page a build.
+"""recipe_report.py — the ImageNet recipes, source | JAX | PJRT side by side, one Markdown page a build.
 
 For each paired ImageNet job this reads the recipe BOTH paths would train, out of the files a
 run is launched from, and lays the two beside the source they replicate:
@@ -12,19 +12,19 @@ run is launched from, and lays the two beside the source they replicate:
         data pipeline, the `TrainConfig` its shim is generated from
   source scripts/gates/recipe_sources.py: hand-kept, the one column that cannot be read
 
-A row is coloured where the two paths disagree. The hand-kept departures from each source (what
+A row is marked where the two paths disagree. The hand-kept departures from each source (what
 kind each is: hardware, choice, unknown, open) sit under the rows read from the code, and a
 departure can name the rows it accounts for. `--strict` exits 1 when a row differs between the
 paths and no departure accounts for it, or when a reader finds nothing where it used to.
 
-  scripts/gates/recipe_report.py                    # -> /tmp/recipe_report/{index.html,summary.md}
-  scripts/gates/recipe_report.py --out DIR --strict
+  scripts/gates/recipe_report.py                    # -> /tmp/recipe_report.md
+  scripts/gates/recipe_report.py --out FILE --strict
   scripts/gates/recipe_report.py --net deit-ti      # one net, also printed as text
 
 Nothing here builds Lean or needs a GPU: every reader is a text read of a committed file. A value
 the reader cannot resolve is shown as written and marked, never guessed.
 """
-import argparse, glob, html, os, re, subprocess, sys
+import argparse, glob, os, re, subprocess, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 P = lambda *a: os.path.join(ROOT, *a)
@@ -738,37 +738,16 @@ def net_report(net, fam, jax, pjrt, env_patch=None):
 
 # ───────────────────────────── output ─────────────────────────────
 
-CSS = """
-:root{--bg:#fbfbfa;--fg:#1c1c1a;--mut:#6b6b66;--line:#dedcd6;--card:#fff;
---diff:#fde3e0;--diffb:#c0392b;--ok:#1e7a46;--exp:#fff3cd;--expb:#9a6b00;--unr:#ececec;--head:#f1efea}
-@media(prefers-color-scheme:dark){:root{--bg:#161615;--fg:#e8e6e1;--mut:#9b988f;--line:#3a3935;--card:#1e1e1c;
---diff:#4a1f1b;--diffb:#ff8a7a;--ok:#6fcf97;--exp:#3d3212;--expb:#f0c75e;--unr:#2a2a28;--head:#262624}}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);
-font:14px/1.45 system-ui,-apple-system,Segoe UI,sans-serif}
-main{max-width:1180px;margin:0 auto;padding:24px 20px 80px}
-h1{font-size:22px;margin:0 0 4px}h2{font-size:18px;margin:44px 0 4px;padding-top:12px;border-top:2px solid var(--line)}
-h3{font-size:14px;margin:22px 0 6px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
-p{margin:6px 0}.mut{color:var(--mut)}code{font:12px ui-monospace,Menlo,monospace}
-.wrap{overflow-x:auto}table{border-collapse:collapse;width:100%;background:var(--card);margin:6px 0 4px}
-th,td{border:1px solid var(--line);padding:5px 8px;text-align:left;vertical-align:top}
-th{background:var(--head);font-weight:600;white-space:nowrap}
-td.n{font-variant-numeric:tabular-nums}
-tr.differs td.v{background:var(--diff)}tr.differs td.l{border-left:4px solid var(--diffb)}
-tr.differs.explained td.v{background:var(--exp)}tr.differs.explained td.l{border-left:4px solid var(--expb)}
-tr.unread td.v{background:var(--unr);font-style:italic}tr.grp td{background:var(--head);font-weight:600}
-.tag{display:inline-block;padding:0 7px;border-radius:9px;font-size:12px;border:1px solid var(--line);white-space:nowrap}
-.tag.hardware{border-color:#4a7fb5}.tag.choice{border-color:var(--ok)}.tag.unknown{border-color:var(--mut)}
-.tag.open{border-color:var(--diffb);color:var(--diffb);font-weight:600}
-.bad{color:var(--diffb);font-weight:600}.good{color:var(--ok)}
-.src{font-size:12px;color:var(--mut)}a{color:inherit}
-"""
-
 KIND_NOTE = ("hardware: forced by four 16 GB cards. choice: deliberate, or a pick between two readings of "
              "the source. unknown: the source does not say. open: not yet decided.")
 
 
-def esc(s):
-    return html.escape(str(s))
+def md(s):
+    """A value as a Markdown table cell."""
+    s = " ".join(str(s).split())
+    for ch in "\\|*_<`":
+        s = s.replace(ch, "&lt;" if ch == "<" else "\\" + ch)
+    return s
 
 
 def counts(rep):
@@ -777,83 +756,62 @@ def counts(rep):
             len(rep["departures"]), sum(x["kind"] == "open" for x in rep["departures"]))
 
 
-def render_html(reps, shared, rev):
-    o = [f"<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'>"
-         f"<title>ImageNet recipes: source, JAX, PJRT</title><style>{CSS}</style><main>",
-         "<h1>ImageNet recipes: source, JAX and PJRT</h1>",
-         f"<p class=mut>Read from the tree at <code>{esc(rev)}</code>. The JAX and PJRT columns are read from the "
-         "files each job launches from; the source column and the departures are hand-kept in "
-         "<code>scripts/gates/recipe_sources.py</code>. A red row is a difference between the two paths that no "
-         "departure accounts for; an amber row is one that a departure below accounts for; a grey cell is a value "
-         "the reader could not resolve.</p>",
-         "<div class=wrap><table><tr><th>Net<th>Source<th>Rows read<th>Paths differ<th>Unaccounted"
-         "<th>Not read<th>Departures<th>Open</tr>"]
-    for r in reps:
-        nd, nu, nr, ndep, nopen = counts(r)
-        o.append(f"<tr><td><a href='#{esc(r['net']['id'])}'>{esc(r['net']['label'])}</a><td>{esc(r['fam']['source_short'])}"
-                 f"<td class=n>{len(r['rows'])}<td class=n>{nd}<td class='n {'bad' if nu else 'good'}'>{nu}"
-                 f"<td class='n {'bad' if nr or r['problems'] else ''}'>{nr}{' ⚠' if r['problems'] else ''}"
-                 f"<td class=n>{ndep}<td class='n {'bad' if nopen else ''}'>{nopen}</tr>")
-    o.append("</table></div>")
-    o.append(f"<h2 id=shared>Shared by several nets</h2><p class=mut>{esc(KIND_NOTE)}</p>")
-    o.append(dep_table(shared))
-    for r in reps:
-        n, f = r["net"], r["fam"]
-        o.append(f"<h2 id='{esc(n['id'])}'>{esc(n['label'])}</h2><p>{esc(f['source'])}</p>")
-        o.append(f"<p class=src>JAX: {esc(r['jax_from'])}<br>PJRT: {esc(r['pjrt_from'])}<br>"
-                 f"PJRT render: {esc(r['render'])}<br>PJRT data shim: {esc(r['shim_from'])}</p>")
-        for p in r["problems"]:
-            o.append(f"<p class=bad>⚠ {esc(p)}</p>")
-        o.append("<h3>The recipe as the code has it</h3><div class=wrap><table>"
-                 "<tr><th>Item<th>Source<th>JAX<th>PJRT</tr>")
-        grp = None
-        for row in r["rows"]:
-            if row["group"] != grp:
-                grp = row["group"]
-                o.append(f"<tr class=grp><td colspan=4>{esc(grp)}</td></tr>")
-            cls = row["state"] + (" explained" if row["explained"] else "")
-            if row["state"] == "same" and row["jax"] == row["pjrt"]:
-                o.append(f"<tr class='{cls}'><td class=l>{esc(row['label'])}<td>{esc(row['source'])}"
-                         f"<td class=v colspan=2>{esc(row['jax'])}</tr>")
-            else:
-                o.append(f"<tr class='{cls}'><td class=l>{esc(row['label'])}<td>{esc(row['source'])}"
-                         f"<td class=v>{esc(row['jax'])}<td class=v>{esc(row['pjrt'])}</tr>")
-        o.append("</table></div><h3>Departures from the source</h3>")
-        o.append(dep_table(r["departures"]) if r["departures"] else "<p class=mut>None recorded beyond the shared rows.</p>")
-    o.append("</main></html>")
-    return "\n".join(o)
-
-
 def dep_table(deps):
-    o = ["<div class=wrap><table><tr><th>Item<th>Source<th>JAX<th>PJRT<th>Kind</tr>"]
+    o = ["| item | source | JAX | PJRT | kind |", "|---|---|---|---|---|"]
     for d in deps:
-        ours = (f"<td colspan=2>{esc(d['ours'])}" if "ours" in d
-                else f"<td>{esc(d.get('jax', ''))}<td>{esc(d.get('pjrt', ''))}")
-        o.append(f"<tr><td>{esc(d['item'])}<td>{esc(d['source'])}{ours}"
-                 f"<td><span class='tag {esc(d['kind'])}'>{esc(d['kind'])}</span></tr>")
-    o.append("</table></div>")
-    return "".join(o)
+        j, pj = (d["ours"], d["ours"]) if "ours" in d else (d.get("jax", ""), d.get("pjrt", ""))
+        kind = f"**{d['kind']}**" if d["kind"] == "open" else d["kind"]
+        o.append(f"| {md(d['item'])} | {md(d['source'])} | {md(j)} | {md(pj)} | {kind} |")
+    return o
 
 
-def render_md(reps, rev):
+def row_tag(x):
+    if x["state"] == "unread":
+        return "not read"
+    if x["state"] == "differs":
+        return "≠ accounted for" if x["explained"] else "**≠ unaccounted**"
+    return ""
+
+
+def render_md(reps, shared, rev):
     o = [f"## ImageNet recipes: source, JAX, PJRT (`{rev}`)", "",
-         "| net | rows read | paths differ | unaccounted | not read | departures | open |", "|---|--:|--:|--:|--:|--:|--:|"]
+         "The JAX and PJRT columns are read from the files each job launches from; the source column and the "
+         "departures are hand-kept in `scripts/gates/recipe_sources.py`.", "",
+         "| net | source | rows read | paths differ | unaccounted | not read | departures | open |",
+         "|---|---|--:|--:|--:|--:|--:|--:|"]
     for r in reps:
         nd, nu, nr, ndep, nopen = counts(r)
-        o.append(f"| {r['net']['label']} | {len(r['rows'])} | {nd} | {'**' + str(nu) + '**' if nu else 0} | "
-                 f"{nr}{' ⚠' if r['problems'] else ''} | {ndep} | {nopen} |")
+        o.append(f"| {md(r['net']['label'])} | {md(r['fam']['source_short'])} | {len(r['rows'])} | {nd} | "
+                 f"{'**' + str(nu) + '**' if nu else 0} | {nr}{' ⚠' if r['problems'] else ''} | {ndep} | {nopen} |")
+    # what needs reading first: every row where the paths differ or a value was not read
     for r in reps:
         d = [x for x in r["rows"] if x["state"] != "same"]
         if not d and not r["problems"]:
             continue
-        o += ["", f"### {r['net']['label']}", ""]
-        o += [f"- ⚠ {p}" for p in r["problems"]]
+        o += ["", f"### ⚠ {md(r['net']['label'])}", ""]
+        o += [f"- ⚠ {md(p)}" for p in r["problems"]]
         if d:
             o += ["", "| item | JAX | PJRT | |", "|---|---|---|---|"]
-            for x in d:
-                tag = "not read" if x["state"] == "unread" else ("accounted for" if x["explained"] else "**unaccounted**")
-                o.append(f"| {x['label']} | {x['jax']} | {x['pjrt']} | {tag} |")
-    o += ["", "The full page, with the source column and every departure, is the `recipe-report` artifact."]
+            o += [f"| {md(x['label'])} | {md(x['jax'])} | {md(x['pjrt'])} | {row_tag(x)} |" for x in d]
+    o += ["", "### Departures shared by several nets", "", KIND_NOTE, ""] + dep_table(shared)
+    for r in reps:
+        n, f = r["net"], r["fam"]
+        nd, nu, nr, ndep, nopen = counts(r)
+        o += ["", f"<details><summary><b>{md(n['label'])}</b>: {len(r['rows'])} rows, {nd} differ, "
+                  f"{ndep} departures</summary>", "",
+              md(f["source"]), "",
+              f"- JAX: {md(r['jax_from'])}", f"- PJRT: {md(r['pjrt_from'])}",
+              f"- PJRT render: {md(r['render'])}", f"- PJRT data shim: {md(r['shim_from'])}", "",
+              "| item | source | JAX | PJRT | |", "|---|---|---|---|---|"]
+        grp = None
+        for x in r["rows"]:
+            if x["group"] != grp:
+                grp = x["group"]
+                o.append(f"| **{md(grp)}** | | | | |")
+            o.append(f"| {md(x['label'])} | {md(x['source'])} | {md(x['jax'])} | {md(x['pjrt'])} | {row_tag(x)} |")
+        o += ["", "Departures from the source:", ""]
+        o += dep_table(r["departures"]) if r["departures"] else ["None recorded beyond the shared rows."]
+        o += ["", "</details>"]
     return "\n".join(o) + "\n"
 
 
@@ -914,7 +872,7 @@ def selftest(data):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    ap.add_argument("--out", default="/tmp/recipe_report")
+    ap.add_argument("--out", default="/tmp/recipe_report.md", help="the Markdown page to write")
     ap.add_argument("--net", help="only this net id; its rows are also printed")
     ap.add_argument("--strict", action="store_true",
                     help="exit 1 on a difference between the paths that no departure accounts for, "
@@ -934,11 +892,8 @@ def main():
     reps = [net_report(n, data["families"][n["family"]], jax, pjrt) for n in nets]
     rev = subprocess.run(["git", "describe", "--always", "--dirty"], cwd=ROOT, capture_output=True,
                          text=True).stdout.strip() or "unknown"
-    os.makedirs(args.out, exist_ok=True)
-    with open(os.path.join(args.out, "index.html"), "w", encoding="utf-8") as f:
-        f.write(render_html(reps, data.get("shared", []), rev))
-    with open(os.path.join(args.out, "summary.md"), "w", encoding="utf-8") as f:
-        f.write(render_md(reps, rev))
+    with open(args.out, "w", encoding="utf-8") as f:
+        f.write(render_md(reps, data.get("shared", []), rev))
     bad = 0
     for r in reps:
         nd, nu, nr, ndep, nopen = counts(r)
@@ -953,7 +908,7 @@ def main():
                     mark = {"same": " ", "differs": "≠", "unread": "?"}[x["state"]]
                     acc = " (accounted for)" if x["explained"] and x["state"] == "differs" else ""
                     print(f"    {mark} {x['label']:<44} JAX {x['jax']}  |  PJRT {x['pjrt']}{acc}")
-    print(f"-> {os.path.join(args.out, 'index.html')}")
+    print(f"-> {args.out}")
     if args.strict and bad:
         print(f"recipe_report: {bad} unaccounted differences, unread values or reader problems", file=sys.stderr)
         sys.exit(1)

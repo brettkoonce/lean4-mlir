@@ -2,9 +2,9 @@
 #
 # scripts/gates/recipe_report.py reads the recipe both paths would train out of the files a run
 # launches from (the JAX TrainConfig; the job conf, variant string, verified driver and committed
-# render on the PJRT side) and lays the two beside the source they replicate. The run's summary
-# shows the per-net counts and every row where the paths differ; the full page is the
-# `recipe-report` artifact. Text reads only: no Lean build, no GPU.
+# render on the PJRT side) and lays the two beside the source they replicate. The page is the
+# run's summary: the per-net counts, every row where the paths differ, then each net's full table
+# and departures. Text reads only: no Lean build, no GPU.
 #
 # Two steps can fail the job. The control perturbs one value a side in memory and requires its row
 # to turn, so a reader that stopped reading is caught. `--strict` fails on a difference between
@@ -66,18 +66,9 @@ jobs:
         run: python3 scripts/gates/recipe_report.py --selftest
 
       - name: Build the page
-        id: report
         run: |
           set +e
-          python3 scripts/gates/recipe_report.py --strict --out recipe-report
+          python3 scripts/gates/recipe_report.py --strict --out recipe-report.md
           rc=$?
-          [ -f recipe-report/summary.md ] && cat recipe-report/summary.md >> "$GITHUB_STEP_SUMMARY"
+          [ -f recipe-report.md ] && cat recipe-report.md >> "$GITHUB_STEP_SUMMARY"
           exit $rc
-
-      - name: Upload the page
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: recipe-report
-          path: recipe-report/
-          if-no-files-found: warn
