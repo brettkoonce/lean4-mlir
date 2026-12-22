@@ -61,13 +61,14 @@ connections, depthwise convolution, squeeze-and-excitation, layer
 normalization, and self-attention. For each one we will:
 
 \begin{enumerate}
+  \item \textbf{Train the model} on real data, end-to-end, on your hardware,
+    before any of the math.
   \item \textbf{Derive the backward pass} from the forward pass, using nothing
     but the chain rule and some index algebra.
   \item \textbf{State the result formally} in Lean 4, a programming language
     that doubles as a theorem prover.
   \item \textbf{Show the MLIR} that compiles to GPU bytecode, and verify it
     matches the math.
-  \item \textbf{Train the model} on real data, end-to-end, on your hardware.
 \end{enumerate}
 
 Three views of one computation: the math, the proof, and the code that
@@ -249,94 +250,48 @@ trust me. There are no hidden gaps. Every VJP in this book builds
 with zero \texttt{sorry}s: dense, convolution, batch norm, residual,
 attention, all of them. The compiler is the referee.
 
-\section*{Let's go}
+\section*{How the book is organized}
 
-In 2018 I was on a small team that won the CIFAR-10 track of Stanford's
-DAWNBench competition and trained ImageNet in 3 hours for \$25 on
-commodity hardware. What I took from it was that you didn't need
-powerful tools to change the world, only a firm understanding of what
-was actually going on underneath.
+\textbf{Part 1: The framework (Chapters~\ref{chap:calculus}--\ref{chap:attention}).}
+One network per chapter and a new layer or two with it, proved correct as
+we go. The first half pins down the composition rules (chain, additive
+fan-in, product) on dense layers, convolution, and normalization. The
+second half climbs the ladder to ViT. Every chapter has the same shape. It
+opens on a command, \emph{Run it first}, and a table of what that run was:
+the data, the network, the card, the time and the number it ends on. Then
+come the new layer and its VJP, derived and stated in Lean; the MLIR the
+layer emits; the train step, where the emitted graph is tied to the proved
+gradient; and the results on real data with their lever (the one setting the
+experiment varies, everything else fixed). From Chapter~\ref{chap:residual}
+on, each chapter also carries an ImageNet recipe, trained once through the
+JAX reference and once through the verified trainer, and the two scored
+against each other. Which of those is proved and which is measured is
+Table~\ref{tab:contract}. Table~\ref{tab:book_map} is the map.
 
-The math doesn't need a PhD. The received wisdom says backpropagation is
-complicated. It isn't. It's three rules, five tricks, and a lot of
-bookkeeping, and the bookkeeping is the part people skip, so the math
-gets taken on faith. This book hands the bookkeeping to the computer, not
-as a calculator but as a referee: every rule and every trick is a theorem
-Lean checks, and what's left for you is bite-sized. Nobody has to tell
-you where the math stops and the folklore begins. The line is drawn, and
-you're holding the result.
+\begin{table}[H]
+\centering
+\caption{Part 1, one row per chapter: what it runs, what it adds, and how long the run that opens it takes on one consumer card.}
+\label{tab:book_map}
+\small
+\begin{tabular}{@{}r p{2.3cm} p{1.8cm} p{4.0cm} p{3.4cm} r@{}}
+ & \textbf{Runs} & \textbf{On} & \textbf{Adds} & \textbf{Time} & \textbf{Top-1} \\[2pt]
+\hline \\[-6pt]
+\ref{chap:calculus} & the proofs & no GPU & the chain, sum and product rules, the VJP, the contract & & \\[3pt]
+\ref{chap:tensor} & linear classifier & MNIST & the dense layer, the loss, SGD: the whole pipeline & 12 epochs of 224\,ms & 92.10 \\[3pt]
+\ref{chap:mlp} & MLP & MNIST & ReLU and hidden layers & 12 epochs of 850\,ms & 97.81 \\[3pt]
+\ref{chap:cnn} & CNN & MNIST & convolution, max pooling & 12 epochs of 4.9\,s & 98.77 \\[3pt]
+\ref{chap:bn} & eight-conv CNN & CIFAR-10 & BatchNorm & about a minute & 77.41 \\[3pt]
+\ref{chap:residual} & ResNet-34 & Imagenette & residual connections & 53 minutes & 89.78 \\[3pt]
+\ref{chap:imagenet} & ResNet-50 & ImageNet-1k & no layer: the data, the scoring, the supervisor & 21 hours, four cards & 77.99 \\[3pt]
+\ref{chap:depthwise} & MobileNetV2 & Imagenette & depthwise convolution & 38 minutes & 88.87 \\[3pt]
+\ref{chap:se} & EfficientNet-B0 & Imagenette & squeeze-and-excitation & 43 minutes & 89.96 \\[3pt]
+\ref{chap:layernorm} & ConvNeXt-T & Imagenette & LayerNorm and GELU & 90 minutes & 83.75 \\[3pt]
+\ref{chap:attention} & ViT-Tiny & Imagenette & self-attention & 35 minutes & 68.61 \\
+\end{tabular}
+\end{table}
 
-Three of my favorite citations of the first book are from high school
-students, and I don't think it's an accident that teenagers are
-publishing results. The barriers to real ML research used to be
-infrastructure: compute, data, institutional access. Those have mostly
-fallen. What's left is the smaller barrier of understanding what you're
-doing well enough to verify it, not just run it.
-
-This book is for the person who wants to cross that barrier. It might be
-you. It might be the next kid who picks it up in a library somewhere and
-decides to see how far they can go.
-
-Let's find out.
-
-\chapter*{How this book is organized}
-\addcontentsline{toc}{chapter}{How this book is organized}
-
-\emph{Getting started} comes next: five install steps, then one command per
-tier. Everything after assumes it.
-
-\textbf{Part 1: The framework (Chapters~\ref{chap:calculus}--\ref{chap:attention}).} A new layer or two per
-chapter, proved correct as we go. The first half pins down the
-composition rules (chain, additive fan-in, product) on dense layers,
-convolution, and normalization. The second half climbs the ladder to ViT.
-Each chapter opens by running its network and closes with a recap, and
-between them are the theorems, the example on real data with its lever
-(the one setting the experiment varies, everything else fixed), and the MLIR.
-Chapters~\ref{chap:tensor}--\ref{chap:cnn} keep those in fixed slots, the
-same six in the same order: the run, the new layer and its VJP, the MLIR, the
-train step, the results, the recap.
-From Chapter~\ref{chap:residual} on, each chapter also carries an ImageNet
-recipe, trained once through the JAX reference and once through the
-verified trainer, and the two scored against each other.
-
-\begin{itemize}
-  \item \textbf{Chapter~\ref{chap:calculus}: The calculus and the contract.} What a
-    derivative is in Mathlib, why the book tracks vector--Jacobian products
-    rather than Jacobians, the chain rule, sum rule, and product rule for
-    partial derivatives, the VJP framework, what training adds to
-    inference, and what the theorems cover and leave to the run.
-  \item \textbf{Chapter~\ref{chap:tensor}: MNIST: linear classifier.} The whole
-    forward / loss / backward / SGD / GPU pipeline, on the smallest
-    network there is. Everything after is adding a layer.
-  \item \textbf{Chapter~\ref{chap:mlp}: MNIST: 1D MLP.} ReLU and hidden layers on top
-    of Chapter~\ref{chap:tensor}'s dense layer, which gives us the first multi-layer
-    backward pass.
-  \item \textbf{Chapter~\ref{chap:cnn}: MNIST: 2D CNN.} Convolution and max pooling.
-    The backward pass of conv is another conv with a reversed kernel.
-  \item \textbf{Chapter~\ref{chap:bn}: CIFAR with BatchNorm.} The first dense Jacobian
-    with a clean closed form. Three terms, one cancellation, and you
-    never have to derive it again.
-  \item \textbf{Chapter~\ref{chap:residual}: ResNet-34.} Residual connections. Gradients
-    from two paths add at the input. The recipe is assembled
-    and ablated here, and the chapter's ImageNet run is the pattern every
-    later chapter repeats.
-  \item \textbf{Chapter~\ref{chap:imagenet}: ImageNet, once.} ResNet-50 on all of
-    ImageNet under RSB-A3, one command on four consumer cards, and
-    everything the ImageNet runs of the later chapters share: the data,
-    the scoring, the supervisor, and one table of every run.
-  \item \textbf{Chapter~\ref{chap:depthwise}: MobileNetV2.} Depthwise convolution. Same as
-    regular conv, but diagonal in the channel dimension. MobileNetV4 is
-    the side quest: a variant the chapter trains and reports but does not
-    carry as one of its ImageNet rows.
-  \item \textbf{Chapter~\ref{chap:se}: EfficientNet.} Squeeze-and-excitation. The
-    product rule: main path times gate, gradients from both paths add.
-  \item \textbf{Chapter~\ref{chap:layernorm}: ConvNeXt.} LayerNorm, which is BatchNorm in
-    disguise. GELU, layer scale, and the \(7 \times 7\) depthwise kernel.
-    ConvNeXt-S and B are the side quest.
-  \item \textbf{Chapter~\ref{chap:attention}: Vision Transformer.} Self-attention. Softmax
-    in the middle of the network, three-way fan-in at the input. The
-    capstone. ViT-S and B are the side quest.
-\end{itemize}
+MobileNetV4, ConvNeXt-S and B, and ViT-S and B are side quests: variants
+their chapters train and report but do not carry as ImageNet rows.
 
 \textbf{Part 2: The bestiary (Chapters~\ref{chap:bestiary}--\ref{chap:bestiary_games}).} Forty-six further
 architectures, from U-Net to Mamba to Stable Diffusion, each written as
@@ -354,7 +309,10 @@ each section closing on the paper's network at the scale that made it famous.
 
 \textbf{Appendices.} The rest of the toolchain and the GPU platforms
 (A), how every claim is checked, with the tally of what each chapter
-proves (B), the ImageNet tier (C), and data availability (D).
+proves (B), and data availability (C).
+
+\emph{Getting started} follows this introduction: five install steps, then
+one command per tier. Everything after assumes it.
 
 \section*{Roadmap: skip to your target architecture}
 
@@ -364,13 +322,6 @@ architecture do I care about?'' back to the pieces you need is explicit.
 It comes free from doing the proofs in Lean, and
 Table~\ref{tab:roadmap} reads it off. Chapters~\ref{chap:calculus} and~\ref{chap:tensor} are the two chapters every
 target reads in full: the foundation rules, then the dense layer and the loss.
-
-ResNet-34 is a great stopping point. It was state of the art for years
-and still routinely gets 90\% on Imagenette, and its bigger brother
-ResNet-50 is the standard benchmark for production image classification.
-If your destination is a real image classifier that works,
-Chapters~\ref{chap:calculus}--\ref{chap:imagenet} are the whole reading list and
-Chapters~\ref{chap:depthwise}--\ref{chap:attention} are optional.
 
 \begin{table}[H]
 \centering
@@ -396,6 +347,41 @@ Attention / ViT & Ch~\ref{chap:calculus}, \ref{chap:tensor}, \ref{chap:bn}'s inv
 If you're unsure: read Chapters~\ref{chap:calculus} and~\ref{chap:tensor} carefully, pick a target that fits your
 interest, and follow its row. You can always extend the list later as new
 architectures catch your eye.
+
+\section*{A reasonable stopping point}
+
+ResNet-34 is a great stopping point. It was state of the art for years
+and still routinely gets 90\% on Imagenette, and its bigger brother
+ResNet-50 is the standard benchmark for production image classification.
+If your destination is a real image classifier that works,
+Chapters~\ref{chap:calculus}--\ref{chap:imagenet} are the whole reading list and
+Chapters~\ref{chap:depthwise}--\ref{chap:attention} are optional.
+
+For the fastest path through this book, the route is roughly:
+
+\begin{itemize}
+  \item \emph{Getting started} and Ch~\ref{chap:calculus}--\ref{chap:tensor}: framework setup (mandatory context).
+  \item Ch~\ref{chap:mlp}--\ref{chap:cnn}: MLP and CNN worked examples, the simplest cases
+    of the framework reaching real architectures.
+  \item Skim Ch~\ref{chap:bn} (BatchNorm). It's structurally the
+    hardest chapter and the prose says so up front. The math is
+    right (\texttt{pdiv\_bnNormalize}'s three-term cancellation is
+    formalized and matches the codegen), but it's not the place to
+    spend time if you're not specifically interested in BN. Spend
+    time running as many MNIST and CIFAR demos as possible.
+  \item Read Chapter~\ref{chap:residual} (ResNet-34).
+    Residual blocks are where the chain rule shows it can carry
+    composition through arbitrarily deep architectures, and the proof
+    reduces to one additive-fan-in lemma you've already seen. Then run
+    Chapter~\ref{chap:imagenet}'s ResNet-50 RSB-A3 ImageNet training demo
+    (\S\ref{sec:in_runit}; about a day on four cards).
+  \item Stop here. Assume Chapters \ref{chap:depthwise}--\ref{chap:attention}
+    (MobileNet, EfficientNet, ConvNeXt, ViT) and the Bestiary
+    (Chapters~\ref{chap:bestiary}--\ref{chap:bestiary_games}) are correct, because they all reuse the
+    same framework with new operators slotting into the same proof
+    tree. Appendix~\ref{app:verification} walks through how that
+    claim is auditable if you ever want to spot-check it.
+\end{itemize}
 
 \section*{For readers of the first book}
 
@@ -434,6 +420,36 @@ and~\ref{chap:tensor} slowly, then skim the rest at the pace of ``forward pass I
 \(\to\) new \texttt{*HasVJP} theorem \(\to\) see what theorems it
 cites \(\to\) move on.'' The dependency DAG is your friend.
 
+\section*{Let's go}
+
+In 2018 I was on a small team that won the CIFAR-10 track of Stanford's
+DAWNBench competition and trained ImageNet in 3 hours for \$25 on
+commodity hardware. What I took from it was that you didn't need
+powerful tools to change the world, only a firm understanding of what
+was actually going on underneath.
+
+The math doesn't need a PhD. The received wisdom says backpropagation is
+complicated. It isn't. It's three rules, five tricks, and a lot of
+bookkeeping, and the bookkeeping is the part people skip, so the math
+gets taken on faith. This book hands the bookkeeping to the computer, not
+as a calculator but as a referee: every rule and every trick is a theorem
+Lean checks, and what's left for you is bite-sized. Nobody has to tell
+you where the math stops and the folklore begins. The line is drawn, and
+you're holding the result.
+
+Three of my favorite citations of the first book are from high school
+students, and I don't think it's an accident that teenagers are
+publishing results. The barriers to real ML research used to be
+infrastructure: compute, data, institutional access. Those have mostly
+fallen. What's left is the smaller barrier of understanding what you're
+doing well enough to verify it, not just run it.
+
+This book is for the person who wants to cross that barrier. It might be
+you. It might be the next kid who picks it up in a library somewhere and
+decides to see how far they can go.
+
+Let's find out.
+
 \chapter*{Getting started}
 \addcontentsline{toc}{chapter}{Getting started}
 
@@ -444,9 +460,9 @@ was measured on. There is no compiler to build.
 
 With no GPU, the proofs still build: step 1, then
 \texttt{lake exe cache get \&\& lake build ProofsMinimal} lands the first two
-theorems in about a minute. Appendix~\ref{app:getting_started} has the rest
-of that rung, along with the GPU platforms, the second lowerer,
-troubleshooting and a table of every run command. ImageNet-1k is
+theorems in about a minute. Chapter~\ref{chap:calculus} opens on the rest
+of that rung, and Appendix~\ref{app:getting_started} has the GPU platforms,
+the second lowerer, troubleshooting and a table of every run command. ImageNet-1k is
 Chapter~\ref{chap:imagenet}.
 
 \section*{Install}
@@ -6567,8 +6583,8 @@ on Imagenette. The second half sets the training pattern every later chapter
 reuses: the recipe and what each ingredient of it is worth
 (\S\ref{sec:r34_recipe}), then ImageNet on two paths, a reference trainer and
 the verified one side by side. Chapter~\ref{chap:imagenet} takes that pattern
-to ResNet-50 and closes on a suggested stopping point for a reader who wants
-the framework and not the whole zoo.
+to ResNet-50 on all of ImageNet, and a reader who wants the framework and not
+the whole zoo can stop there.
 
 \section{Run it first}
 \label{sec:r34_runit}
@@ -8947,34 +8963,6 @@ Optimizer tied at the update, seven variants to ${\sim}10^{-7}$ & \\
 \texttt{r50-a2accum-jax-4gpu} / \texttt{r50-a2-bf16-4gpu} and\\
 \texttt{r50-a1-jax-4gpu} / \texttt{r50-a1-bf16-4gpu}.]}
 
-\section{A reasonable stopping point}
-
-For the fastest path through this book, the route is roughly:
-
-\begin{itemize}
-  \item The intro chapters \& Ch~\ref{chap:calculus}--\ref{chap:tensor}: framework setup (mandatory context).
-  \item Ch~\ref{chap:mlp}--\ref{chap:cnn}: MLP and CNN worked examples, the simplest cases
-    of the framework reaching real architectures.
-  \item Skim Ch~\ref{chap:bn} (BatchNorm). It's structurally the
-    hardest chapter and the prose says so up front. The math is
-    right (\texttt{pdiv\_bnNormalize}'s three-term cancellation is
-    formalized and matches the codegen), but it's not the place to
-    spend time if you're not specifically interested in BN. Spend
-    time running as many MNIST and CIFAR demos as possible.
-  \item Read Chapter~\ref{chap:residual} (ResNet-34).
-    Residual blocks are where the chain rule shows it can carry
-    composition through arbitrarily deep architectures, and the proof
-    reduces to one additive-fan-in lemma you've already seen. Then run
-    this chapter's ResNet-50 RSB-A3 ImageNet training demo
-    (\S\ref{sec:in_runit}; about a day on four cards).
-  \item Stop here. Assume Chapters \ref{chap:depthwise}--\ref{chap:attention}
-    (MobileNet, EfficientNet, ConvNeXt, ViT) and the Bestiary
-    (Chapters~\ref{chap:bestiary}--\ref{chap:bestiary_games}) are correct, because they all reuse the
-    same framework with new operators slotting into the same proof
-    tree. Appendix~\ref{app:verification} walks through how that
-    claim is auditable if you ever want to spot-check it.
-\end{itemize}
-
 \section{Recap}
 
 ResNet-50 runs the two ends of the recipe ladder. On 2018 the two paths
@@ -9095,12 +9083,12 @@ false. Chapter~\ref{chap:se} folds EfficientNet-B0 over all inputs because
 swish is smooth everywhere; what moved here was the depth, from two blocks
 to seventeen, not the pointwise-to-global axis.
 
-Table~\ref{tab:tab:mnv2_run} is the run in Chapter~\ref{chap:residual}'s fields.
+Table~\ref{tab:mnv2_run} is the run in Chapter~\ref{chap:residual}'s fields.
 
 \begin{table}[H]
 \centering
 \caption{MobileNetV2's run, in the fields of Table~\ref{tab:r34_run}.}
-\label{tab:tab:mnv2_run}
+\label{tab:mnv2_run}
 \small
 \begin{tabular}{@{}p{3.4cm} p{10.2cm}@{}}
 \textbf{Field} & \textbf{This chapter} \\[2pt]
@@ -10917,12 +10905,12 @@ Eighty epochs at about 32 seconds each, forty-three minutes in total, and
 median) on Imagenette's 3,925-image validation split.
 \S\ref{sec:enet_results} sets it against the two chapters before it.
 
-Table~\ref{tab:tab:enet_run} is the run in Chapter~\ref{chap:residual}'s fields.
+Table~\ref{tab:enet_run} is the run in Chapter~\ref{chap:residual}'s fields.
 
 \begin{table}[H]
 \centering
 \caption{EfficientNet-B0's run, in the fields of Table~\ref{tab:r34_run}.}
-\label{tab:tab:enet_run}
+\label{tab:enet_run}
 \small
 \begin{tabular}{@{}p{3.4cm} p{10.2cm}@{}}
 \textbf{Field} & \textbf{This chapter} \\[2pt]
@@ -12165,12 +12153,12 @@ forward and the evaluation forward are the same function. The chapter's
 central swap shows its gain in the build before it shows it in
 the mathematics.
 
-Table~\ref{tab:tab:convnext_run} is the run in Chapter~\ref{chap:residual}'s fields.
+Table~\ref{tab:convnext_run} is the run in Chapter~\ref{chap:residual}'s fields.
 
 \begin{table}[H]
 \centering
 \caption{ConvNeXt-T's run, in the fields of Table~\ref{tab:r34_run}.}
-\label{tab:tab:convnext_run}
+\label{tab:convnext_run}
 \small
 \begin{tabular}{@{}p{3.4cm} p{10.2cm}@{}}
 \textbf{Field} & \textbf{This chapter} \\[2pt]
