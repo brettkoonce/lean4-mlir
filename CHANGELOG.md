@@ -3,6 +3,47 @@
 Release history for *Lean 4 → MLIR → GPU*. The README keeps only the current
 version; older entries live here.
 
+## v0.8.1 — The recipes read against their sources
+
+Every ImageNet recipe is read against the code its paper ran, on both paths,
+and CI builds the result as one page: source | JAX | PJRT, a row a setting,
+each departure marked (`recipe_report.py`). The reading moved the recipes to
+what the references do: Mixup and CutMix drawn per reference GPU batch, one
+permutation of the train split an epoch with a resumed run continuing the
+stream, repeated augmentation dealt as timm's sampler deals it, PIL's 8-bit
+pixel arithmetic for RSB, DeiT and ConvNeXt, tf-models' file-shuffled order
+and reflected RandAugment fill for MobileNetV4, DeiT's schedule lag and live
+evaluation, RSB's cooldown epochs and PyTorch head init. **Ten pairs are
+listed for a rerun on the corrected recipes** (`planning/paper_parity_reruns.md`);
+this release is the tree those runs start from, and the pair table is
+restated when they land. MobileNetV2 and EfficientNet-B0 stand as landed.
+
+The verified ViT-B run stalled at a loss near 6.75: block-0 attention scores
+grow into the thousands during warmup and the bf16 score products round them
+past what softmax resolves. The query/key path now runs in fp32 inside the
+bf16 step on both paths (`qkf32`), and the JAX bf16 trainer is shown to stall
+from the same state. Runs landed on the recipes as they stood before the
+reading: MobileNetV4 at the paper's 500 epochs, **80.05 / 94.95** verified
+against 79.82 / 94.84 on JAX (p = 0.077); ViT-S at 300, **79.95 / 94.98**
+against 79.95 / 94.96 (p = 1); ViT-B on JAX, 81.84 / 95.79; ConvNeXt-S and B
+verified, 83.12 / 96.44 and 83.81 / 96.70 against the published 83.1 and
+83.8; and RSB-A2 at 300, 79.79 / 94.61 against 79.42 / 94.32, where the two
+halves did not draw Mixup alike and the paired test separates them
+(p = 0.0024), the case that started the reading.
+
+The ViT tie reaches the ImageNet render: the max-shifted softmax is a flag
+on the statements, and four replicas through AdamW and the EMA shadow are a
+theorem. Each of the six nets with a drop site has its input VJP stated for
+the masked forward, the small chapters' trained-weight witnesses run on the
+chapter's own architecture at a real MNIST image, and `TauCetiBridge` reads
+the IBP, Lipschitz-margin, product-bound and LipSDP certificates against
+TauCeti's robustness library. ConvNeXt-S and B exchange gradients once per
+accumulation cycle, `CORE_SPLIT` gives the verified trainer its own cores
+(6–13% on five nets), `LEAN_MLIR_FEED_WORKERS` feeds a JAX trainer from
+several producer processes, and the bench box is a vast.ai image. The book's
+ImageNet sections each open on the result and tell the recipe once, and
+Part 2 states its question first. Lean 4.37.1.
+
 ## v0.8.0 — Every pair ties, and the book read through
 
 The ResNet-50 RSB-A3 pair ties. Mixup and CutMix drawn per 256 rows rather
