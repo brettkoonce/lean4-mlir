@@ -20831,6 +20831,33 @@ the Mac. Four of the rows are there to make a point.
     \texttt{deploy/ARC\_B50.md} is its runbook.
 \end{itemize}
 
+\medskip\noindent\textbf{Without four cards of your own, rent them.} A
+rented box is the CUDA row on someone else's hardware, and
+\texttt{deploy/vast/} is this tree as a vast.ai image: Ubuntu 24.04 with the
+pinned CUDA 12.9 environment, the PJRT shim, the Lean toolchain, Mathlib's
+cache and the ImageNet trainers already built, so nothing is set up on the
+instance. It takes three steps.
+\begin{itemize}
+  \item \textbf{Build and push.} \texttt{deploy/vast/build.sh} builds the image
+    on any box with Docker and about 70\,GB free, no GPU needed; push it to a
+    public registry so the instance pulls it without credentials.
+  \item \textbf{Rent.} Make a vast.ai template with that image, SSH as the
+    launch mode, 80\,GB of disk, or 250 with ImageNet, and this as the
+    on-start command:
+\begin{verbatim}
+bash /opt/lean4-mlir/deploy/vast/onstart.sh
+\end{verbatim}
+    The renders are the four-card jobs' own, so pick an instance with four
+    cards of 16\,GB or more.
+  \item \textbf{Read it, then destroy it.} On boot the instance measures
+    itself: the step time and peak memory per card of each net, and the hours
+    a verified pass would take at that step. With the tfds ImageNet tree
+    copied on (144\,GB) it also measures the data loader and each net on both
+    paths. Copy the results directory off and destroy the instance, because
+    nothing in the image stops the rental.
+\end{itemize}
+\noindent \texttt{deploy/vast/README.md} is its runbook.
+
 \medskip\noindent The last row is not a card but the second lowerer,
 \textbf{IREE}, which compiles every kernel itself and so runs where no
 vendor library exists. \texttt{LEAN\_MLIR\_LOWERER=iree} selects it, and
