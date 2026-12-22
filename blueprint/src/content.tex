@@ -317,8 +317,13 @@ verified trainer, and the two scored against each other.
     with a clean closed form. Three terms, one cancellation, and you
     never have to derive it again.
   \item \textbf{Chapter~\ref{chap:residual}: ResNet-34.} Residual connections. Gradients
-    from two paths add at the input. The ImageNet recipe is assembled
-    and ablated here, and ResNet-50 trains on it.
+    from two paths add at the input. The recipe is assembled
+    and ablated here, and the chapter's ImageNet run is the pattern every
+    later chapter repeats.
+  \item \textbf{Chapter~\ref{chap:imagenet}: ImageNet, once.} ResNet-50 on all of
+    ImageNet under RSB-A3, one command on four consumer cards, and
+    everything the ImageNet runs of the later chapters share: the data,
+    the scoring, the supervisor, and one table of every run.
   \item \textbf{Chapter~\ref{chap:depthwise}: MobileNetV2.} Depthwise convolution. Same as
     regular conv, but diagonal in the channel dimension. MobileNetV4 is
     the side quest: a variant the chapter trains and reports but does not
@@ -364,7 +369,7 @@ ResNet-34 is a great stopping point. It was state of the art for years
 and still routinely gets 90\% on Imagenette, and its bigger brother
 ResNet-50 is the standard benchmark for production image classification.
 If your destination is a real image classifier that works,
-Chapters~\ref{chap:calculus}--\ref{chap:residual} are the whole reading list and
+Chapters~\ref{chap:calculus}--\ref{chap:imagenet} are the whole reading list and
 Chapters~\ref{chap:depthwise}--\ref{chap:attention} are optional.
 
 \begin{table}[H]
@@ -442,7 +447,7 @@ With no GPU, the proofs still build: step 1, then
 theorems in about a minute. Appendix~\ref{app:getting_started} has the rest
 of that rung, along with the GPU platforms, the second lowerer,
 troubleshooting and a table of every run command. ImageNet-1k is
-Appendix~\ref{app:imagenet_tier}.
+Chapter~\ref{chap:imagenet}.
 
 \section*{Install}
 
@@ -517,11 +522,11 @@ group of verified trainers.
 lake run mnist        # verified MNIST: linear, MLP, CNN              (~1 min)
 lake run cifar        # ch.4 cifar8w: SGD/momentum/AdamW x 3 norms   (~13 min)
 lake run imagenette   # the Part-1 nets at 224^2, 80-epoch AdamW     (~6.5 hr)
-lake run imagenet     # ImageNet-1k on 4 GPUs: plans; `start` runs it (Appendix C)
+lake run imagenet     # ImageNet-1k on 4 GPUs: plans; `start` runs it (Chapter 7)
 \end{verbatim}
 
 The three times are XLA wall-clocks on one consumer card, resident; the fourth
-tier is weeks of four-card time and has Appendix~\ref{app:imagenet_tier} to
+tier is weeks of four-card time and has Chapter~\ref{chap:imagenet} to
 itself. The Imagenette figure is the five chapter nets at their chapters'
 times, about 4.3 hours between them, plus ResNet-50 (an hour and twenty
 minutes) and MobileNetV4 (forty-three minutes), which ride in the same tier. Each tier
@@ -6408,14 +6413,14 @@ what a shallow one represents?'' It provably could. The question
 was: why is optimizing 12 free-form layers to recover identity
 so much harder than just leaving identity there?
 
-This chapter is the longest in Part~1, because it does two jobs. The first
+This chapter does two jobs. The first
 half is the residual block: run it, the idea, the proof, and sixteen of them
 on Imagenette. The second half sets the training pattern every later chapter
 reuses: the recipe and what each ingredient of it is worth
 (\S\ref{sec:r34_recipe}), then ImageNet on two paths, a reference trainer and
-the verified one side by side, for ResNet-34 and then for ResNet-50. The
-chapter closes on a suggested stopping point for a reader who wants the
-framework and not the whole zoo.
+the verified one side by side. Chapter~\ref{chap:imagenet} takes that pattern
+to ResNet-50 and closes on a suggested stopping point for a reader who wants
+the framework and not the whole zoo.
 
 \section{Run it first}
 \label{sec:r34_runit}
@@ -6482,6 +6487,222 @@ validation split. This is the median seed of five; the five land between
 $89.68$ and $90.22$ top-1, and the median is the number every later chapter
 compares against. The ablation in \S\ref{sec:r34_ablation} trains its own
 five seeds per arm and takes every difference inside that set.
+
+
+Table~\ref{tab:r34_run} is the run in the fields every Imagenette chapter
+fills in.
+
+\begin{table}[H]
+\centering
+\caption{ResNet-34's run. Chapters~\ref{chap:depthwise} through~\ref{chap:attention} fill in the same fields.}
+\label{tab:r34_run}
+\small
+\begin{tabular}{@{}p{3.4cm} p{10.2cm}@{}}
+\textbf{Field} & \textbf{This chapter} \\[2pt]
+\hline \\[-6pt]
+Dataset & Imagenette, ten classes of ImageNet at $224 \times 224$ \\[3pt]
+Train / validation & 9,469 / 3,925 images \\[3pt]
+Network & ResNet-34: a stem, sixteen residual blocks in four stages, global average pooling, a dense head \\[3pt]
+Parameters & 21.29M \\[3pt]
+Epochs & 80 \\[3pt]
+Batch size & 32 \\[3pt]
+Optimizer & Adam at rate $0.001$, cosine decay after a 3-epoch warmup \\[3pt]
+Initialization & He, seeded \\[3pt]
+Hardware & one RTX 3060 \\[3pt]
+Time & about 40 seconds an epoch, 53 minutes \\[3pt]
+Result & 89.78\% top-1, 98.65\% top-5; five seeds between 89.68 and 90.22 \\[3pt]
+\end{tabular}
+\end{table}
+
+\prosesection{What you just ran}
+\label{sec:residual_r34_example}
+
+ResNet-34 on 224$\times$224 Imagenette: 10 classes, real photographs,
+the transition point from ``classroom dataset'' to ``actual image
+recognition.''
+
+
+The same vertical column as the previous chapters, now at production
+scale: a $7 \times 7$ stride-2 stem and a max-pool drop the
+$224 \times 224 \times 3$ input to $56 \times 56 \times 64$, then four
+stages of residual blocks (depths $3, 4, 6, 3$ at widths
+$64, 128, 256, 512$) do the work, and a global average pool replaces
+the flatten-plus-fat-dense head. Figure~\ref{fig:resnet34_arch} is the network,
+and its inset shows the one new piece: each residual block adds its input
+back, $y = f(x) + x$.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  >={Stealth[length=1.8mm]},
+  every node/.style={font=\sffamily\scriptsize},
+  col/.style    = {align=center, rounded corners=2pt, inner sep=2pt, minimum height=0.58cm, minimum width=5.4cm},
+  io/.style     = {col, draw=blue!55!black,   fill=blue!8},
+  convbn/.style = {col, draw=orange!65!black, fill=orange!12},
+  pool/.style   = {col, draw=teal!60!black,   fill=teal!10},
+  resid/.style  = {col, draw=violet!70!black, fill=violet!9, minimum height=0.66cm},
+  gap/.style    = {col, draw=purple!60!black, fill=purple!8},
+  head/.style   = {col, draw=red!60!black,    fill=red!8},
+  logits/.style = {col, draw=green!50!black,  fill=green!14, very thick},
+  arr/.style    = {->, thick, gray!60, shorten >=1pt, shorten <=1pt},
+  stage/.style  = {font=\sffamily\scriptsize\itshape, gray!55!black, anchor=west},
+]
+  \node[io]                            (input) {Input \;\; $224\times224\times3$};
+  \node[convbn, below=0.18cm of input] (stem) {\textbf{ConvBN} stem $3\to64$, $7\times7$, /2};
+  \node[pool,   below=0.18cm of stem]  (mp)   {\textbf{maxPool} $3\times3$, /2 \;\; $112\to56$};
+  \node[resid,  below=0.18cm of mp]    (s1)   {$3\times$ \textbf{Residual} $64\to64$ \;\; $56\times56$};
+  \node[resid,  below=0.18cm of s1]    (s2)   {$4\times$ \textbf{Residual} $64\to128$, /2 \;\; $28\times28$};
+  \node[resid,  below=0.18cm of s2]    (s3)   {$6\times$ \textbf{Residual} $128\to256$, /2 \;\; $14\times14$};
+  \node[resid,  below=0.18cm of s3]    (s4)   {$3\times$ \textbf{Residual} $256\to512$, /2 \;\; $7\times7$};
+  \node[gap,    below=0.18cm of s4]    (g)    {global avg pool \;\; $7\times7\times512 \to 512$};
+  \node[head,   below=0.18cm of g]     (d)    {\textbf{Dense} $512\to10$ \;(identity)};
+  \node[logits, below=0.18cm of d]     (out)  {Logits \;\; 10 classes, softmax-CE};
+  \foreach \a/\b in {input/stem, stem/mp, mp/s1, s1/s2, s2/s3, s3/s4, s4/g, g/d, d/out}
+     \draw[arr] (\a) -- (\b);
+  \node[stage] at ($(s1.east) + (0.30,0)$) {stage 1};
+  \node[stage] at ($(s2.east) + (0.30,0)$) {stage 2};
+  \node[stage] at ($(s3.east) + (0.30,0)$) {stage 3};
+  \node[stage] at ($(s4.east) + (0.30,0)$) {stage 4};
+\end{tikzpicture}
+
+\vspace{0.45cm}
+
+\begin{tikzpicture}[
+  >={Stealth[length=1.6mm]},
+  every node/.style={font=\sffamily\scriptsize},
+  box/.style  = {align=center, rounded corners=2pt, inner sep=3pt, minimum height=0.62cm, draw=violet!70!black, fill=violet!9},
+  dot/.style  = {circle, draw=violet!70!black, fill=violet!12, inner sep=0pt, minimum size=0.42cm},
+  term/.style = {font=\sffamily\scriptsize\itshape, inner sep=1pt},
+  arr/.style  = {->, thick, gray!65, shorten >=1pt, shorten <=1pt},
+  skip/.style = {->, thick, violet!70!black, shorten >=1pt},
+]
+  \node[term]                       (x)   {$x$};
+  \node[box, right=0.55cm of x]     (f1)  {ConvBN, ReLU};
+  \node[box, right=0.45cm of f1]    (f2)  {ConvBN};
+  \node[dot, right=0.55cm of f2]    (sum) {$+$};
+  \node[term, right=0.55cm of sum]  (y)   {ReLU $\to y$};
+  \draw[arr] (x)  -- (f1);
+  \draw[arr] (f1) -- (f2);
+  \draw[arr] (f2) -- (sum);
+  \draw[arr] (sum) -- (y);
+  \draw[skip] (x.north) .. controls +(0,0.75) and +(0,0.75) .. (sum.north)
+        node[midway, above, term, violet!70!black] {identity skip ($+\,x$)};
+  \node[term, below=0.18cm of f2, gray!55!black] {one residual block: \; $y = f(x) + x$};
+\end{tikzpicture}
+\caption{ResNet-34: a stem, four stages of residual blocks, global average pooling and a dense head. The inset is one residual block with the identity skip; the first block of stages 2--4 projects the skip with a $1\times1$ ConvBN.}
+\label{fig:resnet34_arch}
+\end{figure}
+
+\prosesection{The verified trainer, which is the pattern every later chapter reuses}
+\label{sec:verified_trainer_pattern}
+
+This is the reference configuration; Chapters~\ref{chap:depthwise}
+through~\ref{chap:attention} each swap the \texttt{layers} list and change
+almost nothing else.
+
+\begin{verbatim}
+import LeanMlir.Verified.NetsCore
+import LeanMlir.Verified.Train
+
+-- 1. The network. A VerifiedNetSpec, not a NetSpec: `slug` names the
+--    committed render, and `bnChannels` drives BN statistic threading.
+def resnet34Verified : VerifiedNetSpec where
+  name     := "ResNet-34"
+  slug     := "resnet34"
+  inC      := 3
+  imageH   := 224
+  imageW   := 224
+  data     := .imagenette
+  layers   := [
+    .convBnNB 3 64 7 2,          -- 7x7-s2 stem, no conv bias   224->112
+    .maxPool 3 2,                -- He et al. 3x3-s2 OVERLAPPING 112->56
+    .residualStage  64  64 3 1,  -- stage 1, 3 blocks            @56
+    .residualStage  64 128 4 2,  -- stage 2, downsample + 3      56->28
+    .residualStage 128 256 6 2,  -- stage 3, downsample + 5      28->14
+    .residualStage 256 512 3 2,  -- stage 4, downsample + 2      14->7
+    .globalAvgPool,              -- replaces flatten + fat dense
+    .dense 512 10 ]
+  blurb := "Real ResNet-34 on Imagenette 224² (7×7-s2 stem->3×3-s2 overlapping
+            max pool->[3,4,6,3] blocks w/ batch-norm, He et al. option-B 1×1
+            projection shortcuts, no conv biases; 56->28->14->7->GAP->dense)
+            via the VERIFIED renderer -> %LOWERER% -> GPU"
+  bnChannels := #[64, 64,64, ... ]   -- all 36, in forward order
+
+-- 2. The schedule. Everything the optimizer needs beyond the render.
+def resnet34AdamConfig : VerifiedConfig where
+  epochs    := 80
+  batchSize := 32
+
+-- 3. The entry point: AdamW, cosine with a 3-epoch warmup, baseLR 1e-3.
+--    Variant, batch and rate are overridable; the defaults are Run it first's.
+def runResnet34Adam (argv : List String) : IO Unit := do
+  let variant := (← IO.getEnv "LEAN_MLIR_VARIANT").getD "adam"
+  let bs      := ((← IO.getEnv "LEAN_MLIR_BATCH").bind (·.toNat?)).getD
+                   resnet34AdamConfig.batchSize
+  let baseLR := match (← IO.getEnv "LEAN_MLIR_BASE_LR_U").bind (·.toNat?) with
+    | some u => u.toFloat * 1e-6     -- micro-units: 100000 is 0.1
+    | none   => 0.001
+  resnet34Verified.toNet.trainAdamSched
+    { resnet34AdamConfig with batchSize := bs }
+    (argv.head?.getD "data") baseLR 0.9 0.999 3 variant
+\end{verbatim}
+
+\noindent \textbf{The recipe is arguments, not architecture.} The learning rate, the momentum pair, the warmup
+length and the variant string are all passed to the driver; none of them is a
+property of the network. Swapping AdamW for momentum is a different argument
+against the same proven gradient, which is what makes
+\S\ref{sec:r34_ablation}'s ablation a measurement of the recipe, and what Chapter~\ref{chap:bn} used to put three optimizers on one net.
+
+\medskip\noindent \textbf{The BatchNorm list has 36 entries.} Every residual
+block normalizes after each of its two convolutions, and there are sixteen
+blocks across the four stages ($3+4+6+3$): 32. The projection shortcuts that
+open stages 2--4 carry one each, and the stem one, for 36. Each proves its own
+VJP via Theorem~\ref{thm:bnHasVJP} and composes with the rest of the network
+via Theorem~\ref{thm:vjpComp}. \texttt{bnChannels} lists them in forward order
+because the running-stat region is positional, and an off-by-one there
+misaligns every frozen statistic downstream of it at evaluation time.
+
+\medskip\noindent \textbf{The schedule.} Chapter~\ref{chap:bn} trained at a
+constant rate. Annealing the rate to zero on a cosine gains about five
+points here ($-5.00 \pm 2.60$ in \S\ref{sec:r34_ablation}), the largest
+contribution of any knob in the recipe except augmentation itself, and more
+than the optimizer, the warmup, the weight decay and the label smoothing
+combined. It gets that by taking large
+steps while the loss surface is still coarse and small ones once it is not,
+which is the reason the warmup exists at the other end and the reason a constant
+rate has to be a compromise between the two.
+
+\medskip\noindent This is the first chapter that uses the full production
+recipe (AdamW + cosine + warmup + weight decay + augmentation + label
+smoothing). Also the first chapter where
+\texttt{.globalAvgPool} replaces the flatten-plus-fat-dense head.
+\emph{Global average pooling} (GAP) collapses each
+\(C \times H \times W\) feature map to a length-\(C\) vector by
+averaging over the spatial dimensions,
+\[
+  \mathrm{gap}(x)_c \;=\; \frac{1}{HW} \sum_{i, j} x_{c, i, j},
+\]
+so the classifier head sees one summary scalar per channel instead
+of the full \(C \cdot H \cdot W\) flattened activation.
+
+GAP is not ResNet's invention. It comes from \emph{Network in Network}
+(Lin et al.\ 2013,
+\href{https://arxiv.org/abs/1312.4400}{arXiv:1312.4400}), which proposed
+it precisely as a replacement for the fully-connected layers at the top of
+a convolutional net: one feature map per class, averaged, fed straight to
+the softmax, with no fully-connected parameters to overfit. Inception-v1
+(GoogLeNet, Szegedy et al.\ 2014,
+\href{https://arxiv.org/abs/1409.4842}{arXiv:1409.4842}) adopted it a year
+later --- dropping the fully-connected stack for an average pool and a
+single linear classifier --- and reported a gain of about $0.6\%$ top-1
+from it alone. By 2015 it was standard equipment, which is why ResNet uses it
+without argument. We'll see GAP
+again as the ``Squeeze'' step inside the squeeze-and-excitation
+block in Chapter~\ref{chap:se}, and at the head of every
+post-2015 vision architecture in the bestiary.
+
+\section{The new layer and its VJP}
+\label{sec:r34_vjp}
 
 \prosesection{The residual block: ask for the difference, not the function}
 
@@ -6565,9 +6786,8 @@ squeeze-and-excitation to them. ConvNeXt swaps in its own block. ViT
 replaces the whole convolutional spine with patches and attention. The stem-stages-head template, and the residual
 fan-in pattern, persist.
 
-\section{The theorems}
 
-Figure~\ref{fig:depgraph_residual} is the dependency graph of this section.
+Figure~\ref{fig:depgraph_residual} is the dependency graph of the chapter's statements, these and the train step's.
 
 \begin{figure}[H]
 \centering
@@ -6607,6 +6827,17 @@ Figure~\ref{fig:depgraph_residual} is the dependency graph of this section.
     trainable.}
 \end{enumerate}
 \end{proof}
+
+
+\noindent In Lean the whole proof is the fan-in rule applied to the branch and the
+identity:
+
+\begin{verbatim}
+noncomputable def residualHasVJP {n : Nat}
+    (f : Vec n → Vec n) (hf_diff : Differentiable ℝ f) (hf : HasVJP f) :
+    HasVJP (residual f) :=
+  biPathHasVJP f (fun x => x) hf_diff differentiable_id hf (identityHasVJP n)
+\end{verbatim}
 
 \proseparagraph{The ladder.}
 From here every ImageNet chapter proves the same six statements about its
@@ -6731,6 +6962,101 @@ The chain is the composed backward read stage by stage: the head's and the
 stem's endpoint ties, and each block's backward in its slot; see
 \leandocref{Proofs.r50InputGradB\_eq\_r34B\_full\_vjp}.
 \end{proof}
+
+\section{MLIR: Residual}
+
+\noindent\textbf{What is already proven.} A residual block is
+$\mathrm{residual}(x) = f(x) + x$, an additive fan-in, where $f$ is the
+conv\,$\to$\,BN\,$\to$\,relu\,$\to$\,conv\,$\to$\,BN inner block. As
+Theorem~\ref{thm:residualHasVJP} states, its reverse-mode derivative is
+the additive-fan-in rule with the identity in one slot: ``send the
+upstream gradient through both branches and add''.
+\texttt{residualHasVJPAt} proves exactly this at the evaluation point
+(a one-line proof: the fan-in lemma with the identity's VJP plugged into
+one slot), and the inner $f$'s VJP is the convolution and BatchNorm backward
+(Theorems~\ref{ax:conv2dHasVJP3}, \ref{thm:bnHasVJP}). The
+whole block, and a tower of sixteen of them, composes by the chain
+rule \texttt{vjpCompAt} (Theorem~\ref{thm:vjpComp}).
+
+\medskip\noindent\textbf{The gap and how we close it.} The residual
+fan-in is the structural heart of a deep ResNet, and it is visible in the
+emitted text. The forward saves $a = f(x) + x$ and returns
+$\mathrm{relu}(a)$. The backward first pushes the incoming cotangent back
+through that ReLU (a \texttt{compare}/\texttt{select} at the saved $a$),
+then runs $f$'s own backward on the result, and then, and this is the
+fan-in, adds the result of the ReLU mask to it again. Here it is in
+\texttt{verified\_mlir/resnet34\_sgd\_train\_step.mlir} for the last
+block of the fourth stage (\texttt{s4b1}: 512 channels at $7\times7$,
+batch 32), with the inner backward through BN$_2$, conv$_2$, the mid
+ReLU and BN$_1$ elided down to conv$_1$'s input gradient (SSA names the
+artifact's, lines wrapped):
+
+\begin{verbatim}
+%v1134 = stablehlo.reshape %v1095 : (tensor<32x25088xf32>)
+      -> tensor<32x512x7x7xf32>
+%v1135 = stablehlo.constant dense<0.0> : tensor<32x512x7x7xf32>
+%v1136 = stablehlo.compare GT, %v1134, %v1135 : (tensor<32x512x7x7xf32>,
+      tensor<32x512x7x7xf32>) -> tensor<32x512x7x7xi1>
+%v1137 = stablehlo.select %v1136, %v1133, %v1135 : tensor<32x512x7x7xi1>,
+      tensor<32x512x7x7xf32>
+// ...
+%v1211 = stablehlo.reverse %s4b1W1, dims = [2, 3] : tensor<512x512x3x3xf32>
+%v1212 = stablehlo.transpose %v1211, dims = [1, 0, 2, 3]
+      : (tensor<512x512x3x3xf32>) -> tensor<512x512x3x3xf32>
+%v1213 = stablehlo.convolution(%v1210, %v1212)
+      dim_numbers = [b, f, 0, 1]x[o, i, 0, 1]->[b, f, 0, 1],
+      window = {stride = [1, 1], pad = [[1, 1], [1, 1]],
+      lhs_dilate = [1, 1], rhs_dilate = [1, 1]}
+      {batch_group_count = 1 : i64, feature_group_count = 1 : i64}
+      : (tensor<32x512x7x7xf32>, tensor<512x512x3x3xf32>)
+      -> tensor<32x512x7x7xf32>
+// ...
+%v1215 = stablehlo.reshape %v1214 : (tensor<32x25088xf32>)
+      -> tensor<32x512x7x7xf32>
+%v1216 = stablehlo.reshape %v1138 : (tensor<32x25088xf32>)
+      -> tensor<32x512x7x7xf32>
+%v1217 = stablehlo.add %v1215, %v1216 : tensor<32x512x7x7xf32>
+\end{verbatim}
+
+\noindent Read it against the theorem. \texttt{\%v1134} is the saved
+pre-ReLU sum $a$ and \texttt{\%v1133} the cotangent arriving from the
+head; \texttt{\%v1137} is their \texttt{select}, the cotangent at the
+fan-in. It then appears twice. Once it enters $f$'s backward, whose last
+operation is the convolution \texttt{\%v1213} against the first kernel
+reversed and transposed (\texttt{\%v1211}, \texttt{\%v1212}:
+Chapter~\ref{chap:cnn}'s \texttt{reverseSwap}, with the two steps in the
+other order), giving the gradient through the residual branch,
+\texttt{\%v1215}. And once it is added directly: \texttt{\%v1216} is the
+same \texttt{\%v1137} flattened and reshaped (\texttt{\%v1138}), and
+\texttt{\%v1217 = \%v1215 + \%v1216} is ``send the gradient through both
+branches and add''. The skip term is the very tensor the branch term
+started from, which is why the gradient survives all sixteen blocks
+instead of attenuating away, and \texttt{\%v1218}, its flattening, is the
+cotangent every parameter node of the block below reads.
+\texttt{r34IdCotIn\_eq\_vjp} is the theorem that this seven-node subgraph
+denotes $(\texttt{r34IdBHasVJPAt}).\mathrm{backward}$, the certified VJP
+of the whole block, and Theorem~\ref{thm:resnet34_step_tie} threads it
+through all sixteen; the three downsampling blocks, whose skip is a
+$1\times1$ convolution and BatchNorm rather than the identity, have their
+own (\texttt{r34DownCotIn\_eq\_vjp}).
+
+\medskip\noindent\textbf{Caveats.}
+\begin{itemize}
+  \item \textbf{The fan-in \texttt{add} holds at every input}, because
+    addition is linear.
+  \item \textbf{Two ReLUs per block are smooth-point bridges}, the mid-block
+    one and the post-add one (no pre-activation exactly zero), and the two
+    BatchNorms inside $f$ carry their $\epsilon > 0$ condition
+    (Theorem~\ref{thm:bnHasVJP}).
+  \item \textbf{Shape.} The listing is one block of the trained net at batch
+    32; the same seven nodes repeat for all sixteen.
+\end{itemize}
+
+\section{The train step}
+\label{sec:r34_step}
+
+Statements (iii) to (vi) of the ladder, for both networks, and then the two
+optimizer statements the RSB-A3 recipe of Chapter~\ref{chap:imagenet} needs.
 
 \begin{theorem}[Emitted ResNet-34 step is the certified step]
   \label{thm:resnet34_step_tie}
@@ -7062,195 +7388,7 @@ Ring identities over the reals, item 1 by induction over the cycle; see
 \leandocref{Proofs.adamWStepAcc\_eq\_mean}.
 \end{proof}
 
-\section{Example: ResNet-34 on Imagenette}
-\label{sec:residual_r34_example}
-
-ResNet-34 on 224$\times$224 Imagenette: 10 classes, real photographs,
-the transition point from ``classroom dataset'' to ``actual image
-recognition.''
-
-\subsection*{The architecture}
-
-The same vertical column as the previous chapters, now at production
-scale: a $7 \times 7$ stride-2 stem and a max-pool drop the
-$224 \times 224 \times 3$ input to $56 \times 56 \times 64$, then four
-stages of residual blocks (depths $3, 4, 6, 3$ at widths
-$64, 128, 256, 512$) do the work, and a global average pool replaces
-the flatten-plus-fat-dense head. Figure~\ref{fig:resnet34_arch} is the network,
-and its inset shows the one new piece: each residual block adds its input
-back, $y = f(x) + x$.
-
-\begin{figure}[H]
-\centering
-\begin{tikzpicture}[
-  >={Stealth[length=1.8mm]},
-  every node/.style={font=\sffamily\scriptsize},
-  col/.style    = {align=center, rounded corners=2pt, inner sep=2pt, minimum height=0.58cm, minimum width=5.4cm},
-  io/.style     = {col, draw=blue!55!black,   fill=blue!8},
-  convbn/.style = {col, draw=orange!65!black, fill=orange!12},
-  pool/.style   = {col, draw=teal!60!black,   fill=teal!10},
-  resid/.style  = {col, draw=violet!70!black, fill=violet!9, minimum height=0.66cm},
-  gap/.style    = {col, draw=purple!60!black, fill=purple!8},
-  head/.style   = {col, draw=red!60!black,    fill=red!8},
-  logits/.style = {col, draw=green!50!black,  fill=green!14, very thick},
-  arr/.style    = {->, thick, gray!60, shorten >=1pt, shorten <=1pt},
-  stage/.style  = {font=\sffamily\scriptsize\itshape, gray!55!black, anchor=west},
-]
-  \node[io]                            (input) {Input \;\; $224\times224\times3$};
-  \node[convbn, below=0.18cm of input] (stem) {\textbf{ConvBN} stem $3\to64$, $7\times7$, /2};
-  \node[pool,   below=0.18cm of stem]  (mp)   {\textbf{maxPool} $3\times3$, /2 \;\; $112\to56$};
-  \node[resid,  below=0.18cm of mp]    (s1)   {$3\times$ \textbf{Residual} $64\to64$ \;\; $56\times56$};
-  \node[resid,  below=0.18cm of s1]    (s2)   {$4\times$ \textbf{Residual} $64\to128$, /2 \;\; $28\times28$};
-  \node[resid,  below=0.18cm of s2]    (s3)   {$6\times$ \textbf{Residual} $128\to256$, /2 \;\; $14\times14$};
-  \node[resid,  below=0.18cm of s3]    (s4)   {$3\times$ \textbf{Residual} $256\to512$, /2 \;\; $7\times7$};
-  \node[gap,    below=0.18cm of s4]    (g)    {global avg pool \;\; $7\times7\times512 \to 512$};
-  \node[head,   below=0.18cm of g]     (d)    {\textbf{Dense} $512\to10$ \;(identity)};
-  \node[logits, below=0.18cm of d]     (out)  {Logits \;\; 10 classes, softmax-CE};
-  \foreach \a/\b in {input/stem, stem/mp, mp/s1, s1/s2, s2/s3, s3/s4, s4/g, g/d, d/out}
-     \draw[arr] (\a) -- (\b);
-  \node[stage] at ($(s1.east) + (0.30,0)$) {stage 1};
-  \node[stage] at ($(s2.east) + (0.30,0)$) {stage 2};
-  \node[stage] at ($(s3.east) + (0.30,0)$) {stage 3};
-  \node[stage] at ($(s4.east) + (0.30,0)$) {stage 4};
-\end{tikzpicture}
-
-\vspace{0.45cm}
-
-\begin{tikzpicture}[
-  >={Stealth[length=1.6mm]},
-  every node/.style={font=\sffamily\scriptsize},
-  box/.style  = {align=center, rounded corners=2pt, inner sep=3pt, minimum height=0.62cm, draw=violet!70!black, fill=violet!9},
-  dot/.style  = {circle, draw=violet!70!black, fill=violet!12, inner sep=0pt, minimum size=0.42cm},
-  term/.style = {font=\sffamily\scriptsize\itshape, inner sep=1pt},
-  arr/.style  = {->, thick, gray!65, shorten >=1pt, shorten <=1pt},
-  skip/.style = {->, thick, violet!70!black, shorten >=1pt},
-]
-  \node[term]                       (x)   {$x$};
-  \node[box, right=0.55cm of x]     (f1)  {ConvBN, ReLU};
-  \node[box, right=0.45cm of f1]    (f2)  {ConvBN};
-  \node[dot, right=0.55cm of f2]    (sum) {$+$};
-  \node[term, right=0.55cm of sum]  (y)   {ReLU $\to y$};
-  \draw[arr] (x)  -- (f1);
-  \draw[arr] (f1) -- (f2);
-  \draw[arr] (f2) -- (sum);
-  \draw[arr] (sum) -- (y);
-  \draw[skip] (x.north) .. controls +(0,0.75) and +(0,0.75) .. (sum.north)
-        node[midway, above, term, violet!70!black] {identity skip ($+\,x$)};
-  \node[term, below=0.18cm of f2, gray!55!black] {one residual block: \; $y = f(x) + x$};
-\end{tikzpicture}
-\caption{ResNet-34: a stem, four stages of residual blocks, global average pooling and a dense head. The inset is one residual block with the identity skip; the first block of stages 2--4 projects the skip with a $1\times1$ ConvBN.}
-\label{fig:resnet34_arch}
-\end{figure}
-
-\subsection*{The verified trainer, which is the pattern every later chapter reuses}
-\label{sec:verified_trainer_pattern}
-
-This is the reference configuration; Chapters~\ref{chap:depthwise}
-through~\ref{chap:attention} each swap the \texttt{layers} list and change
-almost nothing else.
-
-\begin{verbatim}
-import LeanMlir.Verified.NetsCore
-import LeanMlir.Verified.Train
-
--- 1. The network. A VerifiedNetSpec, not a NetSpec: `slug` names the
---    committed render, and `bnChannels` drives BN statistic threading.
-def resnet34Verified : VerifiedNetSpec where
-  name     := "ResNet-34"
-  slug     := "resnet34"
-  inC      := 3
-  imageH   := 224
-  imageW   := 224
-  data     := .imagenette
-  layers   := [
-    .convBnNB 3 64 7 2,          -- 7x7-s2 stem, no conv bias   224->112
-    .maxPool 3 2,                -- He et al. 3x3-s2 OVERLAPPING 112->56
-    .residualStage  64  64 3 1,  -- stage 1, 3 blocks            @56
-    .residualStage  64 128 4 2,  -- stage 2, downsample + 3      56->28
-    .residualStage 128 256 6 2,  -- stage 3, downsample + 5      28->14
-    .residualStage 256 512 3 2,  -- stage 4, downsample + 2      14->7
-    .globalAvgPool,              -- replaces flatten + fat dense
-    .dense 512 10 ]
-  blurb := "Real ResNet-34 on Imagenette 224² (7×7-s2 stem->3×3-s2 overlapping
-            max pool->[3,4,6,3] blocks w/ batch-norm, He et al. option-B 1×1
-            projection shortcuts, no conv biases; 56->28->14->7->GAP->dense)
-            via the VERIFIED renderer -> %LOWERER% -> GPU"
-  bnChannels := #[64, 64,64, ... ]   -- all 36, in forward order
-
--- 2. The schedule. Everything the optimizer needs beyond the render.
-def resnet34AdamConfig : VerifiedConfig where
-  epochs    := 80
-  batchSize := 32
-
--- 3. The entry point: AdamW, cosine with a 3-epoch warmup, baseLR 1e-3.
---    Variant, batch and rate are overridable; the defaults are Run it first's.
-def runResnet34Adam (argv : List String) : IO Unit := do
-  let variant := (← IO.getEnv "LEAN_MLIR_VARIANT").getD "adam"
-  let bs      := ((← IO.getEnv "LEAN_MLIR_BATCH").bind (·.toNat?)).getD
-                   resnet34AdamConfig.batchSize
-  let baseLR := match (← IO.getEnv "LEAN_MLIR_BASE_LR_U").bind (·.toNat?) with
-    | some u => u.toFloat * 1e-6     -- micro-units: 100000 is 0.1
-    | none   => 0.001
-  resnet34Verified.toNet.trainAdamSched
-    { resnet34AdamConfig with batchSize := bs }
-    (argv.head?.getD "data") baseLR 0.9 0.999 3 variant
-\end{verbatim}
-
-\noindent \textbf{The recipe is arguments, not architecture.} The learning rate, the momentum pair, the warmup
-length and the variant string are all passed to the driver; none of them is a
-property of the network. Swapping AdamW for momentum is a different argument
-against the same proven gradient, which is what makes
-\S\ref{sec:r34_ablation}'s ablation a measurement of the recipe, and what Chapter~\ref{chap:bn} used to put three optimizers on one net.
-
-\medskip\noindent \textbf{The BatchNorm list has 36 entries.} Every residual
-block normalizes after each of its two convolutions, and there are sixteen
-blocks across the four stages ($3+4+6+3$): 32. The projection shortcuts that
-open stages 2--4 carry one each, and the stem one, for 36. Each proves its own
-VJP via Theorem~\ref{thm:bnHasVJP} and composes with the rest of the network
-via Theorem~\ref{thm:vjpComp}. \texttt{bnChannels} lists them in forward order
-because the running-stat region is positional, and an off-by-one there
-misaligns every frozen statistic downstream of it at evaluation time.
-
-\medskip\noindent \textbf{The schedule.} Chapter~\ref{chap:bn} trained at a
-constant rate. Annealing the rate to zero on a cosine gains about five
-points here ($-5.00 \pm 2.60$ in \S\ref{sec:r34_ablation}), the largest
-contribution of any knob in the recipe except augmentation itself, and more
-than the optimizer, the warmup, the weight decay and the label smoothing
-combined. It gets that by taking large
-steps while the loss surface is still coarse and small ones once it is not,
-which is the reason the warmup exists at the other end and the reason a constant
-rate has to be a compromise between the two.
-
-\medskip\noindent This is the first chapter that uses the full production
-recipe (AdamW + cosine + warmup + weight decay + augmentation + label
-smoothing). Also the first chapter where
-\texttt{.globalAvgPool} replaces the flatten-plus-fat-dense head.
-\emph{Global average pooling} (GAP) collapses each
-\(C \times H \times W\) feature map to a length-\(C\) vector by
-averaging over the spatial dimensions,
-\[
-  \mathrm{gap}(x)_c \;=\; \frac{1}{HW} \sum_{i, j} x_{c, i, j},
-\]
-so the classifier head sees one summary scalar per channel instead
-of the full \(C \cdot H \cdot W\) flattened activation.
-
-GAP is not ResNet's invention. It comes from \emph{Network in Network}
-(Lin et al.\ 2013,
-\href{https://arxiv.org/abs/1312.4400}{arXiv:1312.4400}), which proposed
-it precisely as a replacement for the fully-connected layers at the top of
-a convolutional net: one feature map per class, averaged, fed straight to
-the softmax, with no fully-connected parameters to overfit. Inception-v1
-(GoogLeNet, Szegedy et al.\ 2014,
-\href{https://arxiv.org/abs/1409.4842}{arXiv:1409.4842}) adopted it a year
-later --- dropping the fully-connected stack for an average pool and a
-single linear classifier --- and reported a gain of about $0.6\%$ top-1
-from it alone. By 2015 it was standard equipment, which is why ResNet uses it
-without argument. We'll see GAP
-again as the ``Squeeze'' step inside the squeeze-and-excitation
-block in Chapter~\ref{chap:se}, and at the head of every
-post-2015 vision architecture in the bestiary.
-
-\subsection*{Results}
+\section{Results}
 \label{sec:r34_results}
 
 \S\ref{sec:r34_runit} has the run, and its five-seed median of $89.78$ is the
@@ -7272,95 +7410,6 @@ chapter's run. That is label smoothing's floor, and a run that ends on it
 has converged; \S\ref{sec:r34_recipe} derives the number with the rest of
 the recipe.
 
-
-\section{MLIR: Residual}
-
-\noindent\textbf{What is already proven.} A residual block is
-$\mathrm{residual}(x) = f(x) + x$, an additive fan-in, where $f$ is the
-conv\,$\to$\,BN\,$\to$\,relu\,$\to$\,conv\,$\to$\,BN inner block. As
-Theorem~\ref{thm:residualHasVJP} states, its reverse-mode derivative is
-the additive-fan-in rule with the identity in one slot: ``send the
-upstream gradient through both branches and add''.
-\texttt{residualHasVJPAt} proves exactly this at the evaluation point
-(a one-line proof: the fan-in lemma with the identity's VJP plugged into
-one slot), and the inner $f$'s VJP is the convolution and BatchNorm backward
-(Theorems~\ref{ax:conv2dHasVJP3}, \ref{thm:bnHasVJP}). The
-whole block, and a tower of sixteen of them, composes by the chain
-rule \texttt{vjpCompAt} (Theorem~\ref{thm:vjpComp}).
-
-\medskip\noindent\textbf{The gap and how we close it.} The residual
-fan-in is the structural heart of a deep ResNet, and it is visible in the
-emitted text. The forward saves $a = f(x) + x$ and returns
-$\mathrm{relu}(a)$. The backward first pushes the incoming cotangent back
-through that ReLU (a \texttt{compare}/\texttt{select} at the saved $a$),
-then runs $f$'s own backward on the result, and then, and this is the
-fan-in, adds the result of the ReLU mask to it again. Here it is in
-\texttt{verified\_mlir/resnet34\_sgd\_train\_step.mlir} for the last
-block of the fourth stage (\texttt{s4b1}: 512 channels at $7\times7$,
-batch 32), with the inner backward through BN$_2$, conv$_2$, the mid
-ReLU and BN$_1$ elided down to conv$_1$'s input gradient (SSA names the
-artifact's, lines wrapped):
-
-\begin{verbatim}
-%v1134 = stablehlo.reshape %v1095 : (tensor<32x25088xf32>)
-      -> tensor<32x512x7x7xf32>
-%v1135 = stablehlo.constant dense<0.0> : tensor<32x512x7x7xf32>
-%v1136 = stablehlo.compare GT, %v1134, %v1135 : (tensor<32x512x7x7xf32>,
-      tensor<32x512x7x7xf32>) -> tensor<32x512x7x7xi1>
-%v1137 = stablehlo.select %v1136, %v1133, %v1135 : tensor<32x512x7x7xi1>,
-      tensor<32x512x7x7xf32>
-// ...
-%v1211 = stablehlo.reverse %s4b1W1, dims = [2, 3] : tensor<512x512x3x3xf32>
-%v1212 = stablehlo.transpose %v1211, dims = [1, 0, 2, 3]
-      : (tensor<512x512x3x3xf32>) -> tensor<512x512x3x3xf32>
-%v1213 = stablehlo.convolution(%v1210, %v1212)
-      dim_numbers = [b, f, 0, 1]x[o, i, 0, 1]->[b, f, 0, 1],
-      window = {stride = [1, 1], pad = [[1, 1], [1, 1]],
-      lhs_dilate = [1, 1], rhs_dilate = [1, 1]}
-      {batch_group_count = 1 : i64, feature_group_count = 1 : i64}
-      : (tensor<32x512x7x7xf32>, tensor<512x512x3x3xf32>)
-      -> tensor<32x512x7x7xf32>
-// ...
-%v1215 = stablehlo.reshape %v1214 : (tensor<32x25088xf32>)
-      -> tensor<32x512x7x7xf32>
-%v1216 = stablehlo.reshape %v1138 : (tensor<32x25088xf32>)
-      -> tensor<32x512x7x7xf32>
-%v1217 = stablehlo.add %v1215, %v1216 : tensor<32x512x7x7xf32>
-\end{verbatim}
-
-\noindent Read it against the theorem. \texttt{\%v1134} is the saved
-pre-ReLU sum $a$ and \texttt{\%v1133} the cotangent arriving from the
-head; \texttt{\%v1137} is their \texttt{select}, the cotangent at the
-fan-in. It then appears twice. Once it enters $f$'s backward, whose last
-operation is the convolution \texttt{\%v1213} against the first kernel
-reversed and transposed (\texttt{\%v1211}, \texttt{\%v1212}:
-Chapter~\ref{chap:cnn}'s \texttt{reverseSwap}, with the two steps in the
-other order), giving the gradient through the residual branch,
-\texttt{\%v1215}. And once it is added directly: \texttt{\%v1216} is the
-same \texttt{\%v1137} flattened and reshaped (\texttt{\%v1138}), and
-\texttt{\%v1217 = \%v1215 + \%v1216} is ``send the gradient through both
-branches and add''. The skip term is the very tensor the branch term
-started from, which is why the gradient survives all sixteen blocks
-instead of attenuating away, and \texttt{\%v1218}, its flattening, is the
-cotangent every parameter node of the block below reads.
-\texttt{r34IdCotIn\_eq\_vjp} is the theorem that this seven-node subgraph
-denotes $(\texttt{r34IdBHasVJPAt}).\mathrm{backward}$, the certified VJP
-of the whole block, and Theorem~\ref{thm:resnet34_step_tie} threads it
-through all sixteen; the three downsampling blocks, whose skip is a
-$1\times1$ convolution and BatchNorm rather than the identity, have their
-own (\texttt{r34DownCotIn\_eq\_vjp}).
-
-\medskip\noindent\textbf{Caveats.}
-\begin{itemize}
-  \item \textbf{The fan-in \texttt{add} holds at every input}, because
-    addition is linear.
-  \item \textbf{Two ReLUs per block are smooth-point bridges}, the mid-block
-    one and the post-add one (no pre-activation exactly zero), and the two
-    BatchNorms inside $f$ carry their $\epsilon > 0$ condition
-    (Theorem~\ref{thm:bnHasVJP}).
-  \item \textbf{Shape.} The listing is one block of the trained net at batch
-    32; the same seven nodes repeat for all sixteen.
-\end{itemize}
 
 \section{The recipe}
 
@@ -7622,8 +7671,6 @@ of the recipe gets credit for is augmentation.
 
 \section{ImageNet recipe}
 
-\subsection{ResNet-34: the 2018 recipe}
-
 The Imagenette runs above all trained on $\sim$9.5K images for 80
 epochs. This section is the same network, 21.8M parameters with the
 1000-class head, on ImageNet's 1.28M images and 1000 classes, on the
@@ -7691,7 +7738,7 @@ GPU & Precision & Per epoch & Epochs & Total & Val top-1 & Val top-5 \\
 
 \noindent That fp32 scoring is how the verified path and \texttt{timm} score, and
 the run's own bf16 evaluation lands within $0.01$ of it;
-Appendix~\ref{app:imagenet_tier} is the protocol every ImageNet number in
+Chapter~\ref{chap:imagenet} is the protocol every ImageNet number in
 this book is scored under. Figure~\ref{fig:r34_jax_curve} is the run,
 epoch by epoch.
 
@@ -7824,7 +7871,7 @@ lake run imagenet start r34      # the job r34-default-bf16-4gpu
 \texttt{scripts/jobs/r34-default-bf16-4gpu.conf}, carries the device list,
 both replica knobs, the variant, the per-replica batch and the feed setting;
 \S\ref{sec:getting_started_track4} says what the supervisor behind it does.
-Table~\ref{tab:r34_pjrt} is the run. It takes $23.5$ hours against the reference's $12.7$; Appendix~\ref{app:imagenet_tier} has that ratio for every pair and where the time goes.
+Table~\ref{tab:r34_pjrt} is the run. It takes $23.5$ hours against the reference's $12.7$; Chapter~\ref{chap:imagenet} has that ratio for every pair and where the time goes.
 
 \begin{table}[H]
 \centering
@@ -7956,7 +8003,151 @@ $\Delta$              & $+1.72$ & $+2.58$ & $+1.04$ & $+0.28$ & $+0.11$ & $+0.29
 \label{fig:r34_paths_curve}
 \end{figure}
 
-\subsection{ResNet-50: the 2018 recipe and RSB-A3}
+\medskip\noindent ResNet-50 on this recipe, and then on RSB-A3, is Chapter~\ref{chap:imagenet}.
+
+\section{Recap}
+
+The residual block's backward is a sum: the branch's VJP plus the identity,
+or the projection's where the shapes change. That is additive fan-in, and
+with the global average pool, the stride-2 convolution and the stem pool it
+is everything ResNet needs. Theorems~\ref{thm:resnet34FullHasVJP}
+and~\ref{thm:resnet50FullHasVJP} are the full-depth networks at batch
+statistics, the seals say their backward is not degenerate at the trained
+width, the steps are tied (Theorems~\ref{thm:resnet34_step_tie}
+and~\ref{thm:resnet50_step_tie}), and the data-parallel twins
+(Theorem~\ref{thm:resnet34_sync_tie}) say four cards computing a synchronized
+step compute one card's step at four times the batch. This is also the
+chapter that sets the ImageNet pattern every later chapter repeats: a
+reference trainer, the verified path, the two side by side at the end,
+the recipe measured one ingredient at a time, and
+every later recipe stated as a diff from this one.
+
+\chapter{ImageNet, once}
+\label{chap:imagenet}
+
+ImageNet is 1.28 million images in 1000 classes, and for most of a decade a
+network was whatever it scored there. This chapter trains one network on
+all of it, once: ResNet-50, the bottleneck form of the last chapter's
+network, under the RSB-A3 recipe. It adds no layer and no theorem. What it
+adds is scale, and everything the ImageNet runs of
+Chapters~\ref{chap:depthwise} through~\ref{chap:attention} share is told here
+so that those chapters do not have to tell it again.
+
+\section{Run it first}
+\label{sec:in_runit}
+
+Build the dataset once (\S\ref{sec:in_data}), generate the shims
+(\S\ref{sec:in_shared}), and start the row:
+
+\begin{verbatim}
+scripts/gen_shims.sh
+lake run imagenet a3                       # the plan and its wall-clock; runs nothing
+MIX_CHUNK=256 lake run imagenet start a3   # r50-a3-wxclip4x128-bf16-4gpu
+\end{verbatim}
+
+\noindent Table~\ref{tab:in_run} is the run.
+
+\begin{table}[H]
+\centering
+\caption{ResNet-50 on ImageNet-1k under RSB-A3, on the verified path.}
+\label{tab:in_run}
+\small
+\begin{tabular}{@{}p{3.4cm} p{10.2cm}@{}}
+\textbf{Field} & \textbf{This chapter} \\[2pt]
+\hline \\[-6pt]
+Dataset & ImageNet-1k \\[3pt]
+Train / validation & 1,281,167 / 50,000 images \\[3pt]
+Network & ResNet-50: ResNet-34 with bottleneck blocks \\[3pt]
+Parameters & 25.6M \\[3pt]
+Recipe & RSB-A3 (Wightman et al.\ 2021): LAMB, BCE-with-logits, train at 160, evaluate at 224 \\[3pt]
+Epochs & 100 \\[3pt]
+Batch size & four replicas of 128, accumulated four times to the recipe's 2048 \\[3pt]
+Precision & bf16 convolutions under an fp32 classifier head \\[3pt]
+Hardware & four RTX 3060 \\[3pt]
+Time & 12.6 minutes an epoch, 21.0 hours \\[3pt]
+Result & 77.99\% top-1, 93.69\% top-5 \\[3pt]
+Reference (JAX) & 78.14\% top-1, 93.70\% top-5, in 14.0 hours \\[3pt]
+Paper & 78.1\% top-1 \\[3pt]
+\end{tabular}
+\end{table}
+
+\prosesection{What you just ran}
+
+The same loop as Chapter~\ref{chap:tensor}, pointed at a larger directory.
+The spec is a longer list of layers the chapters before this one proved,
+the step is printed from the same datatype, and the trainer is the one
+\S\ref{sec:verified_trainer_pattern} described. What is new is the number of
+cards.
+
+Four cards is the smallest number that makes the hard parts real. On one
+card there is no all-reduce, no synchronized BatchNorm and no replica that
+can disagree with another, and none of those theorems would have had to be
+written. On four, every one of them is in the graph you just ran:
+Theorem~\ref{thm:resnet50_sync_tie} says the four replicas' synchronized
+step is one device's step on the global batch,
+Theorem~\ref{thm:accum_mean_step} is the accumulation and
+Theorem~\ref{thm:lamb_clip_faithful} the optimizer. The cards are consumer
+cards, 12 to 16\,GB, the cheap end of what can be bought. That is real
+money and it is not a data centre, and what it reproduces was the state of
+the art a decade ago. Every larger run in this book is this one with more
+of each.
+
+\section{The data}
+\label{sec:in_data}
+
+The
+\nolinkurl{image-net.org} download is account-gated and slow, so in
+practice the two LSVRC-2012 tarballs are most easily fetched from Academic
+Torrents
+(\href{https://academictorrents.com/collection/imagenet}{academictorrents.com/collection/imagenet}):
+the
+\href{https://academictorrents.com/details/a306397ccf9c2ead27155983c254227c0fd938e2}{training-set
+torrent} ($\sim$138\,GB) and the
+\href{https://academictorrents.com/details/5d6d0df7ed81efd49ca99ea4737e0ae5e3a5f2e5}{validation-set
+torrent} ($\sim$6.3\,GB), both Russakovsky et al.\ (2015). Each torrent is
+a single \texttt{.tar}: \texttt{ILSVRC2012\_img\_train.tar} is itself a
+tar of 1000 per-class tars (\texttt{n01440764.tar}, \ldots) and
+\texttt{ILSVRC2012\_img\_val.tar} holds the 50{,}000 validation JPEGs.
+You never unpack them. TFDS reads the nested tars directly.
+Drop both files, as-is, into TFDS's manual-download directory and let the
+standard builder do the rest:
+
+\begin{verbatim}
+# place the two tarballs (no extraction):
+#   ~/tensorflow_datasets/downloads/manual/ILSVRC2012_img_train.tar
+#   ~/tensorflow_datasets/downloads/manual/ILSVRC2012_img_val.tar
+python -c "import tensorflow_datasets as tfds; \
+           tfds.builder('imagenet2012').download_and_prepare()"
+\end{verbatim}
+
+\noindent That validates, shuffles, and reshards into version
+\textbf{5.1.0} under
+\texttt{\textasciitilde/tensorflow\_datasets/imagenet2012/5.1.0/}:
+1{,}281{,}167 training images across 1024 tfrecord shards (147.90\,GB)
+and 50{,}000 validation images across 64 shards (6.74\,GB), which is the
+exact layout every ImageNet trainer in this book consumes. Budget disk
+accordingly: the raw tarballs ($\sim$144\,GB) plus the 5.1.0 output
+($\sim$155\,GB) plus TFDS's intermediate extraction mean you want roughly
+\textbf{500\,GB of free space} to prepare it in one pass. Budget host
+memory too. Neither trainer holds the dataset in process, but a run reads
+every shard every epoch, and the kernel's page cache keeps as much of the
+$155$\,GB resident as the box has to spare; below that, part of every
+epoch comes back off disk. On top sit the producer processes that feed
+the verified trainer (\texttt{SHIM\_WORKERS}, four for most nets, eight
+for the RandAugment recipes), each a \texttt{tf.data} pipeline that
+settles at roughly $5$--$8$\,GB once its buffers fill, and the trainer
+itself at about $2.5$\,GB. A four-producer run therefore wants
+\textbf{${\sim}190$\,GB of RAM} to keep the whole dataset in memory, and
+runs in $168$ with the difference streaming from disk. From there
+neither path loads images itself: the reference trainer and the verified
+path's generated shim both call
+\texttt{tfds.load('imagenet2012', split=\ldots, data\_dir=\ldots)} and
+stream through \texttt{tfds.as\_numpy}, so TFDS's \texttt{tf.data}
+pipeline carries the loading (parallel shard reads, JPEG decode,
+prefetch, all engineered to scale), and we inherit that performance work
+without doing any of it.
+
+\section{ResNet-50: the 2018 recipe and RSB-A3}
 
 The basic block that ResNet-34 is built from generalizes to the
 \emph{bottleneck} block of ResNet-50, a $1\times1$ down, a $3\times3$ and a
@@ -8272,6 +8463,257 @@ $\Delta$              & $+3.97$ & $-1.65$ & $+2.64$ & $+1.19$ & $+0.83$ & $+0.84
 \label{fig:r50_paths_curves}
 \end{figure}
 
+\section{What every ImageNet run shares}
+\label{sec:in_shared}
+\label{sec:getting_started_track4}
+
+\prosesection{How the numbers are scored}
+
+Every top-1 and top-5 in this book follows one validation protocol, the
+one \texttt{timm} implements for ``ResNet Strikes Back'' (Wightman et
+al.\ 2021, \href{https://arxiv.org/abs/2110.00476}{arXiv:2110.00476}), so
+that a number here and a number there are answers to the same question.
+Five things are matched, and each uses \texttt{timm} as the reference:
+
+\begin{itemize}
+  \item \textbf{The center-crop ratio is read from \texttt{timm}'s own
+    model configuration}, not from a global default.
+    \texttt{resnet50.a1\_in1k}, \texttt{a2\_in1k} and \texttt{a3\_in1k}
+    all resolve \texttt{crop\_pct} $= 0.95$; the $2018$ torchvision
+    weights (\texttt{tv\_in1k}) resolve $0.875$. Both values appear in
+    this book, attached to the recipe each belongs to.
+  \item \textbf{The field of view is \texttt{timm}'s.} The whole image
+    is resized so its shorter side is
+    $\mathrm{img\_size}/\mathrm{crop\_pct}$ and then center-cropped.
+    The other order, a centered square of side
+    $\mathrm{crop\_pct} \cdot \min(h,w)$ resized to the evaluation
+    resolution, ends on the same field of view and measures
+    $0.02$--$0.04$ points away.
+  \item \textbf{Top-5 is the true label's rank}, matching the
+    reference's own $\sum \mathbb{1}[\ell_i > \ell_y] < 5$, and the
+    train/test resolution split is the recipe's (RSB-A3 trains at $160$
+    and evaluates at $224$).
+  \item \textbf{The resampler is \texttt{timm}'s.} Validation resizes
+    the whole image so its shorter side is
+    $\mathrm{img\_size}/\mathrm{crop\_pct}$ and only then center-crops,
+    which is \texttt{timm}'s order rather than the Google/TPU
+    ``Inception'' crop-then-resize; and both that resize and the
+    training \texttt{RandomResizedCrop} run antialiased, because
+    PIL antialiases when downscaling and \texttt{tf.image.resize} does
+    not by default. The two have to move together: a network partly
+    fits the aliasing of the resampler it trained under, so matching
+    only the evaluation side would be worse than matching neither.
+    Antialiased \texttt{tf.image.resize} agrees with PIL to a mean
+    $|\Delta|$ of $0.30$ of $255$, flat across the whole range of
+    downscale ratios ImageNet's validation set spans.
+  \item \textbf{Each net can also be scored at \texttt{timm}'s test
+    resolution.} \texttt{timm} validates many of its pretrained weights
+    at a size other than the one they trained at --- $288 / 1.0$ for
+    RSB-A1/A2 and ConvNeXt, $256 / 1.0$ for MNv4-Conv-M --- and the
+    resize-then-crop above takes that size and crop as parameters, read
+    from the pinned \texttt{timm} into
+    \texttt{jax/timm\_eval\_protocols.json}. The reference forward
+    accepts any size; the verified number comes from a verified graph
+    rendered at the test size, never from the JAX forward on converted
+    weights. The ImageNet chapters report each run's own evaluation at
+    the recipe's training size; the test-resolution scorer is for
+    comparing a checkpoint against \texttt{timm}'s.
+\end{itemize}
+
+\prosesection{This tier needs Python}
+
+ImageNet data does not sit in a directory the way MNIST and Imagenette do. It
+is streamed from tfds through a generated per-net shim, a Python
+script emitted from that net's own reference \texttt{TrainConfig}, so the
+augmentation the verified trainer consumes is the augmentation its
+JAX reference trains on by construction, and
+\texttt{scripts/shim\_wiring\_gate.py} checks the pairing. Generate them
+before the first run:
+
+\begin{verbatim}
+scripts/gen_shims.sh
+\end{verbatim}
+
+Each net names its own shim, and the driver refuses to start if the named file
+is absent.
+
+\prosesection{Running one}
+
+One card is the smoke test, every knob at the driver's default:
+
+\begin{verbatim}
+LEAN_MLIR_MEM_FRACTION=0.97 lake run train resnet34-imagenet-verified
+\end{verbatim}
+
+The defaults are the recipe: the \texttt{mom256} render at batch $256$, a
+peak learning rate of $0.1$, $90$ epochs. The one knob a single card needs
+is the allocator's: at batch $256$ the fp32 step peaks above the
+$11.68$\,GiB the PJRT shim reserves by default on a 16\,GB card, and
+$0.97$ reserves $15.11$. The four-card run never sets a knob by hand; its
+job's config carries them all. Table~\ref{tab:imagenet_knobs} is what it
+carries.
+
+\begin{table}[H]
+\centering
+\caption{The knobs a job's config sets; the one-card smoke test is where you set them yourself.}
+\label{tab:imagenet_knobs}
+\small
+\begin{tabular}{@{}p{0.3\textwidth}p{0.3\textwidth}p{0.34\textwidth}@{}}
+\textbf{Variable} & \textbf{Sets} & \textbf{Note} \\[2pt]
+\hline \\[-6pt]
+\cellleft \texttt{LEAN\_MLIR\_MEM\_FRACTION} & \cellleft the device memory the shim reserves & \cellleft $0.97$ on a 16\,GB card at batch 256 \\[4pt]
+\cellleft \texttt{LEAN\_MLIR\_VARIANT} & \cellleft which render the driver loads & \cellleft the batch is baked into the graph, not a runtime dimension \\[4pt]
+\cellleft \texttt{LEAN\_MLIR\_BATCH} & \cellleft the batch that variant was rendered at & \cellleft a mismatch is a shape error at the first invoke \\[4pt]
+\cellleft \texttt{LEAN\_MLIR\_BASE\_LR\_U} & \cellleft the base learning rate, in millionths & \cellleft \texttt{100000} = 0.1; an integer because this toolchain has no \texttt{String.toFloat?} \\[4pt]
+\cellleft \texttt{LEAN\_MLIR\_EPOCHS} & \cellleft the schedule's length & \cellleft \texttt{LEAN\_MLIR\_MAX\_EPOCHS} only caps a longer schedule, for a checkpointed prefix \\[4pt]
+\cellleft \texttt{PJRT\_REPLICAS} and \texttt{LEAN\_MLIR\_REPLICAS} & \cellleft data parallelism: the shim's client and compile options, and the driver's data-parallel invoke & \cellleft set only one and the run fails with ``compiled for $N$ replicas''; the job configs set both \\[4pt]
+\cellleft \texttt{LEAN\_MLIR\_LOWERER} & \cellleft \texttt{xla} or \texttt{iree} & \cellleft collectives exist only on the PJRT path, so this tier is XLA-only \\
+\end{tabular}
+\end{table}
+
+\noindent ResNet-50's driver defaults to the AdamW rate $0.001$ and its 2018
+render is heavy-ball, so left unset there it under-steps by
+$\sim$100$\times$, which looks like a broken render rather than a wrong
+knob. One card is the shape for a smoke test, not for the schedule. The
+four-card one, with every knob taken from the job's own config, is
+\texttt{lake run imagenet once r34}; without \texttt{once} it only plans, and
+prints the wall-clock on file --- the next section.
+
+\prosesection{Running one for days}
+
+These are multi-day runs, so they go through a supervisor
+(\texttt{scripts/supervise.sh}) that owns the device list, the epoch budget and
+the restart policy, and the row's short name is the command
+(\texttt{lake run imagenet list} has them, with the job behind each):
+
+\begin{verbatim}
+lake run imagenet r34            # precheck and wall-clock on file; runs nothing
+lake run imagenet start r34      # supervised: resumes, restarts on AER/heat/stall
+lake run imagenet once r34       # one foreground run, the job's env, no restarts
+lake run imagenet                # every row's plan, in chapter order; runs nothing
+lake run imagenet start          # the rows in order, each resuming from its checkpoint
+\end{verbatim}
+
+\noindent \texttt{lake run imagenet} is the tier itself, the ladder's top rung.
+With no arguments it only plans, because its fourteen rows --- the seven of
+Table~\ref{tab:track4_runners} and the seven side quests of
+Table~\ref{tab:track4_side_quests} --- are weeks of four-card time;
+\texttt{start} is the confirmation.
+
+\section{Every ImageNet run in this book}
+\label{sec:in_all}
+
+
+The imagenet rung of Table~\ref{tab:getting_started_tracks}, the scale tier. Six
+networks train on full ImageNet-1k off the same certified renderer as their
+Imagenette counterparts, in the chapter order the \texttt{imagenette} tier uses. Every row trains
+on four 16\,GB cards; a 12\,GB card runs all but ConvNeXt-B and ViT-B, whose
+steps peak above it. A row is a (network, recipe) pair rather than a network
+--- ResNet-50 has a row per recipe --- and the recipe is the middle field of
+the job's own name.
+
+\begin{table}[H]
+\centering
+\caption{The imagenet tier's ImageNet-1k targets, their recipes and their job configs.}
+\label{tab:track4_runners}
+\begin{tabular}{@{}lll@{}}
+\textbf{Target} & \textbf{Recipe} & \textbf{Job config} \\[2pt]
+\hline \\[-6pt]
+\texttt{resnet34-imagenet-verified}     & \texttt{default} (the 2018 recipe) & \texttt{r34-default-bf16-4gpu} \\
+\texttt{resnet50-imagenet-verified}     & \texttt{2018}                      & \texttt{r50-2018-bf16-4gpu} \\
+\texttt{resnet50-imagenet-verified}     & \texttt{a3} (RSB-A3, train@$160$)  & \texttt{r50-a3-wxclip4x128-bf16-4gpu} \\
+\texttt{mobilenetv2-imagenet-verified}  & \texttt{default}                   & \texttt{mnv2-default-4gpu} \\
+\texttt{efficientnet-imagenet-verified} & \texttt{default}                   & \texttt{enet-default-4gpu} \\
+\texttt{convnext-imagenet-verified}     & \texttt{default} (the official recipe) & \texttt{cnx-default-emabf16-4gpu} \\
+\texttt{vit-imagenet-verified}          & \texttt{default} (DeiT-Ti)         & \texttt{vit-default-emabf16-4gpu} \\
+\end{tabular}
+\end{table}
+
+\noindent Every row has run. Table~\ref{tab:track4_results} is the seven
+pairs in one place, each row's chapter table the source.
+
+\begin{table}[H]
+\centering
+\caption{The imagenet tier's results: the reference trainer and the verified path on ImageNet-1k's $50{,}000$ validation images, each pair under the protocol its chapter table states (Tables~\ref{tab:r34_paths}, \ref{tab:r50_paths}, \ref{tab:mnv2_paths}, \ref{tab:enet_paths}, \ref{tab:cnx_paths} and~\ref{tab:vit_paths}). Hours are four-card wall-clock, reference / verified: $\dagger$ four RTX 4060 Ti, $\ddagger$ four RTX 3060.}
+\label{tab:track4_results}
+\small
+\begin{tabular}{@{}l l r r r r r r@{}}
+ & & & \multicolumn{2}{c}{reference (JAX)} & \multicolumn{2}{c}{verified path (PJRT)} & \\
+\textbf{Network} & \textbf{Recipe} & \textbf{Epochs} & top-1 & top-5 & top-1 & top-5 & \textbf{Hours} \\[2pt]
+\hline \\[-6pt]
+ResNet-34       & 2018       &  90 & 73.98 & 91.70 & 74.14 & 91.85 & 12.7 / 23.5$^{\dagger}$ \\
+ResNet-50       & 2018       &  90 & 77.01 & 93.51 & 76.99 & 93.51 & 22.2 / 30.1$^{\dagger}$ \\
+ResNet-50       & RSB-A3     & 100 & 78.14 & 93.70 & 77.99 & 93.69 & 14.0 / 21.0$^{\ddagger}$ \\
+MobileNetV2     & TF-slim    & 420 & 71.84 & 90.53 & 71.69 & 90.52 & 48.7 / 63.7$^{\dagger}$ \\
+EfficientNet-B0 & TensorFlow & 350 & 77.17 & 93.39 & 77.21 & 93.46 & 42.5 / 65.1$^{\ddagger}$ \\
+ConvNeXt-T      & official   & 300 & 81.99 & 95.87 & 82.15 & 95.91 & 74.1 / 102.7$^{\ddagger}$ \\
+ViT-Tiny        & DeiT-Ti    & 300 & 71.64 & 90.98 & 71.61 & 90.95 & 48.3 / 62.6$^{\ddagger}$ \\
+\end{tabular}
+\end{table}
+
+\noindent All seven pairs tie, within two tenths of a point on top-1
+either way.
+
+\medskip\noindent\textbf{Both paths wait on the host's CPU, and the
+verified path waits longer.} Decoding and augmenting $1.28$M images an
+epoch is CPU work, and on a 16-core workstation the data pipeline sets the
+pace, with the cards idle for part of every step. ViT-Tiny is the worked
+case from Chapter~\ref{chap:attention}'s numbers: four RTX 3060 at the
+benchmarked $919$ images a second each could take a $1024$-image step in
+about $280$\,ms, the reference takes $463$ and the verified path $573$. The
+verified path pays more for the same images because they cross a process
+boundary. The tfds pipeline runs in the shim, every batch is copied to
+the trainer as fp32, and some host-side steps send data back across it.
+The JAX trainer does the same work in one process, where those copies are
+fused away. That is the whole gap: its hours are $1.3$ to $1.5$ times the reference's on six
+of the seven rows and $1.85$ times on ResNet-34, and the proven graph
+itself steps faster than either trainer.
+
+The practical consequence is that core count limits this tier before the
+cards do, and a faster card makes it worse. On a rented A100 with 32
+vCPUs the same pipeline held the card to about $30\%$ utilization.
+Keeping the cards busy takes on the order of $64$ to $128$ cores, an
+estimate scaled from those two cases; on a desktop CPU the hours in
+Table~\ref{tab:track4_results} are what to expect. MobileNetV4
+(\S\ref{sec:mnv4_side_quest}) is the pair where the order flips: its
+reference is bound by its own input pipeline, and the verified path
+finishes in $91$ hours against $114$.
+
+\noindent
+\texttt{scripts/jobs/} also carries siblings of these rows that differ in
+precision or accumulation shape and never in recipe, plus
+\texttt{selftest}, which exercises the supervisor without a GPU.
+
+\prosesection{Side quests}
+
+Several chapters end in a variant that is rendered but is not an imagenet-tier runner,
+and the section heading says which of three kinds it is: a second recipe, a
+wider or deeper size, or an architecture the book uses once. They are
+collected here rather than in Table~\ref{tab:track4_runners} because they are
+side quests, not because they cannot start. All seven have job configs,
+launch like any imagenet-tier row, and are in \texttt{lake run imagenet} right
+after their chapter's row.
+Each row's section says where it stands.
+
+\begin{table}[H]
+\centering
+\caption{The side-quest renders: target, variant, job and section.}
+\label{tab:track4_side_quests}
+\small
+\begin{tabular}{@{}llll@{}}
+\textbf{Target} & \textbf{Variant} & \textbf{Job} & \textbf{Section} \\[2pt]
+\hline \\[-6pt]
+\texttt{resnet50-imagenet-verified}    & \texttt{a2} & \texttt{r50-a2-bf16-4gpu} & \S\ref{sec:r50_a2_a1_cost} \\
+\texttt{resnet50-imagenet-verified}    & \texttt{a1} & \texttt{r50-a1-bf16-4gpu} & \S\ref{sec:r50_a2_a1_cost} \\
+\texttt{mobilenetv4-imagenet-verified} & \texttt{full}, 500 ep & \texttt{mnv4-full-4gpu} & \S\ref{sec:mnv4_side_quest} \\
+\texttt{convnext-s-imagenet-verified}  & --- & \texttt{cnxs-default-emabf16-4gpu} & \S\ref{sec:convnext_sb} \\
+\texttt{convnext-b-imagenet-verified}  & --- & \texttt{cnxb-default-emabf16-4gpu} & \S\ref{sec:convnext_sb} \\
+\texttt{vit-s-imagenet-verified}       & --- & \texttt{vits-default-emabf16-4gpu} & \S\ref{sec:vit_sb} \\
+\texttt{vit-b-imagenet-verified}       & --- & \texttt{vitb-default-emabf16-4gpu} & \S\ref{sec:vit_sb} \\
+\end{tabular}
+\end{table}
+
+
 \section{Side quest: the A2 and A1 recipes}
 \label{sec:r50_a2_a1_cost}
 
@@ -8371,12 +8813,12 @@ For the fastest path through this book, the route is roughly:
     formalized and matches the codegen), but it's not the place to
     spend time if you're not specifically interested in BN. Spend
     time running as many MNIST and CIFAR demos as possible.
-  \item Read this chapter (Ch~\ref{chap:residual}, ResNet-34).
+  \item Read Chapter~\ref{chap:residual} (ResNet-34).
     Residual blocks are where the chain rule shows it can carry
     composition through arbitrarily deep architectures, and the proof
-    reduces to one additive-fan-in lemma you've already seen. Run
-    the ResNet-50 RSB-A3 ImageNet training demo
-    (\S\ref{sec:r50_pjrt}; about a day on four cards).
+    reduces to one additive-fan-in lemma you've already seen. Then run
+    this chapter's ResNet-50 RSB-A3 ImageNet training demo
+    (\S\ref{sec:in_runit}; about a day on four cards).
   \item Stop here. Assume Chapters \ref{chap:depthwise}--\ref{chap:attention}
     (MobileNet, EfficientNet, ConvNeXt, ViT) and the Bestiary
     (Chapters~\ref{chap:bestiary}--\ref{chap:bestiary_games}) are correct, because they all reuse the
@@ -8386,21 +8828,6 @@ For the fastest path through this book, the route is roughly:
 \end{itemize}
 
 \section{Recap}
-
-The residual block's backward is a sum: the branch's VJP plus the identity,
-or the projection's where the shapes change. That is additive fan-in, and
-with the global average pool, the stride-2 convolution and the stem pool it
-is everything ResNet needs. Theorems~\ref{thm:resnet34FullHasVJP}
-and~\ref{thm:resnet50FullHasVJP} are the full-depth networks at batch
-statistics, the seals say their backward is not degenerate at the trained
-width, the steps are tied (Theorems~\ref{thm:resnet34_step_tie}
-and~\ref{thm:resnet50_step_tie}), and the data-parallel twins
-(Theorem~\ref{thm:resnet34_sync_tie}) say four cards computing a synchronized
-step compute one card's step at four times the batch. This is also the
-chapter that sets the ImageNet pattern every later chapter repeats: a
-reference trainer, the verified path, the two side by side at the end,
-the recipe measured one ingredient at a time, and
-every later recipe stated as a diff from this one.
 
 ResNet-50 runs the two ends of the recipe ladder. On 2018 the two paths
 tie as ResNet-34's do, and on A3 the reference lands on the paper's
@@ -8634,7 +9061,7 @@ Figure~\ref{fig:depgraph_depthwise} is the dependency graph of this section.
 
 \begin{figure}[H]
 \centering
-\input{figures/depgraph/ch7}
+\input{figures/depgraph/ch8}
 \caption{Dependency graph of the depthwise chapter's theorems.}
 \label{fig:depgraph_depthwise}
 \end{figure}
@@ -10392,7 +10819,7 @@ Figure~\ref{fig:depgraph_se} is the dependency graph of this section.
 
 \begin{figure}[H]
 \centering
-\input{figures/depgraph/ch8}
+\input{figures/depgraph/ch9}
 \caption{Dependency graph of the squeeze-and-excitation chapter's theorems.}
 \label{fig:depgraph_se}
 \end{figure}
@@ -11595,7 +12022,7 @@ Figure~\ref{fig:depgraph_layernorm} is the dependency graph of this section.
 
 \begin{figure}[H]
 \centering
-\input{figures/depgraph/ch9}
+\input{figures/depgraph/ch10}
 \caption{Dependency graph of the LayerNorm chapter's theorems.}
 \label{fig:depgraph_layernorm}
 \end{figure}
@@ -12341,7 +12768,7 @@ The ResNet-34 trainer of Chapter~\ref{chap:residual} is the 2018-era recipe:
 the original paper's SGD with momentum plus the ``bag of tricks'' polish
 (cosine schedule, warmup, label smoothing, random-resized-crop). The 2022
 ConvNeXt recipe is DeiT's transformer-training procedure applied to a
-convnet. Where Chapter~\ref{chap:residual}'s RSB-A3 side quest showed the
+convnet. Where Chapter~\ref{chap:imagenet}'s RSB-A3 run showed the
 2018$\to$2021 jump on a fixed ResNet, Table~\ref{tab:cnx_vs_2018} shows the
 2018$\to$2022 jump with the block modernized in step. The recipe is this
 architecture's argument, so the table is the chapter in table form. The
@@ -12945,7 +13372,7 @@ Figure~\ref{fig:depgraph_matrix} is the dependency graph of this section.
 
 \begin{figure}[H]
 \centering
-\input{figures/depgraph/ch10_matrix_level_machinery}
+\input{figures/depgraph/ch11_matrix_level_machinery}
 \caption{Dependency graph of the matrix-level machinery.}
 \label{fig:depgraph_matrix}
 \end{figure}
@@ -13339,14 +13766,14 @@ the dependency graph of this section, in two halves.
 
 \begin{figure}[H]
 \centering
-\input{figures/depgraph/ch10_attention_proofs_1}
+\input{figures/depgraph/ch11_attention_proofs_1}
 \caption{Dependency graph of the attention proofs, part 1 of 2.}
 \label{fig:depgraph_attention_1}
 \end{figure}
 
 \begin{figure}[H]
 \centering
-\input{figures/depgraph/ch10_attention_proofs_2}
+\input{figures/depgraph/ch11_attention_proofs_2}
 \caption{Dependency graph of the attention proofs, part 2 of 2: multi-head attention and what is built on it.}
 \label{fig:depgraph_attention_2}
 \end{figure}
@@ -14640,7 +15067,7 @@ repeated augmentation, which ConvNeXt dropped; ConvNeXt's layer scale has
 no counterpart here.
 
 The other lever is the recipe on a fixed architecture, as
-Chapter~\ref{chap:residual}'s A3 table is for ResNet-50. ViT's headline
+Chapter~\ref{chap:imagenet}'s A3 table is for ResNet-50. ViT's headline
 numbers are pre-trained on JFT-300M or ImageNet-21k and fine-tuned, but
 the paper has one ImageNet-1k-only result too: its Table~3 recipe from
 scratch at $224$, followed by a fine-tune on the same data at $384$, which
@@ -20001,7 +20428,7 @@ suite      & \cellleft \texttt{scripts/platform/check.sh} & \cellleft the plugin
 mnist      & \cellleft \texttt{lake run mnist}       & \cellleft Lean and one plugin file & \emph{Getting started} \\[4pt]
 cifar      & \cellleft \texttt{lake run cifar}       & \cellleft the same & \emph{Getting started} \\[4pt]
 imagenette & \cellleft \texttt{lake run imagenette}; \texttt{imagenette-orin} on the Jetson  & \cellleft the same & \emph{Getting started} \\[4pt]
-imagenet   & \cellleft \texttt{lake run imagenet}    & \cellleft four cards, Python and tfds & Appendix~\ref{app:imagenet_tier} \\
+imagenet   & \cellleft \texttt{lake run imagenet}    & \cellleft four cards, Python and tfds & Chapter~\ref{chap:imagenet} \\
 \end{tabular}
 \end{table}
 
@@ -20011,7 +20438,7 @@ interpreter at training time: you download one shared library and run a Lean
 binary. Python appears twice before that, as the \texttt{pip} that fetches
 the plugin wheel and in the Imagenette download script, which resizes with
 Pillow; the shim is one \texttt{gcc} line. Only the ImageNet tier streams its
-data through Python, and it has Appendix~\ref{app:imagenet_tier} to itself.
+data through Python, and it has Chapter~\ref{chap:imagenet} to itself.
 
 \section*{Proofs only (no GPU needed)}
 
@@ -20154,7 +20581,7 @@ Appendix~\ref{app:verification}.
     \texttt{lake exe cache get} to populate the local cache. Without it the
     first build compiles all of Mathlib from source ($\sim$45 min), and with it
     oleans download in $\sim$30 seconds.
-  \item \textbf{\texttt{imagenet shim not found}} (ImageNet tier). The run refuses to start without its net's generated augmentation shim. Run \texttt{scripts/gen\_shims.sh}; Appendix~\ref{app:imagenet_tier}.
+  \item \textbf{\texttt{imagenet shim not found}} (ImageNet tier). The run refuses to start without its net's generated augmentation shim. Run \texttt{scripts/gen\_shims.sh}; Chapter~\ref{chap:imagenet}.
   \item \textbf{\texttt{lake run imagenet r34} or \texttt{r50} refuses with ``OLDER than the render''} (ImageNet tier). These two rows' precheck compares the binary's timestamp with its
     render's, and a regenerated render triggers it. \texttt{lake build <exe>}
     clears it; Table~\ref{tab:track4_runners} names each row's target.
@@ -20182,7 +20609,7 @@ lowerer.
 \cellleft \texttt{lake run mnist}, \texttt{cifar}, \texttt{imagenette} & \cellleft the tier's nets, every one & \cellleft the ladder above; \texttt{imagenette-orin} on the Jetson \\[4pt]
 \cellleft \texttt{lake run train <net> [gpu] [backend]} & \cellleft linear, mlp, cnn; cifar8w, cifar8w-bn, cifar8wb-bbn; r34, r50, mnv2, mnv4, enet, cnx, vit & \cellleft one chapter net; any \texttt{lean\_exe} name, or a prefix that picks out one net, also works \\[4pt]
 \cellleft \texttt{lake run demo <group> [entry] [args]} & \cellleft yolo [visdrone, neudet, neudet448]; signs; plant-leaf; rs-bands; brats [train, r34, predict, eval] (Chapter~\ref{chap:bestiary_nets}) \newline shakespeare [bigram, gpt]; ddpm [train, sample, score]; lidc [train, sample]; diffusion-2d; gw; ising; casp (Chapter~\ref{chap:bestiary_beyond}) \newline pong [env, dqn]; leduc [env, cfr]; ttt [env, alphazero, muzero] (Chapter~\ref{chap:bestiary_games}) & \cellleft one demo; a one-entry group takes its arguments straight after the group, and everything after the entry goes to the demo \\[4pt]
-\cellleft \texttt{lake run imagenet [start | once] [name ...]} & \cellleft r34, r50, a3, a2, a1, mnv2, mnv4, enet, cnx, cnxs, cnxb, vit, vits, vitb & \cellleft the ImageNet tier, Appendix~\ref{app:imagenet_tier}: with no name it plans, \texttt{start} supervises, \texttt{once} runs once; \texttt{list} names the jobs \\[4pt]
+\cellleft \texttt{lake run imagenet [start | once] [name ...]} & \cellleft r34, r50, a3, a2, a1, mnv2, mnv4, enet, cnx, cnxs, cnxb, vit, vits, vitb & \cellleft the ImageNet tier, Chapter~\ref{chap:imagenet}: with no name it plans, \texttt{start} supervises, \texttt{once} runs once; \texttt{list} names the jobs \\[4pt]
 \cellleft \texttt{lake run bench [plan] <name ...|all>} & \cellleft the same & \cellleft the net's verified job and its JAX reference, timed against each other; \texttt{--jax} or \texttt{--verified} for one side \\
 \end{tabular}
 \end{table}
@@ -20273,11 +20700,12 @@ Chapter & Contracts & Witnesses & Steps & New primitive / result \\
 4 (MNIST: 2D)     & 3  & 1   & 2 & conv2d, maxPool2, whole-net MNIST CNN; witness at trained weights; the four conv updates are the certified steps; SGD descends on \(W_2\) \\
 5 (CIFAR: BN)     & 6  & 1   & 8 & per-channel BN (flat $+$ NCHW) and BN at batch statistics; CIFAR whole-nets at 2 convs and at 8 convs $\pm$BN; a hand-built tiny witness; conv and BN updates tied, the 8-conv step tied with and without BN; the batch-statistics step tied node by node, its chain the whole-net VJP, its nodes the loss's derivatives; SGD descends at the last conv \\
 6 (ResNet-34)     & 9  & 3   & 7 & residual ($+$proj), GAP, stride-2 conv ($+$its weight grad), the $3 \times 3$/s2 stem pool, whole-net \texttt{cnn}; \textbf{full-depth ResNet-34 and ResNet-50} at batch statistics; witnesses: a hand-built BN CNN, and the full-width ResNet-34 and ResNet-50 at $224 \times 224$ (ResNet-50 also at 160) with a non-zero backward; both batched steps tied (ResNet-50 also at BCE), both sync-BN twins, the ResNet-50 backward chain is the VJP, both steps' gradient nodes are the loss's derivative \\
-7 (MobileNetV2)   & 6  & 2   & 8 & ReLU6, depthwise (stride 1$+$2); \texttt{mobilenetv2} at representative depth and at \textbf{all 17 blocks} at batch statistics; \textbf{\mbox{MobileNetV4}} at full depth; witnesses: full-width V2 and V4 at $224 \times 224$ with a non-zero backward; both steps tied, both sync-BN twins, both backward chains are the VJP, both steps' gradient nodes are the loss's derivative \\
-8 (EfficientNet)  & 5  & --- & 4 & swish, sigmoid, SE, whole-net at representative depth, \textbf{full B0} (16 \mbox{MBConv} blocks); step tied, sync-BN twin, the backward chain is the VJP, the gradient nodes are the loss's derivative \\
-9 (ConvNeXt)      & 6  & --- & 3 & GELU (tanh and exact, one record), LayerNorm, layer-scale, the $4 \times 4$/s4 patchify conv, whole-net at representative depth, \textbf{full ConvNeXt-T} (18 blocks); step tied, the backward chain is the VJP, the gradient nodes are the loss's derivative \\
-10 (ViT)          & 6  & --- & 4 & MHSA, block, vector LayerNorm and its block, \textbf{every depth $k$} (ViT-Tiny is $k = 12$), \texttt{vitFull}; the emitted graph denotes the tower, step tied, the backward chain is the VJP, the gradient nodes are the loss's derivative \\
-5--7 (optimizers) & --- & --- & 5 & Nesterov momentum and AdamW (Chapter~\ref{chap:bn}), LAMB, the global-norm clip and gradient accumulation (Chapter~\ref{chap:residual}), RMSProp in TensorFlow's form and the EMA shadow (Chapter~\ref{chap:depthwise}): each emitted update denotes its update law on the gradient node it consumes \\
+7 (ImageNet, once) & --- & --- & --- & no new statement: ResNet-50 under RSB-A3 on four cards, on Chapter~\ref{chap:residual}'s theorems \\
+8 (MobileNetV2)   & 6  & 2   & 8 & ReLU6, depthwise (stride 1$+$2); \texttt{mobilenetv2} at representative depth and at \textbf{all 17 blocks} at batch statistics; \textbf{\mbox{MobileNetV4}} at full depth; witnesses: full-width V2 and V4 at $224 \times 224$ with a non-zero backward; both steps tied, both sync-BN twins, both backward chains are the VJP, both steps' gradient nodes are the loss's derivative \\
+9 (EfficientNet)  & 5  & --- & 4 & swish, sigmoid, SE, whole-net at representative depth, \textbf{full B0} (16 \mbox{MBConv} blocks); step tied, sync-BN twin, the backward chain is the VJP, the gradient nodes are the loss's derivative \\
+10 (ConvNeXt)     & 6  & --- & 3 & GELU (tanh and exact, one record), LayerNorm, layer-scale, the $4 \times 4$/s4 patchify conv, whole-net at representative depth, \textbf{full ConvNeXt-T} (18 blocks); step tied, the backward chain is the VJP, the gradient nodes are the loss's derivative \\
+11 (ViT)          & 6  & --- & 4 & MHSA, block, vector LayerNorm and its block, \textbf{every depth $k$} (ViT-Tiny is $k = 12$), \texttt{vitFull}; the emitted graph denotes the tower, step tied, the backward chain is the VJP, the gradient nodes are the loss's derivative \\
+5--8 (optimizers) & --- & --- & 5 & Nesterov momentum and AdamW (Chapter~\ref{chap:bn}), LAMB, the global-norm clip and gradient accumulation (Chapter~\ref{chap:residual}), RMSProp in TensorFlow's form and the EMA shadow (Chapter~\ref{chap:depthwise}): each emitted update denotes its update law on the gradient node it consumes \\
 \hline
                   & \textbf{44} & \textbf{9} & \textbf{45} & total \textbf{98} \\
 \hline
@@ -20959,253 +21387,6 @@ builds, the gradients are right over the reals. Everything past that is an oracl
 has to agree.
 
 
-\chapter{The ImageNet tier}
-\label{app:imagenet_tier}
-\label{sec:getting_started_track4}
-
-The imagenet rung of Table~\ref{tab:getting_started_tracks}, the scale tier. Six
-networks train on full ImageNet-1k off the same certified renderer as their
-Imagenette counterparts, in the chapter order the \texttt{imagenette} tier uses. Every row trains
-on four 16\,GB cards; a 12\,GB card runs all but ConvNeXt-B and ViT-B, whose
-steps peak above it. A row is a (network, recipe) pair rather than a network
---- ResNet-50 has a row per recipe --- and the recipe is the middle field of
-the job's own name.
-
-\begin{table}[H]
-\centering
-\caption{The imagenet tier's ImageNet-1k targets, their recipes and their job configs.}
-\label{tab:track4_runners}
-\begin{tabular}{@{}lll@{}}
-\textbf{Target} & \textbf{Recipe} & \textbf{Job config} \\[2pt]
-\hline \\[-6pt]
-\texttt{resnet34-imagenet-verified}     & \texttt{default} (the 2018 recipe) & \texttt{r34-default-bf16-4gpu} \\
-\texttt{resnet50-imagenet-verified}     & \texttt{2018}                      & \texttt{r50-2018-bf16-4gpu} \\
-\texttt{resnet50-imagenet-verified}     & \texttt{a3} (RSB-A3, train@$160$)  & \texttt{r50-a3-wxclip4x128-bf16-4gpu} \\
-\texttt{mobilenetv2-imagenet-verified}  & \texttt{default}                   & \texttt{mnv2-default-4gpu} \\
-\texttt{efficientnet-imagenet-verified} & \texttt{default}                   & \texttt{enet-default-4gpu} \\
-\texttt{convnext-imagenet-verified}     & \texttt{default} (the official recipe) & \texttt{cnx-default-emabf16-4gpu} \\
-\texttt{vit-imagenet-verified}          & \texttt{default} (DeiT-Ti)         & \texttt{vit-default-emabf16-4gpu} \\
-\end{tabular}
-\end{table}
-
-\noindent Every row has run. Table~\ref{tab:track4_results} is the seven
-pairs in one place, each row's chapter table the source.
-
-\begin{table}[H]
-\centering
-\caption{The imagenet tier's results: the reference trainer and the verified path on ImageNet-1k's $50{,}000$ validation images, each pair under the protocol its chapter table states (Tables~\ref{tab:r34_paths}, \ref{tab:r50_paths}, \ref{tab:mnv2_paths}, \ref{tab:enet_paths}, \ref{tab:cnx_paths} and~\ref{tab:vit_paths}). Hours are four-card wall-clock, reference / verified: $\dagger$ four RTX 4060 Ti, $\ddagger$ four RTX 3060.}
-\label{tab:track4_results}
-\small
-\begin{tabular}{@{}l l r r r r r r@{}}
- & & & \multicolumn{2}{c}{reference (JAX)} & \multicolumn{2}{c}{verified path (PJRT)} & \\
-\textbf{Network} & \textbf{Recipe} & \textbf{Epochs} & top-1 & top-5 & top-1 & top-5 & \textbf{Hours} \\[2pt]
-\hline \\[-6pt]
-ResNet-34       & 2018       &  90 & 73.98 & 91.70 & 74.14 & 91.85 & 12.7 / 23.5$^{\dagger}$ \\
-ResNet-50       & 2018       &  90 & 77.01 & 93.51 & 76.99 & 93.51 & 22.2 / 30.1$^{\dagger}$ \\
-ResNet-50       & RSB-A3     & 100 & 78.14 & 93.70 & 77.99 & 93.69 & 14.0 / 21.0$^{\ddagger}$ \\
-MobileNetV2     & TF-slim    & 420 & 71.84 & 90.53 & 71.69 & 90.52 & 48.7 / 63.7$^{\dagger}$ \\
-EfficientNet-B0 & TensorFlow & 350 & 77.17 & 93.39 & 77.21 & 93.46 & 42.5 / 65.1$^{\ddagger}$ \\
-ConvNeXt-T      & official   & 300 & 81.99 & 95.87 & 82.15 & 95.91 & 74.1 / 102.7$^{\ddagger}$ \\
-ViT-Tiny        & DeiT-Ti    & 300 & 71.64 & 90.98 & 71.61 & 90.95 & 48.3 / 62.6$^{\ddagger}$ \\
-\end{tabular}
-\end{table}
-
-\noindent All seven pairs tie, within two tenths of a point on top-1
-either way.
-
-\medskip\noindent\textbf{Both paths wait on the host's CPU, and the
-verified path waits longer.} Decoding and augmenting $1.28$M images an
-epoch is CPU work, and on a 16-core workstation the data pipeline sets the
-pace, with the cards idle for part of every step. ViT-Tiny is the worked
-case from Chapter~\ref{chap:attention}'s numbers: four RTX 3060 at the
-benchmarked $919$ images a second each could take a $1024$-image step in
-about $280$\,ms, the reference takes $463$ and the verified path $573$. The
-verified path pays more for the same images because they cross a process
-boundary. The tfds pipeline runs in the shim, every batch is copied to
-the trainer as fp32, and some host-side steps send data back across it.
-The JAX trainer does the same work in one process, where those copies are
-fused away. That is the whole gap: its hours are $1.3$ to $1.5$ times the reference's on six
-of the seven rows and $1.85$ times on ResNet-34, and the proven graph
-itself steps faster than either trainer.
-
-The practical consequence is that core count limits this tier before the
-cards do, and a faster card makes it worse. On a rented A100 with 32
-vCPUs the same pipeline held the card to about $30\%$ utilization.
-Keeping the cards busy takes on the order of $64$ to $128$ cores, an
-estimate scaled from those two cases; on a desktop CPU the hours in
-Table~\ref{tab:track4_results} are what to expect. MobileNetV4
-(\S\ref{sec:mnv4_side_quest}) is the pair where the order flips: its
-reference is bound by its own input pipeline, and the verified path
-finishes in $91$ hours against $114$.
-
-\noindent
-\texttt{scripts/jobs/} also carries siblings of these rows that differ in
-precision or accumulation shape and never in recipe, plus
-\texttt{selftest}, which exercises the supervisor without a GPU.
-
-\section*{How the numbers are scored}
-
-Every top-1 and top-5 in this book follows one validation protocol, the
-one \texttt{timm} implements for ``ResNet Strikes Back'' (Wightman et
-al.\ 2021, \href{https://arxiv.org/abs/2110.00476}{arXiv:2110.00476}), so
-that a number here and a number there are answers to the same question.
-Five things are matched, and each uses \texttt{timm} as the reference:
-
-\begin{itemize}
-  \item \textbf{The center-crop ratio is read from \texttt{timm}'s own
-    model configuration}, not from a global default.
-    \texttt{resnet50.a1\_in1k}, \texttt{a2\_in1k} and \texttt{a3\_in1k}
-    all resolve \texttt{crop\_pct} $= 0.95$; the $2018$ torchvision
-    weights (\texttt{tv\_in1k}) resolve $0.875$. Both values appear in
-    this book, attached to the recipe each belongs to.
-  \item \textbf{The field of view is \texttt{timm}'s.} The whole image
-    is resized so its shorter side is
-    $\mathrm{img\_size}/\mathrm{crop\_pct}$ and then center-cropped.
-    The other order, a centered square of side
-    $\mathrm{crop\_pct} \cdot \min(h,w)$ resized to the evaluation
-    resolution, ends on the same field of view and measures
-    $0.02$--$0.04$ points away.
-  \item \textbf{Top-5 is the true label's rank}, matching the
-    reference's own $\sum \mathbb{1}[\ell_i > \ell_y] < 5$, and the
-    train/test resolution split is the recipe's (RSB-A3 trains at $160$
-    and evaluates at $224$).
-  \item \textbf{The resampler is \texttt{timm}'s.} Validation resizes
-    the whole image so its shorter side is
-    $\mathrm{img\_size}/\mathrm{crop\_pct}$ and only then center-crops,
-    which is \texttt{timm}'s order rather than the Google/TPU
-    ``Inception'' crop-then-resize; and both that resize and the
-    training \texttt{RandomResizedCrop} run antialiased, because
-    PIL antialiases when downscaling and \texttt{tf.image.resize} does
-    not by default. The two have to move together: a network partly
-    fits the aliasing of the resampler it trained under, so matching
-    only the evaluation side would be worse than matching neither.
-    Antialiased \texttt{tf.image.resize} agrees with PIL to a mean
-    $|\Delta|$ of $0.30$ of $255$, flat across the whole range of
-    downscale ratios ImageNet's validation set spans.
-  \item \textbf{Each net can also be scored at \texttt{timm}'s test
-    resolution.} \texttt{timm} validates many of its pretrained weights
-    at a size other than the one they trained at --- $288 / 1.0$ for
-    RSB-A1/A2 and ConvNeXt, $256 / 1.0$ for MNv4-Conv-M --- and the
-    resize-then-crop above takes that size and crop as parameters, read
-    from the pinned \texttt{timm} into
-    \texttt{jax/timm\_eval\_protocols.json}. The reference forward
-    accepts any size; the verified number comes from a verified graph
-    rendered at the test size, never from the JAX forward on converted
-    weights. The ImageNet chapters report each run's own evaluation at
-    the recipe's training size; the test-resolution scorer is for
-    comparing a checkpoint against \texttt{timm}'s.
-\end{itemize}
-
-\section*{This tier needs Python}
-
-ImageNet data does not sit in a directory the way MNIST and Imagenette do. It
-is streamed from tfds through a generated per-net shim, a Python
-script emitted from that net's own reference \texttt{TrainConfig}, so the
-augmentation the verified trainer consumes is the augmentation its
-JAX reference trains on by construction, and
-\texttt{scripts/shim\_wiring\_gate.py} checks the pairing. Generate them
-before the first run:
-
-\begin{verbatim}
-scripts/gen_shims.sh
-\end{verbatim}
-
-Each net names its own shim, and the driver refuses to start if the named file
-is absent.
-
-\section*{Running one}
-
-One card is the smoke test, every knob at the driver's default:
-
-\begin{verbatim}
-LEAN_MLIR_MEM_FRACTION=0.97 lake run train resnet34-imagenet-verified
-\end{verbatim}
-
-The defaults are the recipe: the \texttt{mom256} render at batch $256$, a
-peak learning rate of $0.1$, $90$ epochs. The one knob a single card needs
-is the allocator's: at batch $256$ the fp32 step peaks above the
-$11.68$\,GiB the PJRT shim reserves by default on a 16\,GB card, and
-$0.97$ reserves $15.11$. The four-card run never sets a knob by hand; its
-job's config carries them all. Table~\ref{tab:imagenet_knobs} is what it
-carries.
-
-\begin{table}[H]
-\centering
-\caption{The knobs a job's config sets; the one-card smoke test is where you set them yourself.}
-\label{tab:imagenet_knobs}
-\small
-\begin{tabular}{@{}p{0.3\textwidth}p{0.3\textwidth}p{0.34\textwidth}@{}}
-\textbf{Variable} & \textbf{Sets} & \textbf{Note} \\[2pt]
-\hline \\[-6pt]
-\cellleft \texttt{LEAN\_MLIR\_MEM\_FRACTION} & \cellleft the device memory the shim reserves & \cellleft $0.97$ on a 16\,GB card at batch 256 \\[4pt]
-\cellleft \texttt{LEAN\_MLIR\_VARIANT} & \cellleft which render the driver loads & \cellleft the batch is baked into the graph, not a runtime dimension \\[4pt]
-\cellleft \texttt{LEAN\_MLIR\_BATCH} & \cellleft the batch that variant was rendered at & \cellleft a mismatch is a shape error at the first invoke \\[4pt]
-\cellleft \texttt{LEAN\_MLIR\_BASE\_LR\_U} & \cellleft the base learning rate, in millionths & \cellleft \texttt{100000} = 0.1; an integer because this toolchain has no \texttt{String.toFloat?} \\[4pt]
-\cellleft \texttt{LEAN\_MLIR\_EPOCHS} & \cellleft the schedule's length & \cellleft \texttt{LEAN\_MLIR\_MAX\_EPOCHS} only caps a longer schedule, for a checkpointed prefix \\[4pt]
-\cellleft \texttt{PJRT\_REPLICAS} and \texttt{LEAN\_MLIR\_REPLICAS} & \cellleft data parallelism: the shim's client and compile options, and the driver's data-parallel invoke & \cellleft set only one and the run fails with ``compiled for $N$ replicas''; the job configs set both \\[4pt]
-\cellleft \texttt{LEAN\_MLIR\_LOWERER} & \cellleft \texttt{xla} or \texttt{iree} & \cellleft collectives exist only on the PJRT path, so this tier is XLA-only \\
-\end{tabular}
-\end{table}
-
-\noindent ResNet-50's driver defaults to the AdamW rate $0.001$ and its 2018
-render is heavy-ball, so left unset there it under-steps by
-$\sim$100$\times$, which looks like a broken render rather than a wrong
-knob. One card is the shape for a smoke test, not for the schedule. The
-four-card one, with every knob taken from the job's own config, is
-\texttt{lake run imagenet once r34}; without \texttt{once} it only plans, and
-prints the wall-clock on file --- the next section.
-
-\section*{Running one for days}
-
-These are multi-day runs, so they go through a supervisor
-(\texttt{scripts/supervise.sh}) that owns the device list, the epoch budget and
-the restart policy, and the row's short name is the command
-(\texttt{lake run imagenet list} has them, with the job behind each):
-
-\begin{verbatim}
-lake run imagenet r34            # precheck and wall-clock on file; runs nothing
-lake run imagenet start r34      # supervised: resumes, restarts on AER/heat/stall
-lake run imagenet once r34       # one foreground run, the job's env, no restarts
-lake run imagenet                # every row's plan, in chapter order; runs nothing
-lake run imagenet start          # the rows in order, each resuming from its checkpoint
-\end{verbatim}
-
-\noindent \texttt{lake run imagenet} is the tier itself, the ladder's top rung.
-With no arguments it only plans, because its fourteen rows --- the seven of
-Table~\ref{tab:track4_runners} and the seven side quests of
-Table~\ref{tab:track4_side_quests} --- are weeks of four-card time;
-\texttt{start} is the confirmation.
-
-\section*{Side quests}
-
-Several chapters end in a variant that is rendered but is not an imagenet-tier runner,
-and the section heading says which of three kinds it is: a second recipe, a
-wider or deeper size, or an architecture the book uses once. They are
-collected here rather than in Table~\ref{tab:track4_runners} because they are
-side quests, not because they cannot start. All seven have job configs,
-launch like any imagenet-tier row, and are in \texttt{lake run imagenet} right
-after their chapter's row.
-Each row's section says where it stands.
-
-\begin{table}[H]
-\centering
-\caption{The side-quest renders: target, variant, job and section.}
-\label{tab:track4_side_quests}
-\small
-\begin{tabular}{@{}llll@{}}
-\textbf{Target} & \textbf{Variant} & \textbf{Job} & \textbf{Section} \\[2pt]
-\hline \\[-6pt]
-\texttt{resnet50-imagenet-verified}    & \texttt{a2} & \texttt{r50-a2-bf16-4gpu} & \S\ref{sec:r50_a2_a1_cost} \\
-\texttt{resnet50-imagenet-verified}    & \texttt{a1} & \texttt{r50-a1-bf16-4gpu} & \S\ref{sec:r50_a2_a1_cost} \\
-\texttt{mobilenetv4-imagenet-verified} & \texttt{full}, 500 ep & \texttt{mnv4-full-4gpu} & \S\ref{sec:mnv4_side_quest} \\
-\texttt{convnext-s-imagenet-verified}  & --- & \texttt{cnxs-default-emabf16-4gpu} & \S\ref{sec:convnext_sb} \\
-\texttt{convnext-b-imagenet-verified}  & --- & \texttt{cnxb-default-emabf16-4gpu} & \S\ref{sec:convnext_sb} \\
-\texttt{vit-s-imagenet-verified}       & --- & \texttt{vits-default-emabf16-4gpu} & \S\ref{sec:vit_sb} \\
-\texttt{vit-b-imagenet-verified}       & --- & \texttt{vitb-default-emabf16-4gpu} & \S\ref{sec:vit_sb} \\
-\end{tabular}
-\end{table}
-
-
 \chapter{Data availability}
 \label{app:data}
 
@@ -21260,57 +21441,7 @@ column is the canonical reference.
 so the repository ships no fetch script. See the build notes below.
 \normalsize
 
-\medskip\noindent\textbf{Building the ImageNet-1k TFDS dataset.} The
-\nolinkurl{image-net.org} download is account-gated and slow, so in
-practice the two LSVRC-2012 tarballs are most easily fetched from Academic
-Torrents
-(\href{https://academictorrents.com/collection/imagenet}{academictorrents.com/collection/imagenet}):
-the
-\href{https://academictorrents.com/details/a306397ccf9c2ead27155983c254227c0fd938e2}{training-set
-torrent} ($\sim$138\,GB) and the
-\href{https://academictorrents.com/details/5d6d0df7ed81efd49ca99ea4737e0ae5e3a5f2e5}{validation-set
-torrent} ($\sim$6.3\,GB), both Russakovsky et al.\ (2015). Each torrent is
-a single \texttt{.tar}: \texttt{ILSVRC2012\_img\_train.tar} is itself a
-tar of 1000 per-class tars (\texttt{n01440764.tar}, \ldots) and
-\texttt{ILSVRC2012\_img\_val.tar} holds the 50{,}000 validation JPEGs.
-You never unpack them. TFDS reads the nested tars directly.
-Drop both files, as-is, into TFDS's manual-download directory and let the
-standard builder do the rest:
-
-\begin{verbatim}
-# place the two tarballs (no extraction):
-#   ~/tensorflow_datasets/downloads/manual/ILSVRC2012_img_train.tar
-#   ~/tensorflow_datasets/downloads/manual/ILSVRC2012_img_val.tar
-python -c "import tensorflow_datasets as tfds; \
-           tfds.builder('imagenet2012').download_and_prepare()"
-\end{verbatim}
-
-\noindent That validates, shuffles, and reshards into version
-\textbf{5.1.0} under
-\texttt{\textasciitilde/tensorflow\_datasets/imagenet2012/5.1.0/}:
-1{,}281{,}167 training images across 1024 tfrecord shards (147.90\,GB)
-and 50{,}000 validation images across 64 shards (6.74\,GB), which is the
-exact layout every ImageNet trainer in this book consumes. Budget disk
-accordingly: the raw tarballs ($\sim$144\,GB) plus the 5.1.0 output
-($\sim$155\,GB) plus TFDS's intermediate extraction mean you want roughly
-\textbf{500\,GB of free space} to prepare it in one pass. Budget host
-memory too. Neither trainer holds the dataset in process, but a run reads
-every shard every epoch, and the kernel's page cache keeps as much of the
-$155$\,GB resident as the box has to spare; below that, part of every
-epoch comes back off disk. On top sit the producer processes that feed
-the verified trainer (\texttt{SHIM\_WORKERS}, four for most nets, eight
-for the RandAugment recipes), each a \texttt{tf.data} pipeline that
-settles at roughly $5$--$8$\,GB once its buffers fill, and the trainer
-itself at about $2.5$\,GB. A four-producer run therefore wants
-\textbf{${\sim}190$\,GB of RAM} to keep the whole dataset in memory, and
-runs in $168$ with the difference streaming from disk. From there
-neither path loads images itself: the reference trainer and the verified
-path's generated shim both call
-\texttt{tfds.load('imagenet2012', split=\ldots, data\_dir=\ldots)} and
-stream through \texttt{tfds.as\_numpy}, so TFDS's \texttt{tf.data}
-pipeline carries the loading (parallel shard reads, JPEG decode,
-prefetch, all engineered to scale), and we inherit that performance work
-without doing any of it.
+\medskip\noindent Building the ImageNet-1k TFDS dataset from the two tarballs is \S\ref{sec:in_data}.
 
 \section*{Demo datasets}
 
