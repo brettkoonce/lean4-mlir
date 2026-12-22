@@ -34,6 +34,9 @@ CUTS = [["ax:mhsaHasVJPMat"],
         ["thm:cifar_fold", "thm:cifar_loss_grad", "thm:cifar_bn_fold", "thm:cifar8_step_tie",
          "thm:cifar8_step_tieG", "thm:cifar8bbn_step_tie", "thm:cifar8_sgd_descends",
          "thm:optimizer_tails_faithful"]]
+# Chapters whose statements sit in more than one section (the layer's VJP, then the train
+# step after the MLIR) and still get one figure, at the head of the first.
+ONE_FIGURE = {'MNIST: linear classifier', 'MNIST: 1D MLP', 'MNIST: 2D CNN'}
 BASE = 7.0          # label font size at scale 1, points (portals 5.5)
 HUB = 8             # a source feeding this many boxes of its own figure keeps its box, drops its arrows
 
@@ -47,7 +50,9 @@ def parse(tex):
             chapters.append(m.group(2)); ch = len(chapters) - 1; sec = ''
             if not m.group(1): num += 1; nums[ch] = num if num > 0 else None
             continue
-        if m.group(3) is not None: sec = m.group(3); continue
+        if m.group(3) is not None:
+            if chapters and chapters[ch] not in ONE_FIGURE: sec = m.group(3)
+            continue
         body = m.group(5)
         lab = re.search(r'\\label\{([^}]*)\}', body); ln = re.search(r'\\lean\{([^}]*)\}', body)
         if not lab or not ln or ln.group(1).strip().startswith('Layer.'): continue

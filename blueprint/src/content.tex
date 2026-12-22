@@ -295,6 +295,9 @@ convolution, and normalization. The second half climbs the ladder to ViT.
 Each chapter opens by running its network and closes with a recap, and
 between them are the theorems, the example on real data with its lever
 (the one setting the experiment varies, everything else fixed), and the MLIR.
+Chapters~\ref{chap:tensor}--\ref{chap:cnn} keep those in fixed slots, the
+same six in the same order: the run, the new layer and its VJP, the MLIR, the
+train step, the results, the recap.
 From Chapter~\ref{chap:residual} on, each chapter also carries an ImageNet
 recipe, trained once through the JAX reference and once through the
 verified trainer, and the two scored against each other.
@@ -880,6 +883,7 @@ and 10 classes it is small enough to train on a laptop CPU in minutes
 while still being a real learning problem.
 
 \section{Run it first}
+\label{sec:linear_runit}
 
 Before any of the math, train the thing. Four commands and about three
 seconds of GPU time:
@@ -923,6 +927,32 @@ Twelve epochs at about 224\,ms each, and 92.10\% on the full
 MNIST, and LeCun's original 1998 benchmark put the plain linear classifier
 at 88\%, and at about 92\% with deskewed inputs.
 
+Table~\ref{tab:linear_run} is the run as a table. Chapters~\ref{chap:mlp}
+and~\ref{chap:cnn} fill in the same fields, so the three runs can be read
+against each other.
+
+\begin{table}[H]
+\centering
+\caption{The linear classifier's run, in the fields each of the first three chapters reports.}
+\label{tab:linear_run}
+\small
+\begin{tabular}{@{}p{3.4cm} p{10.2cm}@{}}
+\textbf{Field} & \textbf{This chapter} \\[2pt]
+\hline \\[-6pt]
+Dataset & MNIST \\[3pt]
+Train / test & 60,000 / 10,000 images \\[3pt]
+Network & one dense layer, $784 \to 10$ \\[3pt]
+Parameters & 7,850 \\[3pt]
+Epochs & 12 \\[3pt]
+Batch size & 128 \\[3pt]
+Optimizer & SGD at rate $0.1$ on the batch-mean loss \\[3pt]
+Initialization & zeros, so there is no seed \\[3pt]
+Hardware & one RTX 4060 Ti \\[3pt]
+Time & about 224\,ms an epoch \\[3pt]
+Result & 92.10\% top-1, 95\% interval 91.56--92.61 \\[3pt]
+\end{tabular}
+\end{table}
+
 The bracketed interval is worth reading once, because every accuracy in
 this book carries one. 92.10\% is 9,210 images out of 10,000, and a
 different 10,000 handwritten digits would not have given exactly that
@@ -941,20 +971,156 @@ and nothing at all by epoch 12. Every later chapter has a real spread
 across seeds and reports it. This one has none to report, which makes it
 the cleanest baseline in the book to start from.
 
-\section{The theorems}
+\prosesection{What you just ran}
+
+The smallest network that learns: a single dense layer mapping
+784-dim images to 10-dim logits, trained with softmax cross-entropy
+and plain SGD. About 7,850 parameters. \(\sim\)92\% test accuracy
+in seconds. Figure~\ref{fig:mnist_linear_arch} is the whole network.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  >={Stealth[length=1.8mm]},
+  every node/.style={font=\sffamily\scriptsize},
+  col/.style    = {align=center, rounded corners=2pt, inner sep=2pt, minimum height=0.62cm, minimum width=4.2cm},
+  io/.style     = {col, draw=blue!55!black,   fill=blue!8},
+  head/.style   = {col, draw=red!60!black,    fill=red!8},
+  logits/.style = {col, draw=green!50!black,  fill=green!14, very thick},
+  arr/.style    = {->, thick, gray!60, shorten >=1pt, shorten <=1pt},
+]
+  % Vertical layer column: the whole "network" is one dense layer.
+  \node[io]                           (input) {Input \;\; $28\times28$ flatten $\to 784$};
+  \node[head, below=0.24cm of input]  (d1)    {\textbf{Dense} $784\to10$ \;(identity)};
+  \node[logits, below=0.24cm of d1]   (out)   {Logits \;\; 10 classes, softmax-CE};
+  \foreach \a/\b in {input/d1, d1/out}
+     \draw[arr] (\a) -- (\b);
+\end{tikzpicture}
+\caption{The MNIST linear classifier: one dense layer from the flattened image to ten logits.}
+\label{fig:mnist_linear_arch}
+\end{figure}
+
+\proseparagraph{The forward pass and loss, in math.}
+For an input image \(x \in \R^{784}\) and true class index
+\(t \in \{0, \dots, 9\}\):
+\begin{align*}
+  z &= W x + b
+    &&\text{(dense layer; \(W \in \R^{10 \times 784}\), \(b \in \R^{10}\))} \\
+  \hat{y}_i &= \mathrm{softmax}(z)_i = \frac{e^{z_i}}{\sum_j e^{z_j}}
+    &&\text{(class probabilities)} \\
+  \ell(W, b;\, x, t) &= -\log \hat{y}_t
+    &&\text{(cross-entropy on the true class)}
+\end{align*}
+The trainable parameters are \(W\) and \(b\), which is 7,850 floats
+in total.
+
+\proseparagraph{The same thing, as a \texttt{VerifiedNetSpec}.}
+\begin{verbatim}
+def linearVerified : VerifiedNetSpec where
+  name     := "MNIST-Linear"
+  slug     := "linear"
+  inC      := 1
+  imageH   := 28
+  imageW   := 28
+  data     := .mnist
+  layers   := [.dense 784 10]
+  blurb    := "MNIST-Linear via the VERIFIED renderer
+                (pretty∘emit) → %LOWERER% → GPU"
+\end{verbatim}
+
+The layer emits raw logits \(z = W x + b\). Softmax and cross-entropy
+are added by the training driver, because this is a classification
+task. The \texttt{slug} names the committed render, so this spec is
+bound to \texttt{verified\_mlir/linear\_train\_step.mlir} and
+\texttt{linear\_fwd.mlir}, which are the two files the run at the top of
+the chapter compiled. The \texttt{blurb} is the banner the run prints
+before its first epoch, \texttt{\%LOWERER\%} filled in with whichever
+lowerer was selected; it is one line in the source and wrapped here.
+
+\proseparagraph{What \texttt{.dense 784 10} contributes.} Layers are
+constructors of a \texttt{VLayer} inductive, and one function,
+\texttt{toSpecs}, says what each contributes to the parameter list as
+\texttt{(dims, initKind)} pairs --- \texttt{0} is He(fan-in), \texttt{1}
+is ones, \texttt{2} is zeros:
+
+\begin{verbatim}
+def toSpecs : VLayer -> Array (Array Nat × Nat)
+  | dense ic oc => #[(#[ic,oc],0),(#[oc],2)]
+  | ...
+\end{verbatim}
+
+\noindent Two tensors: a $784 \times 10$ weight matrix and a length-10
+bias. That is this network's entire parameter list, and \texttt{d0}, the
+input width the render needs, is derived from the same list rather than
+declared separately. Every chapter after this one adds an arm to that
+match. None of them changes this one, so this is the last time you will
+see it.
+
+The init codes are the shared driver's defaults, and this chapter is the
+one place they do not apply. \texttt{trainLinear} sets both tensors to
+zero outright rather than reading them off \texttt{toSpecs}, which is why
+the run above lands on the same accuracy whatever the
+seed. From Chapter~\ref{chap:mlp} onward the codes apply as written.
+
+That binding is why the type exists. The spec lives in
+\texttt{LeanMlir/Verified/NetsCore.lean} rather than beside the trainer,
+because the theorem and the program have to name the same object. In
+\texttt{LeanMlir/Proofs/SpecVJP.lean}:
+
+\begin{verbatim}
+noncomputable def linearVerifiedHasVJP (W : Mat 784 10) (b : Vec 10) :
+    HasVJP (denoteLinear linearVerified.layers W b) :=
+  denseHasVJP W b
+\end{verbatim}
+
+Read the type. The VJP is proved for the denotation of
+\texttt{linearVerified.layers}, and that is the same field the trainer
+reads to build its graph. Copy the layer list into a second definition
+and the proof would be about a different network than the one that runs.
+
+\proseparagraph{The whole program.}
+The trainer is 58 lines including its docstring and module header, so here
+it is entire, with the comments and the header stripped:
+
+\begin{verbatim}
+import LeanMlir.Verified.NetsCore
+import LeanMlir.Verified.Train
+
+def linearConfig : VerifiedConfig where
+  epochs    := 12
+  batchSize := 128
+
+def main (argv : List String) : IO Unit :=
+  linearVerified.toNet.trainLinear linearConfig (argv.head?.getD "data")
+\end{verbatim}
+
+That is \texttt{apps/mnist/MainMnistLinearVerified.lean}, all of it. One
+spec, one config, one call: \texttt{toNet} lowers the spec to the runtime
+net the driver consumes, and \texttt{trainLinear} trains it. The GPU backend does not appear in it at all,
+because the shim is opened with \texttt{dlopen} at run time.
+
+Notice also what \texttt{linearConfig} does not carry: a learning rate.
+The real rate is baked into
+\texttt{verified\_mlir/linear\_train\_step.mlir} at render time, so the
+recipe that trains is the recipe the proofs describe, and the two cannot
+drift apart.
+
+\section{The calculus}
+\label{sec:calculus}
 
 The theorems of this chapter all reduce to a single definition, \(\pdiv\),
 plus the chain rule, the sum rule and the product rule, and every later
 chapter's theorems reduce to this chapter's.
-Figure~\ref{fig:depgraph_tensor} is the dependency graph of this section;
-every chapter's theorems section opens with its own, and the legend after
+Figure~\ref{fig:depgraph_tensor} is the dependency graph of the chapter, this
+section's statements and the dense layer's after them;
+every chapter's theorems open with its own, and the legend after
 this one applies to all of them.
 
 \begin{figure}[H]
 \centering
 \input{figures/depgraph/ch1}
 \caption{Dependency graph of this chapter's theorems. Each box is a
-statement in this section and a link to it; a dashed box is a dependency
+statement in this chapter and a link to it; a dashed box is a dependency
 that lives elsewhere. Every chapter's figure is drawn this way: the
 chapter's own statements and the edges among them. A statement that every
 later chapter cites --- \(\pdiv\) and its rules, the VJP records,
@@ -1412,10 +1578,75 @@ the chain rule for \(\pdiv\).}
 Mechanical; see \leandocref{Proofs.identityHasVJP}.
 \end{proof}
 
-\prosesection{The dense layer}
+Two more notions, used by the ImageNet chapters' loss-gradient theorems: a
+scalar function with a known gradient at a point, and how such a gradient
+pulls back through a certified VJP into a parameter's loss gradient.
+
+\begin{definition}[Gradient of a scalar at a point]
+  \label{def:hasgradat}
+  \lean{Proofs.HasGradAt}
+  \leanok
+  \uses{ax:pdiv}
+  For \(G : \Vect{m} \to \Vect{1}\) and \(x, dy \in \Vect{m}\),
+  \(\texttt{HasGradAt}\, G\, x\, dy\) says \(G\) is differentiable at \(x\)
+  and \(\pdiv\, G\, x\, j\, 0 = dy_j\) for every \(j\). The loss read at any
+  activation of a network is such a \(G\), and the chain's cotangent there is
+  its \(dy\). The differentiability is part of the claim: \(\pdiv\) alone is
+  \(0\) wherever \(G\) is not differentiable.
+\end{definition}
+
+\begin{theorem}[A gradient pulls back through a VJP]
+  \label{thm:hasGradAt_comp}
+  \lean{Proofs.HasGradAt.comp, Proofs.HasGradAt.param, Proofs.HasGradAt.param_batchMap}
+  \leanok
+  \uses{ax:pdiv, ax:pdiv_comp, def:hasgradat}
+  \Assume{}
+  \begin{enumerate}
+    \item \(G\) has gradient \(dy\) at \(f(x)\) \hfill[\texttt{hG}]
+    \item \(f\) is differentiable at \(x\), with a VJP there
+          \hfill[\texttt{hf}, \texttt{vf}]
+  \end{enumerate}
+  \Prove{} \(G \circ f\) has gradient \(\mathrm{backward}\,dy\) at \(x\),
+  the VJP's backward of \(dy\) (\texttt{HasGradAt.comp}). Read at a parameterized op
+  \(\theta \mapsto \mathrm{layer}\,\theta\) whose output gradient is \(dy\),
+  the loss as a function of \(\theta\) has gradient the op's parameter
+  Jacobian against it, \(\sum_j \pdiv\,\mathrm{layer}\,\theta\,i\,j \cdot dy_j\)
+  (\texttt{HasGradAt.param}); at a batched op it is the \(\sum_n \sum_j\) every
+  batched gradient node denotes (\texttt{HasGradAt.param\_batchMap}).
+\end{theorem}
+
+\begin{proof}
+\leanok
+The chain rule (Theorem~\ref{ax:pdiv_comp}) at the composite, then the
+VJP's correctness field and the gradient hypothesis for \(G\); the
+parameterized readings take the op as \(f\), differentiable in \(\theta\).
+\end{proof}
+
+\section{The new layer and its VJP}
+\label{sec:linear_vjp}
 
 Everything above is machinery. Here is the first layer it is used on,
 and the one every network in this book ends in.
+Table~\ref{tab:linear_notation} is the notation it adds to the calculus.
+
+\begin{table}[H]
+\centering
+\caption{Notation for the dense layer and the loss.}
+\label{tab:linear_notation}
+\small
+\begin{tabular}{@{}p{3.6cm} p{10.0cm}@{}}
+\textbf{Notation} & \textbf{Meaning} \\[2pt]
+\hline \\[-6pt]
+\(W\), \(b\) & the weight matrix and bias vector of a dense layer \\[3pt]
+\(\mathrm{dense}(W, b)\) & the layer; \texttt{dense W b x} in Lean, \(x \mapsto xW + b\) with \(W\) stored input-major \\[3pt]
+\(dy\) & the upstream gradient, arriving at the layer's output \\[3pt]
+\(dx\), \(dW\), \(db\) & the three gradients the layer sends back \\[3pt]
+\texttt{Mat.mulVec W dy} & \(\sum_j W_{ij}\, dy_j\), the matrix applied to a vector \\[3pt]
+\texttt{Mat.outer x dy} & \(x_i\, dy_j\), the outer product \\[3pt]
+\(L(z, y)\) & softmax cross-entropy of the logits \(z\) against the label \(y\) \\[3pt]
+\end{tabular}
+\end{table}
+
 
 A neural network is a long chain of functions, and ``training'' means
 using the partials of those functions to nudge their parameters in a
@@ -1466,50 +1697,6 @@ three answers fall out by transposing the picture above:
   dx = W^\top dy, \qquad dW = dy \otimes x, \qquad db = dy.
 \]
 
-Two more notions, used by the ImageNet chapters' loss-gradient theorems: a
-scalar function with a known gradient at a point, and how such a gradient
-pulls back through a certified VJP into a parameter's loss gradient.
-
-\begin{definition}[Gradient of a scalar at a point]
-  \label{def:hasgradat}
-  \lean{Proofs.HasGradAt}
-  \leanok
-  \uses{ax:pdiv}
-  For \(G : \Vect{m} \to \Vect{1}\) and \(x, dy \in \Vect{m}\),
-  \(\texttt{HasGradAt}\, G\, x\, dy\) says \(G\) is differentiable at \(x\)
-  and \(\pdiv\, G\, x\, j\, 0 = dy_j\) for every \(j\). The loss read at any
-  activation of a network is such a \(G\), and the chain's cotangent there is
-  its \(dy\). The differentiability is part of the claim: \(\pdiv\) alone is
-  \(0\) wherever \(G\) is not differentiable.
-\end{definition}
-
-\begin{theorem}[A gradient pulls back through a VJP]
-  \label{thm:hasGradAt_comp}
-  \lean{Proofs.HasGradAt.comp, Proofs.HasGradAt.param, Proofs.HasGradAt.param_batchMap}
-  \leanok
-  \uses{ax:pdiv, ax:pdiv_comp, def:hasgradat}
-  \Assume{}
-  \begin{enumerate}
-    \item \(G\) has gradient \(dy\) at \(f(x)\) \hfill[\texttt{hG}]
-    \item \(f\) is differentiable at \(x\), with a VJP there
-          \hfill[\texttt{hf}, \texttt{vf}]
-  \end{enumerate}
-  \Prove{} \(G \circ f\) has gradient \(\mathrm{backward}\,dy\) at \(x\),
-  the VJP's backward of \(dy\) (\texttt{HasGradAt.comp}). Read at a parameterized op
-  \(\theta \mapsto \mathrm{layer}\,\theta\) whose output gradient is \(dy\),
-  the loss as a function of \(\theta\) has gradient the op's parameter
-  Jacobian against it, \(\sum_j \pdiv\,\mathrm{layer}\,\theta\,i\,j \cdot dy_j\)
-  (\texttt{HasGradAt.param}); at a batched op it is the \(\sum_n \sum_j\) every
-  batched gradient node denotes (\texttt{HasGradAt.param\_batchMap}).
-\end{theorem}
-
-\begin{proof}
-\leanok
-The chain rule (Theorem~\ref{ax:pdiv_comp}) at the composite, then the
-VJP's correctness field and the gradient hypothesis for \(G\); the
-parameterized readings take the op as \(f\), differentiable in \(\theta\).
-\end{proof}
-
 One convention to fix before the theorems, because the prose and the
 Lean write the weight matrix two ways. The prose writes \(y = Wx + b\)
 with \(W\) output-major, so the input gradient is \(dx = W^{\top} dy\).
@@ -1558,6 +1745,22 @@ affine rule reads the Jacobian entry off the basis vector.}
     \(W_{ij}\) (\texttt{Finset.sum\_ite\_eq}).}
 \end{enumerate}
 \end{proof}
+
+
+\noindent The Lean is short enough to print. This is the theorem and its
+proof as \texttt{LeanMlir/Proofs/Foundation/MLP.lean} has them, and each step
+above is one line of it:
+
+\begin{verbatim}
+theorem pdiv_dense {m n : Nat} (W : Mat m n) (b : Vec n)
+    (x : Vec m) (i : Fin m) (j : Fin n) :
+    pdiv (dense W b) x i j = W i j := by
+  rw [show dense W b = fun y => (fun k => ∑ i' : Fin m, y i' * W i' k) + b from rfl,
+    pdiv_of_affine (fun y k => ∑ i' : Fin m, y i' * W i' k) b
+      (fun _ _ => by funext; simp [add_mul, Finset.sum_add_distrib])
+      (fun _ _ => by funext; simp [Finset.mul_sum, mul_assoc])]
+  simp
+\end{verbatim}
 
 \begin{theorem}[Dense Jacobian wrt weight]
   \label{ax:pdiv_dense_W}
@@ -1628,6 +1831,41 @@ inside the linear part.}
 \end{enumerate}
 \end{proof}
 
+
+\noindent In Lean the record is built in one definition. The \texttt{backward}
+field is step~1 above, and the three tactics of \texttt{correct} are steps 2
+and~3:
+
+\begin{verbatim}
+noncomputable def denseHasVJP {m n : Nat} (W : Mat m n) (b : Vec n) :
+    HasVJP (dense W b) where
+  backward := fun _x dy => Mat.mulVec W dy
+  correct := by
+    intro x dy i
+    simp only [Mat.mulVec]
+    congr 1; ext j; rw [pdiv_dense]
+\end{verbatim}
+
+\noindent Table~\ref{tab:linear_math_lean} reads the two against each other.
+Every Lean block in the book is read the same way.
+
+\begin{table}[H]
+\centering
+\caption{The Dense VJP, mathematics against Lean.}
+\label{tab:linear_math_lean}
+\small
+\begin{tabular}{@{}p{5.2cm} p{8.4cm}@{}}
+\textbf{Mathematics} & \textbf{Lean} \\[2pt]
+\hline \\[-6pt]
+\(x \in \R^m\) & \texttt{x : Vec m} \\[3pt]
+\(W\), \(m \times n\), input-major & \texttt{W : Mat m n} \\[3pt]
+\(\mathrm{dense}(W, b)\, x\) & \texttt{dense W b x} \\[3pt]
+\(\pdiv\, f\, x\, i\, j\) & \texttt{pdiv f x i j} \\[3pt]
+\(B(x, dy)\) & \texttt{(denseHasVJP W b).backward x dy} \\[3pt]
+\(\sum_j W_{ij}\, dy_j\) & \texttt{Mat.mulVec W dy i} \\[3pt]
+\end{tabular}
+\end{table}
+
 \begin{theorem}[Dense weight gradient is the outer product]
   \label{thm:denseWeightGrad_correct}
   \lean{Proofs.denseWeightGrad_correct}
@@ -1683,6 +1921,25 @@ inside the linear part.}
     (\texttt{Finset.sum\_ite\_eq}).}
 \end{enumerate}
 \end{proof}
+
+
+\noindent Both are one \texttt{simp} in Lean, each against its Jacobian:
+
+\begin{verbatim}
+theorem denseWeightGrad_correct {m n : Nat} (W : Mat m n) (b : Vec n)
+    (x : Vec m) (dy : Vec n) (i : Fin m) (j : Fin n) :
+    Mat.outer x dy i j =
+      ∑ k : Fin n,
+        pdiv (fun v : Vec (m * n) => dense (Mat.unflatten v) b x)
+             (Mat.flatten W) (finProdFinEquiv (i, j)) k * dy k := by
+  simp [pdiv_dense_W, Mat.outer]
+
+theorem denseBiasGrad_correct {m n : Nat} (W : Mat m n) (b : Vec n)
+    (x : Vec m) (dy : Vec n) (i : Fin n) :
+    dy i =
+      ∑ j : Fin n, pdiv (fun b' : Vec n => dense W b' x) b i j * dy j := by
+  simp [pdiv_dense_b]
+\end{verbatim}
 
 \prosesection{The loss}
 
@@ -1763,264 +2020,6 @@ inner derivative; the \(1/p_\ell\) from \(\log\) cancels the
 \end{enumerate}
 \end{proof}
 
-Three certificates close this chapter and each of the next three: the
-emitted train step is the certified step (a fold over its update
-operations), each gradient node is the loss's derivative in its parameter,
-and one SGD step decreases the loss.
-
-\begin{theorem}[Emitted train step is the certified step]
-  \label{thm:linear_fold}
-  \lean{Proofs.LinFold.poc_train_step_tail_certified, Proofs.LinFoldB.lin_train_step_tiedB,
-        Proofs.LinFoldB.lin_weight_meanlossB}
-  \leanok
-  \uses{ax:pdiv, ax:pdiv_comp, ax:pdiv_const, ax:pdiv_dense_W, ax:pdiv_mul,
-      ax:softmaxCE_grad, thm:denseBiasGrad_correct, thm:denseWeightGrad_correct,
-      thm:pdiv_finset_sum, thm:pdiv_of_affine}
-  For a batch of \(N\) examples \(x_k\) with labels \(\ell_k\), write
-  \(L_k(W) := \mathrm{CE}(\mathrm{dense}(W, b)\, x_k,\ \ell_k)\) for example
-  \(k\)'s loss at fixed \(b\), and
-  \(p_k := \mathrm{softmax}(\mathrm{dense}(W, b)\, x_k)\).
-  \Prove{} the two update operations of
-  \S\ref{sec:mlir_training_step}'s \texttt{linear\_train\_step.mlir},
-  read as the batched graph that text is the print of, denote
-  \[
-    W'_{ij} = W_{ij} - \alpha \sum_{k} \pdiv(L_k)\,(\mathrm{flatten}\, W)\,(i,j)\,0,
-    \qquad
-    b'_j = b_j - \alpha \sum_{k} \sum_i
-      \pdiv\bigl(\mathrm{dense}(W, \cdot)\, x_k\bigr)\, b\, j\, i
-      \,\bigl((p_k)_i - \mathrm{onehot}(\ell_k)_i\bigr),
-  \]
-  for every \(N\); and at \(\alpha = r / N\), \(N \ge 1\), the weight
-  update is one gradient step at rate \(r\) on the batch-mean loss
-  \(\tfrac{1}{N}\sum_k L_k\). That is, the emitted step is the certified
-  gradient step on the batch, the forward it differentiates is the proven
-  \texttt{fwdGraph} lifted across the batch, and the artifact is the
-  instance \(N = 128\), \(\alpha = 0.1/128\). (The single-example reading,
-  \texttt{poc\_train\_step\_tail\_certified}, is the \(N = 1\) case; the
-  batched graph prints the committed text byte for byte,
-  \texttt{tests/TestSmallNetsBatchedEmit.lean}.)
-\end{theorem}
-
-\begin{proof}
-\leanok
-Each emitted operation's denotation is by definition the certified
-update (\texttt{poc\_weightSgd\_den\_eq}, \texttt{poc\_biasSgd\_den\_eq});
-the weight half is Theorem~\ref{thm:denseWeightGrad_correct} composed
-with Theorem~\ref{ax:softmaxCE_grad} by the chain rule, the bias half
-Theorem~\ref{thm:denseBiasGrad_correct} at that cotangent; the batched
-reading slices each node into its \(N\) per-example terms; see
-\leandocref{Proofs.LinFoldB.lin\_train\_step\_tiedB}.
-\end{proof}
-
-\begin{theorem}[Both gradient nodes are the loss's derivative]
-  \label{thm:linear_loss_grad}
-  \lean{Proofs.LinFold.linear_net_lossGrad, Proofs.LinFold.linear_net_lossGrad_CE}
-  \leanok
-  \uses{ax:pdiv, ax:softmaxCE_grad, def:hasgradat, thm:denseBiasGrad_correct,
-      thm:denseWeightGrad_correct, thm:hasGradAt_comp}
-  \Assume{}
-  \begin{enumerate}
-    \item \(L\) is any loss of the logits, with gradient \(g\) there
-          \hfill[\texttt{hL}]
-  \end{enumerate}
-  \Prove{} the classifier's weight and bias gradient nodes, fed \(g\), are
-  \(\partial L/\partial W\) and \(\partial L/\partial b\) of
-  \texttt{mnistLinear} with that one parameter varied: \(L\) is differentiable
-  in it and the node is its gradient. Instantiated at the softmax
-  cross-entropy with the emitted loss cotangent.
-\end{theorem}
-
-\begin{proof}
-\leanok
-Theorem~\ref{thm:hasGradAt_comp} at the dense layer's two parameter
-Jacobians (Theorems~\ref{thm:denseWeightGrad_correct}
-and~\ref{thm:denseBiasGrad_correct}); see
-\leandocref{Proofs.LinFold.linear\_net\_lossGrad}.
-\end{proof}
-
-\begin{theorem}[SGD descends]
-  \label{thm:linear_sgd_descends}
-  \lean{Proofs.linear_sgd_descends, Proofs.linear_float_sgd_descends,
-        Proofs.linear_bias_sgd_descends,
-        Proofs.TrainedLinearDescent.trained_linear_sgd_descends_concrete,
-        Proofs.TrainedLinearDescent.trained_linear_sgd_strictly_descends}
-  \leanok
-  \uses{ax:pdiv, ax:pdiv_comp, ax:pdiv_dense_W, ax:softmaxCE_grad}
-  \Assume{}
-  \begin{enumerate}
-    \item every pixel is bounded, \(|x_i| \le a\) \hfill[\texttt{hx}]
-    \item the gradient \(g\) the step uses is within \(\eta\) of
-          \(\nabla L\) in every coordinate \hfill[\texttt{hgh}]
-    \item the small-step condition \(2aD < 1\) at the step's
-          \(\ell_1\)-radius \(D := \alpha\,(\|\nabla L\|_1 + mn\,\eta)\)
-          \hfill[\texttt{hsmall}]
-    \item the error is dominated by the gradient:
-          \(\alpha\eta\,\|\nabla L\|_1\) and \(\tfrac{2a^2}{1-2aD}\,D^2\)
-          are each at most \(\alpha\,\|\nabla L\|_2^2/4\)
-          \hfill[\texttt{h1}, \texttt{h2}]
-    \item \(a\), \(\alpha\) and \(\eta\) are non-negative
-          \hfill[\texttt{ha}, \texttt{hlr}, \texttt{h\(\eta\)}]
-  \end{enumerate}
-  \Prove{} the step on the weights, at one example with the bias fixed,
-  decreases the loss,
-  \[
-    L(W - \alpha g) \le L(W) - \alpha\,\|\nabla L\|_2^2/2 .
-  \]
-  The same holds at the bias, and with the binary32 gradient in place of
-  \(g\), its \(\eta\) the rounding budget of \S\ref{sec:precision} rather
-  than an assumption, under that forward's exp-accuracy and logit-drift
-  bounds. Witness: the trained \(784 \to 10\) network and a real MNIST test
-  image it misclassifies meet every hypothesis at the binary32 gradient, and
-  the loss strictly decreases.
-\end{theorem}
-
-\begin{proof}
-\leanok
-The descent lemma along the segment from \(W\) to \(W - \alpha g\), its
-Lipschitz hypothesis discharged with the explicit constant
-\(2a^2/(1-2aD)\) and no Hessian: the gradient is
-\(x_i\,(p_j - \mathrm{onehot}(\ell)_j)\) by
-Theorems~\ref{ax:pdiv_dense_W} and~\ref{ax:softmaxCE_grad}, the logits
-move linearly in \(W\), and a softmax perturbation bound turns that into
-a gradient drift linear along the segment. The binary32 form supplies
-\(\eta\) by \texttt{linear\_grad\_close}; see
-\leandocref{Proofs.linear\_sgd\_descends}.
-\end{proof}
-
-\section{Example: MNIST linear classifier}
-
-The smallest network that learns: a single dense layer mapping
-784-dim images to 10-dim logits, trained with softmax cross-entropy
-and plain SGD. About 7,850 parameters. \(\sim\)92\% test accuracy
-in seconds. Figure~\ref{fig:mnist_linear_arch} is the whole network.
-
-\begin{figure}[H]
-\centering
-\begin{tikzpicture}[
-  >={Stealth[length=1.8mm]},
-  every node/.style={font=\sffamily\scriptsize},
-  col/.style    = {align=center, rounded corners=2pt, inner sep=2pt, minimum height=0.62cm, minimum width=4.2cm},
-  io/.style     = {col, draw=blue!55!black,   fill=blue!8},
-  head/.style   = {col, draw=red!60!black,    fill=red!8},
-  logits/.style = {col, draw=green!50!black,  fill=green!14, very thick},
-  arr/.style    = {->, thick, gray!60, shorten >=1pt, shorten <=1pt},
-]
-  % Vertical layer column: the whole "network" is one dense layer.
-  \node[io]                           (input) {Input \;\; $28\times28$ flatten $\to 784$};
-  \node[head, below=0.24cm of input]  (d1)    {\textbf{Dense} $784\to10$ \;(identity)};
-  \node[logits, below=0.24cm of d1]   (out)   {Logits \;\; 10 classes, softmax-CE};
-  \foreach \a/\b in {input/d1, d1/out}
-     \draw[arr] (\a) -- (\b);
-\end{tikzpicture}
-\caption{The MNIST linear classifier: one dense layer from the flattened image to ten logits.}
-\label{fig:mnist_linear_arch}
-\end{figure}
-
-\proseparagraph{The forward pass and loss, in math.}
-For an input image \(x \in \R^{784}\) and true class index
-\(t \in \{0, \dots, 9\}\):
-\begin{align*}
-  z &= W x + b
-    &&\text{(dense layer; \(W \in \R^{10 \times 784}\), \(b \in \R^{10}\))} \\
-  \hat{y}_i &= \mathrm{softmax}(z)_i = \frac{e^{z_i}}{\sum_j e^{z_j}}
-    &&\text{(class probabilities)} \\
-  \ell(W, b;\, x, t) &= -\log \hat{y}_t
-    &&\text{(cross-entropy on the true class)}
-\end{align*}
-The trainable parameters are \(W\) and \(b\), which is 7,850 floats
-in total.
-
-\proseparagraph{The same thing, as a \texttt{VerifiedNetSpec}.}
-\begin{verbatim}
-def linearVerified : VerifiedNetSpec where
-  name     := "MNIST-Linear"
-  slug     := "linear"
-  inC      := 1
-  imageH   := 28
-  imageW   := 28
-  data     := .mnist
-  layers   := [.dense 784 10]
-  blurb    := "MNIST-Linear via the VERIFIED renderer
-                (pretty∘emit) → %LOWERER% → GPU"
-\end{verbatim}
-
-The layer emits raw logits \(z = W x + b\). Softmax and cross-entropy
-are added by the training driver, because this is a classification
-task. The \texttt{slug} names the committed render, so this spec is
-bound to \texttt{verified\_mlir/linear\_train\_step.mlir} and
-\texttt{linear\_fwd.mlir}, which are the two files the run at the top of
-the chapter compiled. The \texttt{blurb} is the banner the run prints
-before its first epoch, \texttt{\%LOWERER\%} filled in with whichever
-lowerer was selected; it is one line in the source and wrapped here.
-
-\proseparagraph{What \texttt{.dense 784 10} contributes.} Layers are
-constructors of a \texttt{VLayer} inductive, and one function,
-\texttt{toSpecs}, says what each contributes to the parameter list as
-\texttt{(dims, initKind)} pairs --- \texttt{0} is He(fan-in), \texttt{1}
-is ones, \texttt{2} is zeros:
-
-\begin{verbatim}
-def toSpecs : VLayer -> Array (Array Nat × Nat)
-  | dense ic oc => #[(#[ic,oc],0),(#[oc],2)]
-  | ...
-\end{verbatim}
-
-\noindent Two tensors: a $784 \times 10$ weight matrix and a length-10
-bias. That is this network's entire parameter list, and \texttt{d0}, the
-input width the render needs, is derived from the same list rather than
-declared separately. Every chapter after this one adds an arm to that
-match. None of them changes this one, so this is the last time you will
-see it.
-
-The init codes are the shared driver's defaults, and this chapter is the
-one place they do not apply. \texttt{trainLinear} sets both tensors to
-zero outright rather than reading them off \texttt{toSpecs}, which is why
-the run at the top of the chapter lands on the same accuracy whatever the
-seed. From Chapter~\ref{chap:mlp} onward the codes apply as written.
-
-That binding is why the type exists. The spec lives in
-\texttt{LeanMlir/Verified/NetsCore.lean} rather than beside the trainer,
-because the theorem and the program have to name the same object. In
-\texttt{LeanMlir/Proofs/SpecVJP.lean}:
-
-\begin{verbatim}
-noncomputable def linearVerifiedHasVJP (W : Mat 784 10) (b : Vec 10) :
-    HasVJP (denoteLinear linearVerified.layers W b) :=
-  denseHasVJP W b
-\end{verbatim}
-
-Read the type. The VJP is proved for the denotation of
-\texttt{linearVerified.layers}, and that is the same field the trainer
-reads to build its graph. Copy the layer list into a second definition
-and the proof would be about a different network than the one that runs.
-
-\proseparagraph{The whole program.}
-The trainer is 58 lines including its docstring and module header, so here
-it is entire, with the comments and the header stripped:
-
-\begin{verbatim}
-import LeanMlir.Verified.NetsCore
-import LeanMlir.Verified.Train
-
-def linearConfig : VerifiedConfig where
-  epochs    := 12
-  batchSize := 128
-
-def main (argv : List String) : IO Unit :=
-  linearVerified.toNet.trainLinear linearConfig (argv.head?.getD "data")
-\end{verbatim}
-
-That is \texttt{apps/mnist/MainMnistLinearVerified.lean}, all of it. One
-spec, one config, one call: \texttt{toNet} lowers the spec to the runtime
-net the driver consumes, and \texttt{trainLinear} trains it. The GPU backend does not appear in it at all,
-because the shim is opened with \texttt{dlopen} at run time.
-
-Notice also what \texttt{linearConfig} does not carry: a learning rate.
-The real rate is baked into
-\texttt{verified\_mlir/linear\_train\_step.mlir} at render time, so the
-recipe that trains is the recipe the proofs describe, and the two cannot
-drift apart.
-
 \proseparagraph{The gradient, in math.}
 Backpropagation through this network produces a single outer
 product:
@@ -2037,49 +2036,10 @@ verified renderer emits exactly these as fused StableHLO, and that
 rendering is \texttt{verified\_mlir/linear\_train\_step.mlir}, the file
 the run at the top of the chapter compiled.
 
-\proseparagraph{Results.}
-The run at the top of this chapter is this network. Accuracy climbs from
-89.77\% after one epoch to 92.10\% after twelve, and the curve is
-essentially flat from epoch~9 on, which is what a model with no hidden
-layer looks like once it has learned everything it can. Adding hidden layers and ReLU in Chapter~\ref{chap:mlp} takes the same
-dataset and the same recipe to 97.81\% (\texttt{runs/2026-09-01-mlp-verified-xla-cuda/}). That gap of about 5.7 points is the value of
-non-linearity on this task.
-
-\proseparagraph{Where this goes.}
-Every architecture in Part~1 extends this template the same way, one
-new primitive at a time:
-
-\begin{itemize}
-  \item Ch~\ref{chap:mlp} stacks dense layers and inserts ReLU between
-    them. One new operator VJP.
-  \item Ch~\ref{chap:cnn} swaps the dense forward for conv2d. One new
-    operator VJP.
-  \item Ch~\ref{chap:bn} adds BatchNorm. One new operator VJP.
-  \item Ch~\ref{chap:residual} adds the residual skip. Additive fan-in,
-    Theorem~\ref{thm:biPathHasVJP}, and no new operator at all.
-  \item Ch~\ref{chap:depthwise} factors standard conv into depthwise
-    plus pointwise. One new operator VJP, recombined through the chain
-    rule.
-  \item Ch~\ref{chap:se} adds the SE channel-attention block, which is
-    an elementwise product over global pooling and dense layers. One new
-    VJP composed from pieces we already have.
-  \item Ch~\ref{chap:layernorm} replaces ReLU with GELU. One new
-    operator.
-  \item Ch~\ref{chap:attention} adds attention, which needs new
-    matrix-level machinery and softmax-VJP chains.
-\end{itemize}
-
-The structural
-rules from this chapter never change. Later chapters add
-operator-specific theorems and compose them through the chain rule we
-just proved. The driver that runs all of them is the same Lean either
-way, and it is short, which is the subject of
-\S\ref{sec:mlp_inside_train}.
-
 \section{What's inside \texttt{.trainLinear}?}
 \label{sec:mlp_inside_train}
 
-The section above treated \texttt{linearVerified.toNet.trainLinear} as a
+\S\ref{sec:linear_runit} treated \texttt{linearVerified.toNet.trainLinear} as a
 black box. You named the network, you named the epochs and the batch size, and
 training happened. That is deliberately the user-facing interface, but
 there is no magic underneath it. The driver is ordinary Lean in
@@ -2236,6 +2196,7 @@ in concrete form: once the driver is written and the layers are proved
 one at a time, every architecture in the book runs through it with no
 further infrastructure code. It all runs on your hardware, and
 \emph{Getting started}, at the front of the book, is the install.
+
 \section{MLIR: Training Step}
 \label{sec:mlir_training_step}
 
@@ -2393,7 +2354,7 @@ the depth the descent half actually reaches.
 rather than a mean. The constant \texttt{0.00078125} is
 $\alpha = 0.1/128$, the rate $0.1$ over the batch size, which turns that
 sum back into the mean update. Everything else in the listing is the rendering of a theorem
-proved earlier in this chapter: Theorem~\ref{thm:linear_fold} certifies the
+proved in the next section: Theorem~\ref{thm:linear_fold} certifies the
 two updates at every batch size, the batch sum and the $\alpha$ scale
 included, so with $\alpha = 0.1/128$ the emitted step is one step at rate
 $0.1$ on the batch-mean loss. The graph that theorem is
@@ -2426,6 +2387,200 @@ what is trusted on the way from a theorem to that text is set out in
 Appendix~\ref{app:verification}: the denoted graph, the tie theorems,
 the printer, and the execution oracles.
 
+\section{The train step}
+\label{sec:linear_step}
+
+Three certificates close this chapter and each of the next three: the
+emitted train step is the certified step (a fold over its update
+operations), each gradient node is the loss's derivative in its parameter,
+and one SGD step decreases the loss.
+
+\begin{theorem}[Emitted train step is the certified step]
+  \label{thm:linear_fold}
+  \lean{Proofs.LinFold.poc_train_step_tail_certified, Proofs.LinFoldB.lin_train_step_tiedB,
+        Proofs.LinFoldB.lin_weight_meanlossB}
+  \leanok
+  \uses{ax:pdiv, ax:pdiv_comp, ax:pdiv_const, ax:pdiv_dense_W, ax:pdiv_mul,
+      ax:softmaxCE_grad, thm:denseBiasGrad_correct, thm:denseWeightGrad_correct,
+      thm:pdiv_finset_sum, thm:pdiv_of_affine}
+  For a batch of \(N\) examples \(x_k\) with labels \(\ell_k\), write
+  \(L_k(W) := \mathrm{CE}(\mathrm{dense}(W, b)\, x_k,\ \ell_k)\) for example
+  \(k\)'s loss at fixed \(b\), and
+  \(p_k := \mathrm{softmax}(\mathrm{dense}(W, b)\, x_k)\).
+  \Prove{} the two update operations of
+  \S\ref{sec:mlir_training_step}'s \texttt{linear\_train\_step.mlir},
+  read as the batched graph that text is the print of, denote
+  \[
+    W'_{ij} = W_{ij} - \alpha \sum_{k} \pdiv(L_k)\,(\mathrm{flatten}\, W)\,(i,j)\,0,
+    \qquad
+    b'_j = b_j - \alpha \sum_{k} \sum_i
+      \pdiv\bigl(\mathrm{dense}(W, \cdot)\, x_k\bigr)\, b\, j\, i
+      \,\bigl((p_k)_i - \mathrm{onehot}(\ell_k)_i\bigr),
+  \]
+  for every \(N\); and at \(\alpha = r / N\), \(N \ge 1\), the weight
+  update is one gradient step at rate \(r\) on the batch-mean loss
+  \(\tfrac{1}{N}\sum_k L_k\). That is, the emitted step is the certified
+  gradient step on the batch, the forward it differentiates is the proven
+  \texttt{fwdGraph} lifted across the batch, and the artifact is the
+  instance \(N = 128\), \(\alpha = 0.1/128\). (The single-example reading,
+  \texttt{poc\_train\_step\_tail\_certified}, is the \(N = 1\) case; the
+  batched graph prints the committed text byte for byte,
+  \texttt{tests/TestSmallNetsBatchedEmit.lean}.)
+\end{theorem}
+
+\begin{proof}
+\leanok
+Each emitted operation's denotation is by definition the certified
+update (\texttt{poc\_weightSgd\_den\_eq}, \texttt{poc\_biasSgd\_den\_eq});
+the weight half is Theorem~\ref{thm:denseWeightGrad_correct} composed
+with Theorem~\ref{ax:softmaxCE_grad} by the chain rule, the bias half
+Theorem~\ref{thm:denseBiasGrad_correct} at that cotangent; the batched
+reading slices each node into its \(N\) per-example terms; see
+\leandocref{Proofs.LinFoldB.lin\_train\_step\_tiedB}.
+\end{proof}
+
+
+\noindent The batched reading is short enough to print as Lean. \texttt{den}
+is the denotation of an emitted node, and the two conjuncts are the weight
+and the bias output of \texttt{linear\_train\_step.mlir}:
+
+\begin{verbatim}
+theorem lin_train_step_tiedB (lrStr : String) (lr : ℝ) :
+    (∀ (i : Fin m) (j : Fin n),
+        den (SHlo.denseWeightSgdB "%x" "%W0" lrStr xB W lr
+               (lossCotGraphB N W b xB label))
+            (finProdFinEquiv (i, j))
+          = W i j - lr * ∑ k : Fin N,
+              pdiv (fun (v : Vec (m * n)) (_ : Fin 1) =>
+                      crossEntropy n
+                        (dense (Mat.unflatten v) b (batchSlice N m xB k)) (label k))
+                   (Mat.flatten W) (finProdFinEquiv (i, j)) 0)
+  ∧ (∀ j : Fin n,
+        den (SHlo.denseBiasSgdB "%b0" lrStr b lr
+               (lossCotGraphB N W b xB label)) j
+          = b j - lr * ∑ k : Fin N, ∑ i : Fin n,
+              pdiv (fun b' : Vec n => dense W b' (batchSlice N m xB k)) b j i
+                * (softmax n (mnistLinear W b (batchSlice N m xB k)) i
+                    - oneHot n (label k) i)) :=
+  ⟨weightSgdB_tied N W b xB label lrStr lr, biasSgdB_tied N W b xB label lrStr lr⟩
+\end{verbatim}
+
+\begin{theorem}[Both gradient nodes are the loss's derivative]
+  \label{thm:linear_loss_grad}
+  \lean{Proofs.LinFold.linear_net_lossGrad, Proofs.LinFold.linear_net_lossGrad_CE}
+  \leanok
+  \uses{ax:pdiv, ax:softmaxCE_grad, def:hasgradat, thm:denseBiasGrad_correct,
+      thm:denseWeightGrad_correct, thm:hasGradAt_comp}
+  \Assume{}
+  \begin{enumerate}
+    \item \(L\) is any loss of the logits, with gradient \(g\) there
+          \hfill[\texttt{hL}]
+  \end{enumerate}
+  \Prove{} the classifier's weight and bias gradient nodes, fed \(g\), are
+  \(\partial L/\partial W\) and \(\partial L/\partial b\) of
+  \texttt{mnistLinear} with that one parameter varied: \(L\) is differentiable
+  in it and the node is its gradient. Instantiated at the softmax
+  cross-entropy with the emitted loss cotangent.
+\end{theorem}
+
+\begin{proof}
+\leanok
+Theorem~\ref{thm:hasGradAt_comp} at the dense layer's two parameter
+Jacobians (Theorems~\ref{thm:denseWeightGrad_correct}
+and~\ref{thm:denseBiasGrad_correct}); see
+\leandocref{Proofs.LinFold.linear\_net\_lossGrad}.
+\end{proof}
+
+\begin{theorem}[SGD descends]
+  \label{thm:linear_sgd_descends}
+  \lean{Proofs.linear_sgd_descends, Proofs.linear_float_sgd_descends,
+        Proofs.linear_bias_sgd_descends,
+        Proofs.TrainedLinearDescent.trained_linear_sgd_descends_concrete,
+        Proofs.TrainedLinearDescent.trained_linear_sgd_strictly_descends}
+  \leanok
+  \uses{ax:pdiv, ax:pdiv_comp, ax:pdiv_dense_W, ax:softmaxCE_grad}
+  \Assume{}
+  \begin{enumerate}
+    \item every pixel is bounded, \(|x_i| \le a\) \hfill[\texttt{hx}]
+    \item the gradient \(g\) the step uses is within \(\eta\) of
+          \(\nabla L\) in every coordinate \hfill[\texttt{hgh}]
+    \item the small-step condition \(2aD < 1\) at the step's
+          \(\ell_1\)-radius \(D := \alpha\,(\|\nabla L\|_1 + mn\,\eta)\)
+          \hfill[\texttt{hsmall}]
+    \item the error is dominated by the gradient:
+          \(\alpha\eta\,\|\nabla L\|_1\) and \(\tfrac{2a^2}{1-2aD}\,D^2\)
+          are each at most \(\alpha\,\|\nabla L\|_2^2/4\)
+          \hfill[\texttt{h1}, \texttt{h2}]
+    \item \(a\), \(\alpha\) and \(\eta\) are non-negative
+          \hfill[\texttt{ha}, \texttt{hlr}, \texttt{h\(\eta\)}]
+  \end{enumerate}
+  \Prove{} the step on the weights, at one example with the bias fixed,
+  decreases the loss,
+  \[
+    L(W - \alpha g) \le L(W) - \alpha\,\|\nabla L\|_2^2/2 .
+  \]
+  The same holds at the bias, and with the binary32 gradient in place of
+  \(g\), its \(\eta\) the rounding budget of \S\ref{sec:precision} rather
+  than an assumption, under that forward's exp-accuracy and logit-drift
+  bounds. Witness: the trained \(784 \to 10\) network and a real MNIST test
+  image it misclassifies meet every hypothesis at the binary32 gradient, and
+  the loss strictly decreases.
+\end{theorem}
+
+\begin{proof}
+\leanok
+The descent lemma along the segment from \(W\) to \(W - \alpha g\), its
+Lipschitz hypothesis discharged with the explicit constant
+\(2a^2/(1-2aD)\) and no Hessian: the gradient is
+\(x_i\,(p_j - \mathrm{onehot}(\ell)_j)\) by
+Theorems~\ref{ax:pdiv_dense_W} and~\ref{ax:softmaxCE_grad}, the logits
+move linearly in \(W\), and a softmax perturbation bound turns that into
+a gradient drift linear along the segment. The binary32 form supplies
+\(\eta\) by \texttt{linear\_grad\_close}; see
+\leandocref{Proofs.linear\_sgd\_descends}.
+\end{proof}
+
+\section{Results}
+\label{sec:linear_results}
+
+The run in \S\ref{sec:linear_runit} is the result. Accuracy climbs from
+89.77\% after one epoch to 92.10\% after twelve, and the curve is
+essentially flat from epoch~9 on, which is what a model with no hidden
+layer looks like once it has learned everything it can. Adding hidden layers and ReLU in Chapter~\ref{chap:mlp} takes the same
+dataset and the same recipe to 97.81\% (\texttt{runs/2026-09-01-mlp-verified-xla-cuda/}). That gap of about 5.7 points is the value of
+non-linearity on this task.
+
+\proseparagraph{Where this goes.}
+Every architecture in Part~1 extends this template the same way, one
+new primitive at a time:
+
+\begin{itemize}
+  \item Ch~\ref{chap:mlp} stacks dense layers and inserts ReLU between
+    them. One new operator VJP.
+  \item Ch~\ref{chap:cnn} swaps the dense forward for conv2d. One new
+    operator VJP.
+  \item Ch~\ref{chap:bn} adds BatchNorm. One new operator VJP.
+  \item Ch~\ref{chap:residual} adds the residual skip. Additive fan-in,
+    Theorem~\ref{thm:biPathHasVJP}, and no new operator at all.
+  \item Ch~\ref{chap:depthwise} factors standard conv into depthwise
+    plus pointwise. One new operator VJP, recombined through the chain
+    rule.
+  \item Ch~\ref{chap:se} adds the SE channel-attention block, which is
+    an elementwise product over global pooling and dense layers. One new
+    VJP composed from pieces we already have.
+  \item Ch~\ref{chap:layernorm} replaces ReLU with GELU. One new
+    operator.
+  \item Ch~\ref{chap:attention} adds attention, which needs new
+    matrix-level machinery and softmax-VJP chains.
+\end{itemize}
+
+The structural
+rules from this chapter never change. Later chapters add
+operator-specific theorems and compose them through the chain rule we
+just proved. The driver that runs all of them is the same Lean either
+way, and it is short, which was the subject of
+\S\ref{sec:mlp_inside_train}.
+
 \section{Recap}
 
 This chapter is the machinery, and every chapter after it is one layer
@@ -2448,7 +2603,6 @@ printed text is trusted to compute what its node denotes
 network's. A single dense layer is a linear map, and a linear map can only
 cut pixel space with flat boundaries, so the next chapter puts a
 non-linearity between two of them and applies the chain rule twice.
-
 \chapter{MNIST: 1D MLP}
 \label{chap:mlp}
 
@@ -2522,6 +2676,30 @@ Chapter~\ref{chap:tensor} gains 5.7 points of accuracy over its 92.10\%
 (\texttt{runs/2026-09-01-linear-verified-xla-cuda/}) at 850\,ms an epoch
 against its 224.
 
+Table~\ref{tab:mlp_run} is the run in Chapter~\ref{chap:tensor}'s fields.
+
+\begin{table}[H]
+\centering
+\caption{The MLP's run, in the fields of Table~\ref{tab:linear_run}.}
+\label{tab:mlp_run}
+\small
+\begin{tabular}{@{}p{3.4cm} p{10.2cm}@{}}
+\textbf{Field} & \textbf{This chapter} \\[2pt]
+\hline \\[-6pt]
+Dataset & MNIST \\[3pt]
+Train / test & 60,000 / 10,000 images \\[3pt]
+Network & three dense layers, $784 \to 512 \to 512 \to 10$, ReLU between them \\[3pt]
+Parameters & 669,706 \\[3pt]
+Epochs & 12 \\[3pt]
+Batch size & 128 \\[3pt]
+Optimizer & SGD at rate $0.1$ on the batch-mean loss \\[3pt]
+Initialization & He, seeded \\[3pt]
+Hardware & one RTX 4060 Ti \\[3pt]
+Time & about 850\,ms an epoch \\[3pt]
+Result & 97.81\% top-1, 95\% interval 97.50--98.08 \\[3pt]
+\end{tabular}
+\end{table}
+
 The linear model takes no seed --- it starts at zero --- so it has
 no spread to report. This one does. Run at
 five seeds it averages $97.74\%$ with a spread of $0.09$ either side
@@ -2531,6 +2709,161 @@ is $\pm 0.29$ points on its own. Worth noticing once, because it holds
 for the rest of the book: changing the seed moves these numbers less than
 a single run can pin them down. The interval is the wider of the two, and
 it is the one to check a claimed improvement against.
+
+\prosesection{What you just ran}
+
+The data is Chapter~\ref{chap:tensor}'s MNIST and the goal is the same:
+classify a held-out test digit with a model trained on the 60\,000
+training digits.
+We still ignore the 2D spatial structure of the image entirely,
+so just flatten each 28$\times$28 image into a 784-dim
+vector and treat it as a plain supervised-learning classification
+problem. This is the \textbf{multilayer perceptron} (MLP). Chapter~\ref{chap:cnn} revisits MNIST with convolutions that respect the
+spatial structure.
+
+Figure~\ref{fig:mnist_mlp_arch} is the network.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  >={Stealth[length=1.8mm]},
+  every node/.style={font=\sffamily\scriptsize},
+  col/.style    = {align=center, rounded corners=2pt, inner sep=2pt, minimum height=0.62cm, minimum width=4.0cm},
+  io/.style     = {col, draw=blue!55!black,   fill=blue!8},
+  dense/.style  = {col, draw=orange!65!black, fill=orange!12},
+  head/.style   = {col, draw=red!60!black,    fill=red!8},
+  logits/.style = {col, draw=green!50!black,  fill=green!14, very thick},
+  arr/.style    = {->, thick, gray!60, shorten >=1pt, shorten <=1pt},
+]
+  % Vertical layer column: input at top -> logits at bottom.
+  \node[io]                           (input) {Input \;\; $28\times28$ flatten $\to 784$};
+  \node[dense, below=0.24cm of input] (d1)    {\textbf{Dense} $784\to512$, ReLU};
+  \node[dense, below=0.24cm of d1]    (d2)    {\textbf{Dense} $512\to512$, ReLU};
+  \node[head, below=0.24cm of d2]     (d3)    {\textbf{Dense} $512\to10$ \;(identity)};
+  \node[logits, below=0.24cm of d3]   (out)   {Logits \;\; 10 classes, softmax-CE};
+  \foreach \a/\b in {input/d1, d1/d2, d2/d3, d3/out}
+     \draw[arr] (\a) -- (\b);
+\end{tikzpicture}
+\caption{The MNIST MLP: two hidden dense layers of width 512 with ReLU, then a dense head to ten logits.}
+\label{fig:mnist_mlp_arch}
+\end{figure}
+
+Three dense layers stacked with ReLU non-linearities between them:
+$784 \to 512 \to 512 \to 10$. First layer ingests the flattened
+image. The two hidden layers let the network learn nonlinear
+features. The final layer maps to 10-dimensional logits, one per
+digit class.
+
+\proseparagraph{The verified spec and program.}
+The network above is a \texttt{VerifiedNetSpec}, the same object type
+Chapter~\ref{chap:tensor} used for the linear model, now with two hidden
+layers and ReLU between them:
+
+\begin{verbatim}
+def mlpVerified : VerifiedNetSpec where
+  name     := "MNIST-MLP"
+  slug     := "mlp"
+  inC      := 1
+  imageH   := 28
+  imageW   := 28
+  data     := .mnist
+  layers   := [.dense 784 512, .relu,
+               .dense 512 512, .relu,
+               .dense 512 10]
+  blurb    := "MNIST-MLP via the VERIFIED renderer
+                (784→512→512→10) → %LOWERER% → GPU"
+  lossSlot := true
+\end{verbatim}
+
+Five entries where Chapter~\ref{chap:tensor} had one, and nothing else
+about the type changes. (\texttt{layers} and \texttt{blurb} are each one
+line in the source, wrapped here.) The \texttt{slug} binds the spec to
+\texttt{verified\_mlir/mlp\_train\_step.mlir} and
+\texttt{verified\_mlir/mlp\_fwd.mlir}, and
+\texttt{Proofs.StableHLO.mlpTrainStepText} is what emits the train
+step. \texttt{lossSlot} is the field behind the loss column in
+\S\ref{sec:mlp_runit}'s transcript, which Chapter~\ref{chap:tensor}'s does
+not have: it tells the driver this render returns a trailing scalar to
+print. That scalar is also the one line of
+\texttt{verified\_mlir/mlp\_train\_step.mlir} that is not
+\texttt{pretty} of a proven graph node, and the render says so itself, in
+a comment of its own: \texttt{\%loss below is REPORT-ONLY (logging), NOT
+pretty(AST node)}. Nothing reads it but the printer and no theorem
+depends on it. The six parameter outputs are the proved ones ---
+\texttt{MlpFold} shows each denotes the certified gradient-descent
+step derived from the Mathlib \(\fderiv\) math.
+
+\proseparagraph{What \texttt{.relu} contributes.} Nothing:
+
+\begin{verbatim}
+  | relu => #[]
+\end{verbatim}
+
+\noindent ReLU carries no parameters, so its \texttt{toSpecs} arm is the
+empty array and the five-entry \texttt{layers} list above still yields
+six tensors --- three weight matrices and three biases, the
+\texttt{6 params, 669706 floats} the run reported. A layer with no state
+is still a layer: it holds a position in the list because the
+render needs it in order, not because the optimizer does.
+
+The tie back to the proofs has the same shape as before, now at a point,
+because ReLU has a corner. In \texttt{LeanMlir/Proofs/SpecVJP.lean}:
+
+\begin{verbatim}
+noncomputable def mlpVerifiedHasVJPAt (W0 b0 W1 b1 W2 b2) (x)
+    (h0 : ∀ k, dense W0 b0 x k ≠ 0)
+    (h1 : ∀ k, dense W1 b1 (relu 512 (dense W0 b0 x)) k ≠ 0) :
+    HasVJPAt (denoteMLP mlpVerified.layers W0 b0 W1 b1 W2 b2) x := ...
+\end{verbatim}
+
+Again the backward --- the five per-layer backwards composed, at an input
+where neither ReLU sits on its corner --- is proved for the denotation of the
+spec's own \texttt{layers} field, and that is the field the trainer reads
+to build its graph. The whole program is short enough to print:
+
+\begin{verbatim}
+import LeanMlir.Verified.NetsCore
+import LeanMlir.Verified.Train
+
+def mlpConfig : VerifiedConfig where
+  epochs    := 12
+  batchSize := 128
+
+def main (argv : List String) : IO Unit :=
+  mlpVerified.toNet.train mlpConfig (argv.head?.getD "data")
+\end{verbatim}
+
+That is \texttt{apps/mnist/MainMnistMlpVerified.lean}. The only
+difference from Chapter~\ref{chap:tensor}'s driver is \texttt{.train} in
+place of \texttt{.trainLinear}, because the MLP carries six parameter
+tensors packed together rather than a separate \texttt{W0} and
+\texttt{b0}.
+
+The first compile line in \S\ref{sec:mlp_runit} is where that shows up:
+the train step has seven outputs against the linear step's two (its
+transcript in Chapter~\ref{chap:tensor}), the six parameter tensors plus the
+loss it reports.
+
+\section{The new layer and its VJP}
+\label{sec:mlp_vjp}
+
+Table~\ref{tab:mlp_notation} is the notation this chapter adds.
+
+\begin{table}[H]
+\centering
+\caption{Notation for ReLU and the composed network.}
+\label{tab:mlp_notation}
+\small
+\begin{tabular}{@{}p{3.6cm} p{10.0cm}@{}}
+\textbf{Notation} & \textbf{Meaning} \\[2pt]
+\hline \\[-6pt]
+\(\mathrm{relu}\) & \(\max(x, 0)\), applied to each coordinate; \texttt{relu n} in Lean \\[3pt]
+a smooth point & an input with no coordinate equal to \(0\), so that no ReLU sits on its corner \\[3pt]
+\(d_0, d_1, d_2, d_3\) & the four widths of the network, here \(784, 512, 512, 10\) \\[3pt]
+\texttt{mlpForward} & the three dense layers composed, with ReLU after the first two \\[3pt]
+a VJP at a point & the record's correctness claim at one input \(x\), where \(\HasVJP\) claims it at every \(x\) \\[3pt]
+\end{tabular}
+\end{table}
 
 \prosesection{ReLU: the piecewise case}
 
@@ -2567,9 +2900,7 @@ record \texttt{mlpHasVJP}, with the \(\pdiv\)-derived backward
 (Definition~\ref{ax:mlpHasVJP}), is the object later chapters name; the
 theorem is what makes naming it a claim.
 
-\section{The theorems}
-
-Figure~\ref{fig:depgraph_mlp} is the dependency graph of this section.
+Figure~\ref{fig:depgraph_mlp} is the dependency graph of the chapter's statements, these and the train step's.
 
 \begin{figure}[H]
 \centering
@@ -2626,6 +2957,19 @@ that map's derivative and transport it.}
 \end{enumerate}
 \end{proof}
 
+\noindent In Lean the statement is the mask, and the proof hands the
+Fr\'echet derivative of step~1 to the lemma that reads a diagonal Jacobian
+off it:
+
+\begin{verbatim}
+theorem pdiv_relu (n : Nat) (x : Vec n)
+    (h_smooth : ∀ k, x k ≠ 0)
+    (i j : Fin n) :
+    pdiv (relu n) x i j =
+      if i = j then (if x i > 0 then 1 else 0) else 0 :=
+  pdiv_of_hasFDerivAt_mask _ x _ (relu_hasFDerivAt n x h_smooth) i j
+\end{verbatim}
+
 \begin{definition}[ReLU VJP]
   \label{thm:reluHasVJP}
   \lean{Proofs.reluHasVJP}
@@ -2651,6 +2995,19 @@ that map's derivative and transport it.}
   Theorem~\ref{thm:mlpHasVJPAt} agrees with it at smooth inputs: any two
   pointwise witnesses have the same backward.
 \end{definition}
+
+\noindent Both records are the canonical witness, and in Lean each is one
+line:
+
+\begin{verbatim}
+noncomputable def reluHasVJP (n : Nat) : HasVJP (relu n) := HasVJP.canonical _
+
+noncomputable def mlpHasVJP {d₀ d₁ d₂ d₃ : Nat}
+    (W₀ : Mat d₀ d₁) (b₀ : Vec d₁)
+    (W₁ : Mat d₁ d₂) (b₁ : Vec d₂)
+    (W₂ : Mat d₂ d₃) (b₂ : Vec d₃) :
+    HasVJP (mlpForward W₀ b₀ W₁ b₁ W₂ b₂) := HasVJP.canonical _
+\end{verbatim}
 
 \begin{theorem}[MLP VJP at smooth inputs]
   \label{thm:mlpHasVJPAt}
@@ -2681,6 +3038,108 @@ that map's derivative and transport it.}
 Chain rule at a point across the five stages; see
 \leandocref{Proofs.mlpHasVJPAt\_correct}.
 \end{proof}
+
+\section{MLIR: Dense}
+
+\noindent\textbf{What is already proven.} \texttt{mlpForward} is the
+three-dense-layer network, and \texttt{mlpHasVJPAt} proves its
+reverse-mode derivative (the vector--Jacobian product) by chaining the
+per-layer chain rule \texttt{vjpCompAt}
+(Theorem~\ref{thm:mlpHasVJPAt}). The parameter gradients are
+pinned by \texttt{denseWeightGrad\_correct} and
+\texttt{denseBiasGrad\_correct}, and the loss gradient by
+\texttt{softmaxCE\_grad}. So what the gradient is, is not in
+question.
+
+\medskip\noindent\textbf{The gap and how we close it.} The emitted
+backward is a value of a Lean datatype with a denotation $[\![\cdot]\!]$
+into the proofs' own vector type, and a theorem equates that denotation
+with the proven derivative. The cotangent chain of the MLP's committed
+step, \texttt{verified\_mlir/mlp\_train\_step.mlir}, is the graph
+\[
+  \texttt{dotGeneral}\,W_0 \circ \texttt{selectPos}\,p_0
+    \circ \texttt{dotGeneral}\,W_1 \circ \texttt{selectPos}\,p_1
+    \circ \texttt{dotGeneral}\,W_2
+\]
+rooted at the loss cotangent, with
+$[\![\texttt{dotGeneral}\,W]\!] = \texttt{Mat.mulVec}\,W$ and
+$[\![\texttt{selectPos}\,p]\!] = (v \mapsto \text{if } p>0 \text{ then }
+v \text{ else } 0)$. The per-example bridge
+\[
+  \texttt{mlp\_whole\_bridge}:\quad
+  [\![\texttt{emitMlpBack}]\!](dy)
+  = \texttt{mlpHasVJPAt}.\mathrm{backward}(dy)
+\]
+says that graph denotes the proven derivative, and
+Theorem~\ref{thm:mlp_fold} says the same of the batched graph the file
+is printed from. Here is the chain in the artifact, batch 128,
+$784{\to}512{\to}512{\to}10$, followed by the two weight gradients that
+consume it (SSA names the artifact's, default \texttt{precision}
+dropped, lines wrapped):
+
+\begin{verbatim}
+%v18 = stablehlo.subtract %v17, %onehot : tensor<128x10xf32>
+%v19 = stablehlo.dot_general %v18, %W2, contracting_dims = [1] x [1]
+      : (tensor<128x10xf32>, tensor<512x10xf32>) -> tensor<128x512xf32>
+%v20 = stablehlo.constant dense<0.0> : tensor<128x512xf32>
+%v21 = stablehlo.compare GT, %v7, %v20 : (tensor<128x512xf32>,
+      tensor<128x512xf32>) -> tensor<128x512xi1>
+%v22 = stablehlo.select %v21, %v19, %v20 : tensor<128x512xi1>,
+      tensor<128x512xf32>
+%v23 = stablehlo.dot_general %v22, %W1, contracting_dims = [1] x [1]
+      : (tensor<128x512xf32>, tensor<512x512xf32>) -> tensor<128x512xf32>
+%v24 = stablehlo.constant dense<0.0> : tensor<128x512xf32>
+%v25 = stablehlo.compare GT, %v2, %v24 : (tensor<128x512xf32>,
+      tensor<128x512xf32>) -> tensor<128x512xi1>
+%v26 = stablehlo.select %v25, %v23, %v24 : tensor<128x512xi1>,
+      tensor<128x512xf32>
+// ...
+%v36 = stablehlo.dot_general %v4, %v22, contracting_dims = [0] x [0]
+      : (tensor<128x512xf32>, tensor<128x512xf32>) -> tensor<512x512xf32>
+// ...
+%v45 = stablehlo.dot_general %x, %v26, contracting_dims = [0] x [0]
+      : (tensor<128x784xf32>, tensor<128x512xf32>) -> tensor<784x512xf32>
+\end{verbatim}
+
+\noindent Read it against the graph. \texttt{\%v18} is the loss
+cotangent, softmax minus one-hot. Each \texttt{dot\_general} with
+\texttt{contracting\_dims = [1] x [1]} (\texttt{\%v19}, \texttt{\%v23})
+is a \texttt{dotGeneral}\,$W$ node: it contracts the output axis of the
+cotangent against the output axis of the weight, which is multiplication
+by $W^{\!\top}$. Each \texttt{compare GT} + \texttt{select} pair
+(\texttt{\%v21}/\texttt{\%v22}, \texttt{\%v25}/\texttt{\%v26}) is a
+\texttt{selectPos}\,$p$ node, the ReLU subgradient, and the tensor it
+compares is the saved pre-activation from the forward half of the same
+file: \texttt{\%v7} is the second layer's $Wx+b$ and \texttt{\%v2} the
+first's. The two \texttt{dot\_general}s with
+\texttt{contracting\_dims = [0] x [0]} contract the batch axis instead:
+\texttt{\%v36} is $a_1^{\!\top}\,dy_2$ and \texttt{\%v45} is
+$x^{\!\top}\,dy_1$, the weight gradients of
+Theorem~\ref{thm:denseWeightGrad_correct} summed over the batch.
+Theorem~\ref{thm:mlp_fold} states that each of the six returned updates
+is $\theta$ minus $\alpha$ times the batch sum of the certified gradient
+at the cotangent these very nodes carry: the slice lemmas it rests on say that
+example $k$'s slice of \texttt{\%v22} and \texttt{\%v26} is the
+one-example chain above, so the bridge and the batched tie are one claim
+at two widths.
+
+\medskip\noindent\textbf{Caveats.}
+\begin{itemize}
+  \item \textbf{ReLU is a smooth-point bridge.} Where a pre-activation is
+    exactly zero ReLU has no derivative: the pdiv-derived backward is the
+    zero vector there, while the emitted \texttt{compare GT 0} still
+    passes \(dy\) on the positive coordinates, so the bridge is stated
+    only off that set. For generic weights the set is null.
+  \item \textbf{Trusted surface.} The printer's per-token text and the
+    lowerer's translation are tested rather than proved. Rounding
+    $\approx \mathbb{R}$ is not on this list: it is a theorem layer
+    over an arbitrary rounding model (\S\ref{sec:precision}), conditional on
+    two measured constants rather than assumed outright. Appendix~\ref{sec:verified_codegen} has the
+    full accounting.
+\end{itemize}
+
+\section{The train step}
+\label{sec:mlp_step}
 
 \begin{theorem}[Emitted train step is the certified step]
   \label{thm:mlp_fold}
@@ -2791,151 +3250,8 @@ the descent lemma runs with the margins supplying its Lipschitz constant;
 see \leandocref{Proofs.mlp\_input\_sgd\_descends}.
 \end{proof}
 
-\section{Example: MNIST MLP}
-\label{sec:mlp_mnist_example}
-
-The theorems above are the calculus. Here is a concrete architecture
-built from those pieces: a three-layer fully-connected classifier for
-28$\times$28 MNIST digits.
-
-\subsection*{Dataset overview}
-
-The data is Chapter~\ref{chap:tensor}'s MNIST and the goal is the same:
-classify a held-out test digit with a model trained on the 60\,000
-training digits.
-We still ignore the 2D spatial structure of the image entirely,
-so just flatten each 28$\times$28 image into a 784-dim
-vector and treat it as a plain supervised-learning classification
-problem. This is the \textbf{multilayer perceptron} (MLP). Chapter~\ref{chap:cnn} revisits MNIST with convolutions that respect the
-spatial structure.
-
-\subsection*{Architecture}
-
-Figure~\ref{fig:mnist_mlp_arch} is the network.
-
-\begin{figure}[H]
-\centering
-\begin{tikzpicture}[
-  >={Stealth[length=1.8mm]},
-  every node/.style={font=\sffamily\scriptsize},
-  col/.style    = {align=center, rounded corners=2pt, inner sep=2pt, minimum height=0.62cm, minimum width=4.0cm},
-  io/.style     = {col, draw=blue!55!black,   fill=blue!8},
-  dense/.style  = {col, draw=orange!65!black, fill=orange!12},
-  head/.style   = {col, draw=red!60!black,    fill=red!8},
-  logits/.style = {col, draw=green!50!black,  fill=green!14, very thick},
-  arr/.style    = {->, thick, gray!60, shorten >=1pt, shorten <=1pt},
-]
-  % Vertical layer column: input at top -> logits at bottom.
-  \node[io]                           (input) {Input \;\; $28\times28$ flatten $\to 784$};
-  \node[dense, below=0.24cm of input] (d1)    {\textbf{Dense} $784\to512$, ReLU};
-  \node[dense, below=0.24cm of d1]    (d2)    {\textbf{Dense} $512\to512$, ReLU};
-  \node[head, below=0.24cm of d2]     (d3)    {\textbf{Dense} $512\to10$ \;(identity)};
-  \node[logits, below=0.24cm of d3]   (out)   {Logits \;\; 10 classes, softmax-CE};
-  \foreach \a/\b in {input/d1, d1/d2, d2/d3, d3/out}
-     \draw[arr] (\a) -- (\b);
-\end{tikzpicture}
-\caption{The MNIST MLP: two hidden dense layers of width 512 with ReLU, then a dense head to ten logits.}
-\label{fig:mnist_mlp_arch}
-\end{figure}
-
-Three dense layers stacked with ReLU non-linearities between them:
-$784 \to 512 \to 512 \to 10$. First layer ingests the flattened
-image. The two hidden layers let the network learn nonlinear
-features. The final layer maps to 10-dimensional logits, one per
-digit class.
-
-\subsection*{The verified spec and program}
-
-The network above is a \texttt{VerifiedNetSpec}, the same object type
-Chapter~\ref{chap:tensor} used for the linear model, now with two hidden
-layers and ReLU between them:
-
-\begin{verbatim}
-def mlpVerified : VerifiedNetSpec where
-  name     := "MNIST-MLP"
-  slug     := "mlp"
-  inC      := 1
-  imageH   := 28
-  imageW   := 28
-  data     := .mnist
-  layers   := [.dense 784 512, .relu,
-               .dense 512 512, .relu,
-               .dense 512 10]
-  blurb    := "MNIST-MLP via the VERIFIED renderer
-                (784→512→512→10) → %LOWERER% → GPU"
-  lossSlot := true
-\end{verbatim}
-
-Five entries where Chapter~\ref{chap:tensor} had one, and nothing else
-about the type changes. (\texttt{layers} and \texttt{blurb} are each one
-line in the source, wrapped here.) The \texttt{slug} binds the spec to
-\texttt{verified\_mlir/mlp\_train\_step.mlir} and
-\texttt{verified\_mlir/mlp\_fwd.mlir}, and
-\texttt{Proofs.StableHLO.mlpTrainStepText} is what emits the train
-step. \texttt{lossSlot} is the field behind the loss column in
-\S\ref{sec:mlp_runit}'s transcript, which Chapter~\ref{chap:tensor}'s does
-not have: it tells the driver this render returns a trailing scalar to
-print. That scalar is also the one line of
-\texttt{verified\_mlir/mlp\_train\_step.mlir} that is not
-\texttt{pretty} of a proven graph node, and the render says so itself, in
-a comment of its own: \texttt{\%loss below is REPORT-ONLY (logging), NOT
-pretty(AST node)}. Nothing reads it but the printer and no theorem
-depends on it. The six parameter outputs are the proved ones ---
-\texttt{MlpFold} shows each denotes the certified gradient-descent
-step derived from the Mathlib \(\fderiv\) math.
-
-\proseparagraph{What \texttt{.relu} contributes.} Nothing:
-
-\begin{verbatim}
-  | relu => #[]
-\end{verbatim}
-
-\noindent ReLU carries no parameters, so its \texttt{toSpecs} arm is the
-empty array and the five-entry \texttt{layers} list above still yields
-six tensors --- three weight matrices and three biases, the
-\texttt{6 params, 669706 floats} the run reported. A layer with no state
-is still a layer: it holds a position in the list because the
-render needs it in order, not because the optimizer does.
-
-The tie back to the proofs has the same shape as before, now at a point,
-because ReLU has a corner. In \texttt{LeanMlir/Proofs/SpecVJP.lean}:
-
-\begin{verbatim}
-noncomputable def mlpVerifiedHasVJPAt (W0 b0 W1 b1 W2 b2) (x)
-    (h0 : ∀ k, dense W0 b0 x k ≠ 0)
-    (h1 : ∀ k, dense W1 b1 (relu 512 (dense W0 b0 x)) k ≠ 0) :
-    HasVJPAt (denoteMLP mlpVerified.layers W0 b0 W1 b1 W2 b2) x := ...
-\end{verbatim}
-
-Again the backward --- the five per-layer backwards composed, at an input
-where neither ReLU sits on its corner --- is proved for the denotation of the
-spec's own \texttt{layers} field, and that is the field the trainer reads
-to build its graph. The whole program is short enough to print:
-
-\begin{verbatim}
-import LeanMlir.Verified.NetsCore
-import LeanMlir.Verified.Train
-
-def mlpConfig : VerifiedConfig where
-  epochs    := 12
-  batchSize := 128
-
-def main (argv : List String) : IO Unit :=
-  mlpVerified.toNet.train mlpConfig (argv.head?.getD "data")
-\end{verbatim}
-
-That is \texttt{apps/mnist/MainMnistMlpVerified.lean}. The only
-difference from Chapter~\ref{chap:tensor}'s driver is \texttt{.train} in
-place of \texttt{.trainLinear}, because the MLP carries six parameter
-tensors packed together rather than a separate \texttt{W0} and
-\texttt{b0}.
-
-The first compile line in \S\ref{sec:mlp_runit} is where that shows up:
-the train step has seven outputs against the linear step's two (its
-transcript in Chapter~\ref{chap:tensor}), the six parameter tensors plus the
-loss it reports.
-
-\subsection*{Results}
+\section{Results}
+\label{sec:mlp_results}
 
 The run in \S\ref{sec:mlp_runit} is the result. Figure~\ref{fig:mlp_loss} is
 its per-epoch training loss, on a log scale.
@@ -2968,7 +3284,7 @@ its per-epoch training loss, on a log scale.
 
 Both numbers come off the same binary this chapter's theorems describe.
 
-\subsection*{What width gives}
+\prosesection{What width gives}
 
 The $512{\to}512$ hidden size is a convention, not a measurement. The
 verified renderer is parametric in the layer dimensions and
@@ -3045,105 +3361,6 @@ each other and still be wrong about where the next one falls. The
 diagonal points plotted above are one run each, and are best read as
 plus or minus half a point.
 
-\section{MLIR: Dense}
-
-\noindent\textbf{What is already proven.} \texttt{mlpForward} is the
-three-dense-layer network, and \texttt{mlpHasVJPAt} proves its
-reverse-mode derivative (the vector--Jacobian product) by chaining the
-per-layer chain rule \texttt{vjpCompAt}
-(Theorem~\ref{thm:mlpHasVJPAt}). The parameter gradients are
-pinned by \texttt{denseWeightGrad\_correct} and
-\texttt{denseBiasGrad\_correct}, and the loss gradient by
-\texttt{softmaxCE\_grad}. So what the gradient is, is not in
-question.
-
-\medskip\noindent\textbf{The gap and how we close it.} The emitted
-backward is a value of a Lean datatype with a denotation $[\![\cdot]\!]$
-into the proofs' own vector type, and a theorem equates that denotation
-with the proven derivative. The cotangent chain of the MLP's committed
-step, \texttt{verified\_mlir/mlp\_train\_step.mlir}, is the graph
-\[
-  \texttt{dotGeneral}\,W_0 \circ \texttt{selectPos}\,p_0
-    \circ \texttt{dotGeneral}\,W_1 \circ \texttt{selectPos}\,p_1
-    \circ \texttt{dotGeneral}\,W_2
-\]
-rooted at the loss cotangent, with
-$[\![\texttt{dotGeneral}\,W]\!] = \texttt{Mat.mulVec}\,W$ and
-$[\![\texttt{selectPos}\,p]\!] = (v \mapsto \text{if } p>0 \text{ then }
-v \text{ else } 0)$. The per-example bridge
-\[
-  \texttt{mlp\_whole\_bridge}:\quad
-  [\![\texttt{emitMlpBack}]\!](dy)
-  = \texttt{mlpHasVJPAt}.\mathrm{backward}(dy)
-\]
-says that graph denotes the proven derivative, and
-Theorem~\ref{thm:mlp_fold} says the same of the batched graph the file
-is printed from. Here is the chain in the artifact, batch 128,
-$784{\to}512{\to}512{\to}10$, followed by the two weight gradients that
-consume it (SSA names the artifact's, default \texttt{precision}
-dropped, lines wrapped):
-
-\begin{verbatim}
-%v18 = stablehlo.subtract %v17, %onehot : tensor<128x10xf32>
-%v19 = stablehlo.dot_general %v18, %W2, contracting_dims = [1] x [1]
-      : (tensor<128x10xf32>, tensor<512x10xf32>) -> tensor<128x512xf32>
-%v20 = stablehlo.constant dense<0.0> : tensor<128x512xf32>
-%v21 = stablehlo.compare GT, %v7, %v20 : (tensor<128x512xf32>,
-      tensor<128x512xf32>) -> tensor<128x512xi1>
-%v22 = stablehlo.select %v21, %v19, %v20 : tensor<128x512xi1>,
-      tensor<128x512xf32>
-%v23 = stablehlo.dot_general %v22, %W1, contracting_dims = [1] x [1]
-      : (tensor<128x512xf32>, tensor<512x512xf32>) -> tensor<128x512xf32>
-%v24 = stablehlo.constant dense<0.0> : tensor<128x512xf32>
-%v25 = stablehlo.compare GT, %v2, %v24 : (tensor<128x512xf32>,
-      tensor<128x512xf32>) -> tensor<128x512xi1>
-%v26 = stablehlo.select %v25, %v23, %v24 : tensor<128x512xi1>,
-      tensor<128x512xf32>
-// ...
-%v36 = stablehlo.dot_general %v4, %v22, contracting_dims = [0] x [0]
-      : (tensor<128x512xf32>, tensor<128x512xf32>) -> tensor<512x512xf32>
-// ...
-%v45 = stablehlo.dot_general %x, %v26, contracting_dims = [0] x [0]
-      : (tensor<128x784xf32>, tensor<128x512xf32>) -> tensor<784x512xf32>
-\end{verbatim}
-
-\noindent Read it against the graph. \texttt{\%v18} is the loss
-cotangent, softmax minus one-hot. Each \texttt{dot\_general} with
-\texttt{contracting\_dims = [1] x [1]} (\texttt{\%v19}, \texttt{\%v23})
-is a \texttt{dotGeneral}\,$W$ node: it contracts the output axis of the
-cotangent against the output axis of the weight, which is multiplication
-by $W^{\!\top}$. Each \texttt{compare GT} + \texttt{select} pair
-(\texttt{\%v21}/\texttt{\%v22}, \texttt{\%v25}/\texttt{\%v26}) is a
-\texttt{selectPos}\,$p$ node, the ReLU subgradient, and the tensor it
-compares is the saved pre-activation from the forward half of the same
-file: \texttt{\%v7} is the second layer's $Wx+b$ and \texttt{\%v2} the
-first's. The two \texttt{dot\_general}s with
-\texttt{contracting\_dims = [0] x [0]} contract the batch axis instead:
-\texttt{\%v36} is $a_1^{\!\top}\,dy_2$ and \texttt{\%v45} is
-$x^{\!\top}\,dy_1$, the weight gradients of
-Theorem~\ref{thm:denseWeightGrad_correct} summed over the batch.
-Theorem~\ref{thm:mlp_fold} states that each of the six returned updates
-is $\theta$ minus $\alpha$ times the batch sum of the certified gradient
-at the cotangent these very nodes carry: the slice lemmas it rests on say that
-example $k$'s slice of \texttt{\%v22} and \texttt{\%v26} is the
-one-example chain above, so the bridge and the batched tie are one claim
-at two widths.
-
-\medskip\noindent\textbf{Caveats.}
-\begin{itemize}
-  \item \textbf{ReLU is a smooth-point bridge.} Where a pre-activation is
-    exactly zero ReLU has no derivative: the pdiv-derived backward is the
-    zero vector there, while the emitted \texttt{compare GT 0} still
-    passes \(dy\) on the positive coordinates, so the bridge is stated
-    only off that set. For generic weights the set is null.
-  \item \textbf{Trusted surface.} The printer's per-token text and the
-    lowerer's translation are tested rather than proved. Rounding
-    $\approx \mathbb{R}$ is not on this list: it is a theorem layer
-    over an arbitrary rounding model (\S\ref{sec:precision}), conditional on
-    two measured constants rather than assumed outright. Appendix~\ref{sec:verified_codegen} has the
-    full accounting.
-\end{itemize}
-
 \section{Recap}
 
 One new operation, and one new habit. The operation is ReLU, whose
@@ -3168,7 +3385,6 @@ was flattened to a vector, so two pixels that were neighbors on the page
 are unrelated coordinates to a dense layer. The next chapter keeps the
 structure, and the cost is a second convention, one whose excluded
 set is not null.
-
 \chapter{MNIST: 2D CNN}
 \label{chap:cnn}
 
@@ -3254,6 +3470,30 @@ Twelve epochs at about 4.9 seconds each, and 98.77\% on the full
 Chapter~\ref{chap:mlp}'s classifier gain about a point over the MLP's 97.81\%
 (\texttt{runs/2026-09-01-mlp-verified-xla-cuda/}), and they do it with 3.5M parameters against the MLP's 670K.
 
+Table~\ref{tab:cnn_run} is the run in Chapter~\ref{chap:tensor}'s fields.
+
+\begin{table}[H]
+\centering
+\caption{The CNN's run, in the fields of Table~\ref{tab:linear_run}.}
+\label{tab:cnn_run}
+\small
+\begin{tabular}{@{}p{3.4cm} p{10.2cm}@{}}
+\textbf{Field} & \textbf{This chapter} \\[2pt]
+\hline \\[-6pt]
+Dataset & MNIST \\[3pt]
+Train / test & 60,000 / 10,000 images \\[3pt]
+Network & two $3 \times 3$ convolutions, a $2 \times 2$ max-pool, then dense $6272 \to 512 \to 512 \to 10$ \\[3pt]
+Parameters & 3,489,130 \\[3pt]
+Epochs & 12 \\[3pt]
+Batch size & 128 \\[3pt]
+Optimizer & SGD at rate $0.1$ on the batch-mean loss \\[3pt]
+Initialization & He, seeded \\[3pt]
+Hardware & one RTX 4060 Ti \\[3pt]
+Time & about 4.9\,s an epoch \\[3pt]
+Result & 98.77\% top-1, 95\% interval 98.53--98.97 \\[3pt]
+\end{tabular}
+\end{table}
+
 This is the noisiest of the three MNIST runs, and the transcript shows it.
 Epoch~1 landed at 92.95\% here; repeated, the same twelve epochs from the
 same seed put it anywhere between 92.0 and 96.4\%, because a convolution's
@@ -3298,6 +3538,174 @@ deviation falls from $0.27$ to $0.07$. A standard deviation assumes the
 spread is symmetric about the middle, and this one is not: the
 distribution fails a normality test outright ($p < 10^{-4}$), with a long
 left tail and nothing answering it on the right.
+
+\prosesection{What you just ran}
+
+Chapter~\ref{chap:mlp}'s MLP flattened the image and fed it straight
+into dense layers. This chapter does MNIST again with the structure kept,
+the way the first book's Chapter~2 did: two plain $3 \times 3$ convs to
+pull out local features, a max-pool to collapse the spatial grid, then
+the same dense head you already know.
+
+Figure~\ref{fig:mnist_cnn_arch} is the network.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  >={Stealth[length=1.8mm]},
+  every node/.style={font=\sffamily\scriptsize},
+  col/.style    = {align=center, rounded corners=2pt, inner sep=2pt, minimum height=0.62cm, minimum width=4.0cm},
+  io/.style     = {col, draw=blue!55!black,   fill=blue!8},
+  conv/.style   = {col, draw=orange!65!black, fill=orange!12},
+  pool/.style   = {col, draw=teal!60!black,   fill=teal!10},
+  flat/.style   = {col, draw=purple!60!black, fill=purple!8},
+  dense/.style  = {col, draw=orange!65!black, fill=orange!12},
+  head/.style   = {col, draw=red!60!black,    fill=red!8},
+  logits/.style = {col, draw=green!50!black,  fill=green!14, very thick},
+  arr/.style    = {->, thick, gray!60, shorten >=1pt, shorten <=1pt},
+]
+  % Vertical layer column: input at top -> logits at bottom.
+  \node[io]                          (input) {Input \;\; $28\times28\times1$};
+  \node[conv, below=0.24cm of input] (c1)    {\textbf{Conv2D} $1\to32$, $3\times3$, ReLU};
+  \node[conv, below=0.24cm of c1]    (c2)    {\textbf{Conv2D} $32\to32$, $3\times3$, ReLU};
+  \node[pool, below=0.24cm of c2]    (p1)    {\textbf{maxPool} $2\times2$ \;\; $28\to14$};
+  \node[flat, below=0.24cm of p1]    (fl)    {flatten \;\; $14\times14\times32 \to 6272$};
+  \node[dense, below=0.24cm of fl]   (d1)    {\textbf{Dense} $6272\to512$, ReLU};
+  \node[dense, below=0.24cm of d1]   (d2)    {\textbf{Dense} $512\to512$, ReLU};
+  \node[head, below=0.24cm of d2]    (d3)    {\textbf{Dense} $512\to10$ \;(identity)};
+  \node[logits, below=0.24cm of d3]  (out)   {Logits \;\; 10 classes, softmax-CE};
+  \foreach \a/\b in {input/c1, c1/c2, c2/p1, p1/fl, fl/d1, d1/d2, d2/d3, d3/out}
+     \draw[arr] (\a) -- (\b);
+\end{tikzpicture}
+\caption{The MNIST CNN: two $3\times3$ convolutions and a max-pool in front of the MLP's dense head.}
+\label{fig:mnist_cnn_arch}
+\end{figure}
+
+Two convolutions lift the 1-channel grayscale input to 32 channels,
+maxPool halves the spatial resolution, then the flattened
+$14 \times 14 \times 32 = 6272$ feature vector goes through three
+dense layers into 10-class logits. No batch norm yet, because BN shows
+up in Chapter~\ref{chap:bn}.
+
+\proseparagraph{The full training program.}
+Same format as the MLP chapter. The only thing that changes from
+Chapter~\ref{chap:mlp}'s training program is the \texttt{layers} list.
+This is the spec the run above trained.
+
+\begin{verbatim}
+-- 1
+import LeanMlir.Verified.NetsCore
+import LeanMlir.Verified.Train
+
+-- 2
+def cnnVerified : VerifiedNetSpec where
+  name     := "MNIST-CNN"
+  slug     := "cnn"
+  inC      := 1
+  imageH   := 28
+  imageW   := 28
+  data     := .mnist
+  layers   := [.conv 1 32 3 1, .relu, .conv 32 32 3 1, .relu, .maxPool 2 2,
+               .flatten,
+               .dense 6272 512, .relu, .dense 512 512, .relu, .dense 512 10]
+  blurb    := "MNIST-CNN via the VERIFIED renderer
+                (conv→conv→pool→512→512→10) → %LOWERER% → GPU"
+  lossSlot := true
+
+-- 3
+def cnnConfig : VerifiedConfig where
+  epochs    := 12
+  batchSize := 128
+
+-- 4
+def main (argv : List String) : IO Unit :=
+  cnnVerified.toNet.train cnnConfig (argv.head?.getD "data")
+\end{verbatim}
+
+Walking through the numbered sections:
+
+\textbf{1. The import.} Same as Chapter~\ref{chap:mlp}.
+
+\textbf{2. The architecture.} Eleven entries: two \texttt{.conv}
+layers at 32 channels, a \texttt{.maxPool}, a \texttt{.flatten}, three
+\texttt{.dense} layers down to 10, and four \texttt{.relu}s between
+them. \texttt{.conv ic oc k stride} takes in-channels, out-channels,
+kernel size and stride --- no activation argument, because activations
+are their own entries here rather than a field on the layer that
+precedes them. That is why Chapter~\ref{chap:mlp}'s five-entry list
+became eleven and not seven.
+
+The \texttt{.conv2d} backward pass is the next section's
+theorem (Theorem~\ref{ax:conv2dHasVJP3}): the input VJP is
+another convolution, using the kernel reversed along both spatial
+axes. The max-pool backward (Definition~\ref{ax:maxPool2HasVJP3}) routes
+the gradient to the argmax position in each $2 \times 2$ window.
+The dense backward is Theorem~\ref{thm:denseHasVJP}. Adding
+convolution to the model introduces no new training-loop code, only
+new layer types, which the framework already knows how to compose.
+
+\noindent Two fields carry over from Chapter~\ref{chap:mlp} and do the same
+jobs: \texttt{blurb} is the banner the run prints, and \texttt{lossSlot}
+declares that this render returns a trailing report-only \texttt{\%loss},
+which is the one line of \texttt{verified\_mlir/cnn\_train\_step.mlir} that
+is not \texttt{pretty} of a proven graph node --- the render labels it as
+such in a comment of its own. Everything else in the file is:
+\texttt{Proofs.StableHLO.cnnTrainStepText} emits it, and
+\texttt{CnnFold} proves that each of the ten parameter updates
+denotes the certified softmax cross-entropy loss-descent step derived from
+the Mathlib \(\fderiv\) math. Both convolutions, the max-pool, the three
+dense layers and the SGD update are proof-backed operations.
+
+\textbf{3. The training hyperparameters.} Twelve epochs at batch 128,
+SGD, no regularization and no augmentation. Note what a
+\texttt{VerifiedConfig} does not carry: the learning rate. It is
+baked into \texttt{verified\_mlir/cnn\_train\_step.mlir}, which is
+\S\ref{sec:mlp_inside_train}'s point in a second chapter --- the rate is
+inside the reach of the proofs, so it cannot be set to one thing and
+trained at another.
+
+\textbf{4. The program entry point.} One line, same as the MLP
+chapter. \texttt{cnnVerified.toNet.train cnnConfig} replaces
+\texttt{mlpVerified.toNet.train mlpConfig}. That's the whole diff.
+
+\proseparagraph{What \texttt{.conv}, \texttt{.maxPool} and \texttt{.flatten}
+contribute.} Three more arms on Chapter~\ref{chap:tensor}'s
+\texttt{toSpecs}, and only one of them carries parameters:
+
+\begin{verbatim}
+  | conv ic oc k _ => #[(#[oc,ic,k,k],0),(#[oc],2)]   -- W, bias
+  | maxPool _ _    => #[]
+  | flatten        => #[]
+\end{verbatim}
+
+\noindent Pooling and flattening are pure reshapes of data, so they have
+nothing to initialize --- which is the parameter-list statement of the
+same fact the next section's backward passes make: \texttt{maxPool2}'s VJP routes
+gradient without owning any, and \texttt{flatten}'s is a reshape. Fold
+the eleven-entry list through those arms and you get the
+\texttt{10 params, 3489130 floats} the run printed: two conv kernels and
+their biases, three dense matrices and theirs.
+
+\section{The new layer and its VJP}
+\label{sec:cnn_vjp}
+
+Table~\ref{tab:cnn_notation} is the notation this chapter adds.
+
+\begin{table}[H]
+\centering
+\caption{Notation for convolution and pooling.}
+\label{tab:cnn_notation}
+\small
+\begin{tabular}{@{}p{4.0cm} p{9.6cm}@{}}
+\textbf{Notation} & \textbf{Meaning} \\[2pt]
+\hline \\[-6pt]
+\texttt{Tensor3 c h w} & a feature map: \(c\) channels of height \(h\) and width \(w\), read by applying it to three indices \\[3pt]
+\texttt{Kernel4 oc ic kH kW} & a convolution's weights: output channels, input channels, kernel height and width \\[3pt]
+\(\mathrm{conv2d}(W, b)\) & the convolution, SAME padding and stride 1; \texttt{conv2d W b x} in Lean \\[3pt]
+\(\mathrm{maxPool2}\) & the maximum over each \(2 \times 2\) window, stride 2 \\[3pt]
+\(\HasVJPthree\) & the VJP record for a function between feature maps, \(\HasVJP\) with three indices on each side \\[3pt]
+\end{tabular}
+\end{table}
 
 \prosesection{Three properties baked into a convolution}
 
@@ -3429,9 +3837,7 @@ max-pool backward, conv2d backward $\times 2$. Each piece is its
 own theorem, and together they form a working trainer for MNIST that
 respects the image's 2-D structure.
 
-\section{The theorems}
-
-Figure~\ref{fig:depgraph_cnn} is the dependency graph of this section.
+Figure~\ref{fig:depgraph_cnn} is the dependency graph of the chapter's statements, these and the train step's.
 
 \begin{figure}[H]
 \centering
@@ -3448,6 +3854,25 @@ Figure~\ref{fig:depgraph_cnn} is the dependency graph of this section.
   Codegen emits \texttt{stablehlo.convolution}; proofs reason about it
   via the explicit definition.
 \end{definition}
+
+\noindent In Lean the forward is one sum, with the padding as a guard on
+the index:
+
+\begin{verbatim}
+noncomputable def conv2d {ic oc h w kH kW : Nat}
+    (W : Kernel4 oc ic kH kW) (b : Vec oc)
+    (x : Tensor3 ic h w) : Tensor3 oc h w :=
+  fun o hi wi =>
+    b o + ∑ c : Fin ic, ∑ kh : Fin kH, ∑ kw : Fin kW,
+      W o c kh kw *
+        (let pH := (kH - 1) / 2
+         let pW := (kW - 1) / 2
+         let hh := kh.val + hi.val
+         let ww := kw.val + wi.val
+         if hpad : pH ≤ hh ∧ hh - pH < h ∧ pW ≤ ww ∧ ww - pW < w then
+           x c ⟨hh - pH, hpad.2.1⟩ ⟨ww - pW, hpad.2.2.2⟩
+         else 0)
+\end{verbatim}
 
 \begin{definition}[3D VJP record]
   \label{def:hasvjp3}
@@ -3470,6 +3895,20 @@ Figure~\ref{fig:depgraph_cnn} is the dependency graph of this section.
         \cdot dy_{c_o h_o w_o}.
   \]
 \end{definition}
+
+\noindent The record is Chapter~\ref{chap:tensor}'s with three indices where
+it had one:
+
+\begin{verbatim}
+@[ext] structure HasVJP3 {c₁ h₁ w₁ c₂ h₂ w₂ : Nat}
+    (f : Tensor3 c₁ h₁ w₁ → Tensor3 c₂ h₂ w₂) where
+  backward : Tensor3 c₁ h₁ w₁ → Tensor3 c₂ h₂ w₂ → Tensor3 c₁ h₁ w₁
+  correct : ∀ (x : Tensor3 c₁ h₁ w₁) (dy : Tensor3 c₂ h₂ w₂)
+    (ci : Fin c₁) (hi : Fin h₁) (wi : Fin w₁),
+    backward x dy ci hi wi =
+    ∑ co : Fin c₂, ∑ ho : Fin h₂, ∑ wo : Fin w₂,
+      pdiv3 f x ci hi wi co ho wo * dy co ho wo
+\end{verbatim}
 
 \begin{theorem}[Conv2d input VJP]
   \label{ax:conv2dHasVJP3}
@@ -3660,6 +4099,19 @@ and the saved input \(x\) is the constant coefficient.}
   Concrete four-way max over $2 \times 2$ windows.
 \end{definition}
 
+\noindent In Lean the pool is an explicit four-way maximum:
+
+\begin{verbatim}
+noncomputable def maxPool2 {c h w : Nat} (x : Tensor3 c (2*h) (2*w)) :
+    Tensor3 c h w :=
+  fun ch hi wi =>
+    let i0 : Fin (2*h) := ⟨2*hi.val,     by have := hi.isLt; omega⟩
+    let i1 : Fin (2*h) := ⟨2*hi.val + 1, by have := hi.isLt; omega⟩
+    let j0 : Fin (2*w) := ⟨2*wi.val,     by have := wi.isLt; omega⟩
+    let j1 : Fin (2*w) := ⟨2*wi.val + 1, by have := wi.isLt; omega⟩
+    max (max (x ch i0 j0) (x ch i1 j0)) (max (x ch i0 j1) (x ch i1 j1))
+\end{verbatim}
+
 \begin{definition}[MaxPool input VJP]
   \label{ax:maxPool2HasVJP3}
   \lean{Proofs.maxPool2HasVJP3, Proofs.maxPool2_codegen_matches_canonical}
@@ -3674,8 +4126,9 @@ and the saved input \(x\) is the constant coefficient.}
   case is \(\fderiv\)'s zero-map convention read off the record, not one.
 \end{definition}
 
-Those are the primitives. The rest of the section is the network: its VJP at
-a smooth input, then the three certificates about training it --- the emitted
+Those are the primitives. What is left is the network: its VJP at
+a smooth input here, and in \S\ref{sec:cnn_step} the three certificates about
+training it --- the emitted
 step is the certified step, each gradient node is the loss's derivative, and
 one SGD step descends.
 
@@ -3707,446 +4160,6 @@ one SGD step descends.
 Chain rule at a point through the six stages; see
 \leandocref{Proofs.mnistCnnNoBnHasVJPAt\_correct}.
 \end{proof}
-\begin{theorem}[Emitted updates are the certified steps]
-  \label{thm:cnn_fold}
-  \lean{Proofs.CnnFold.cnn_train_step_tied, Proofs.CnnFoldB.cnn_train_step_tiedB,
-        Proofs.CnnFoldB.w5B_tied, Proofs.CnnFoldB.dhc2B_slice, Proofs.CnnFoldB.dhc1B_slice}
-  \leanok
-  \uses{ax:conv2d, ax:conv2dBiasGradHasVJP, ax:conv2dHasVJP3, ax:conv2dWeightGradHasVJP,
-      ax:maxPool2, ax:pdiv, ax:pdiv_comp, ax:pdiv_dense_W, ax:softmaxCE_grad,
-      def:hasvjp, def:hasvjp3, thm:denseBiasGrad_correct, thm:denseWeightGrad_correct,
-      thm:pdiv_of_affine}
-  \Prove{} all ten parameter updates \texttt{cnn\_train\_step.mlir} emits
-  --- the dense head's \(W_5, b_5, W_4, b_4, W_3, b_3\) and the convolutions'
-  \(W_2, b_2, W_1, b_1\) --- denote, at a batch of \(N\) examples, the
-  certified SGD step at the real forward: each update is the parameter
-  minus \(\alpha\) times the sum over the batch of its layer's VJP at example
-  \(k\), contracted with example \(k\)'s chain cotangent. That cotangent
-  starts as the softmax cross-entropy gradient at the logits; the dense head
-  carries it back to the max-pool, the max-pool to \(\mathrm{conv}_2\), and
-  \(\mathrm{conv}_2\) to \(\mathrm{conv}_1\). At the batched index the chain
-  is the emitted backward subgraph itself --- the \texttt{select}s, the
-  \texttt{select\_and\_scatter} and the reversed-kernel
-  \texttt{convolution} --- and its slices are the hand-named chain cotangents
-  of the single-example reading (\texttt{cnnChainCotW2} outright,
-  \texttt{cnnChainCotW1} for odd kernels, the artifact's being \(3\times3\); an even kernel enters zero-extended to the next odd size, \texttt{padOdd}, as Theorem~\ref{ax:conv2dHasVJP3} states and as ConvNeXt's $4\times4$ stem and $2\times2$ downsamples use in Theorem~\ref{thm:convnext_whole_back}).
-  For the output weight \(W_5\) the term is \(\partial L_k/\partial W_5\),
-  the gradient of example \(k\)'s whole loss, as for the MLP. For every
-  \(N\); the artifact is \(N = 128\).
-\end{theorem}
-
-\begin{proof}
-\leanok
-A fold over the ten updates: each denotes its parameter minus \(\alpha\)
-times the layer's gradient --- the dense ones of
-Theorems~\ref{thm:denseWeightGrad_correct} and~\ref{thm:denseBiasGrad_correct},
-the convolutions' of Theorems~\ref{ax:conv2dWeightGradHasVJP}
-and~\ref{ax:conv2dBiasGradHasVJP} --- at the cotangent the chain hands it;
-see \leandocref{Proofs.CnnFoldB.cnn\_train\_step\_tiedB}.
-\end{proof}
-
-\begin{theorem}[Every gradient node is the loss's derivative, ties included]
-  \label{thm:cnn_loss_grad}
-  \lean{Proofs.CnnFold.cnn_net_lossGrad, Proofs.CnnFold.cnn_net_lossGrad_CE,
-        Proofs.CnnFold.cnnChainCotW2_eq_sel, Proofs.CnnFold.cnnPoolTwin_of_convPatchEq2}
-  \leanok
-  \uses{ax:conv2d, ax:conv2dBiasGradHasVJP, ax:conv2dHasVJP3, ax:conv2dWeightGradHasVJP,
-      ax:maxPool2, ax:pdiv, ax:pdiv_reindex, ax:pdiv_relu, ax:softmaxCE_grad,
-      def:hasgradat, def:hasvjp, def:hasvjp3, thm:denseBiasGrad_correct,
-      thm:denseHasVJP, thm:denseWeightGrad_correct, thm:hasGradAt_comp}
-  \Assume{}
-  \begin{enumerate}
-    \item odd kernels \hfill[\texttt{hkH}, \texttt{hkW}]
-    \item at \(x\), every ReLU is off its corner, and every pooling window is
-          entirely \(\le 0\) before its ReLU or has its maximum strictly above
-          every other cell except its twins: cells equal at every value of
-          both convolutions' weights and biases, which two cells with identical
-          receptive fields are --- the tie a blank stretch of an MNIST image
-          produces \hfill[\texttt{hx}]
-    \item \(\sigma\) names a maximal cell of each window
-    \item \(L\) is any loss of the logits, with gradient \(g\) there
-          \hfill[\texttt{hL}]
-  \end{enumerate}
-  \Prove{} each of the ten gradient nodes, at the chain cotangent with each
-  window's cotangent routed to the cell \(\sigma\) names, is
-  \(\partial L/\partial\theta\) of \texttt{mnistCnnNoBnForward} with that one
-  parameter varied. Instantiated at the softmax cross-entropy with the emitted
-  loss cotangent; and at \(\sigma\) the first maximal cell of each window ---
-  the routing the emitted \texttt{select\_and\_scatter} uses --- the chain is
-  Theorem~\ref{thm:cnn_fold}'s, so the emitted updates step along these
-  gradients, ties included.
-\end{theorem}
-
-\begin{proof}
-\leanok
-Along any parameter, near the given point, the pooled ReLU is the gather
-at \(\sigma\): a dead window stays negative, a strict maximum stays strict,
-and a twin stays tied. The gather is linear, so the chain rule runs on it,
-and the gradient moves to the real net with the germ; see
-\leandocref{Proofs.CnnFold.cnn\_net\_lossGrad}.
-\end{proof}
-
-\begin{theorem}[SGD descends through the convolutions]
-  \label{thm:cnn_sgd_descends}
-  \lean{Proofs.cnn_conv2_sgd_descends, Proofs.cnn_conv1_sgd_descends,
-        Proofs.cnn_conv2_float_sgd_descends,
-        Proofs.cnn_conv2_bias_sgd_descends, Proofs.cnn_conv1_bias_sgd_descends,
-        Proofs.TrainedCnnDescent.trained_cnn_conv2_sgd_descends_concrete,
-        Proofs.TrainedCnnDescent.trained_cnn_conv2_bias_sgd_descends_concrete,
-        Proofs.TrainedCnnDescentConv1.trained_cnn_conv1_sgd_descends_concrete,
-        Proofs.TrainedCnnDescentConv1.trained_cnn_conv1_bias_sgd_descends_concrete}
-  \leanok
-  \uses{ax:conv2d, ax:conv2dBiasGradHasVJP, ax:conv2dHasVJP3, ax:conv2dWeightGradHasVJP,
-      ax:maxPool2, ax:pdiv, ax:pdiv_comp, ax:pdiv_dense, ax:pdiv_relu,
-      ax:softmaxCE_grad, def:hasvjp, def:hasvjp3, thm:pdiv_of_affine}
-  \Assume{}
-  \begin{enumerate}
-    \item the second convolution's input and the dense weights are bounded,
-          \(|x_1| \le a\) and \(|W_k| \le w_k\)
-          \hfill[\texttt{hx}, \texttt{hW\(_3\)}, \texttt{hW\(_4\)}, \texttt{hW\(_5\)}]
-    \item a margin at every ReLU after \(\mathrm{conv}_2\) and in the dense
-          head \hfill[\texttt{hm2}, \texttt{hm3}, \texttt{hm4}]
-    \item in every live pooling window the maximum exceeds the other cells by
-          a margin, up to twins: cells that read the same input patch, so are
-          equal at every kernel --- a blank corner of an MNIST image is one
-          \hfill[\texttt{hmq}, \texttt{hT}]
-    \item an \(\eta\)-accurate gradient oracle, and the small-step and
-          dominance conditions in the shape of
-          Theorem~\ref{thm:linear_sgd_descends}, with the chain's own
-          constants: the small step is
-          \(2\,w_5 d_4 w_4 d_3 w_3\,(4hw)\,a D < 1\), the Lipschitz constant
-          carries the same product squared with the class count, and the
-          first convolution's adds the kernel's fan-in
-          \hfill[\texttt{hgh}, \texttt{hsmall}, \texttt{h1}, \texttt{h2}]
-    \item the bounds, \(\alpha\) and \(\eta\) are non-negative
-          \hfill[\texttt{ha}, \texttt{hw\(_3\)}, \texttt{hw\(_4\)}, \texttt{hw\(_5\)}, \texttt{hlr}, \texttt{h\(\eta\)}]
-  \end{enumerate}
-  \Prove{} one SGD step on the second convolution's kernel, at one example
-  with the other parameters fixed, decreases the cross-entropy loss:
-  \[
-    L(W_2 - \alpha g) \le L(W_2) - \alpha\,\|\nabla L\|_2^2/2 .
-  \]
-  The same holds at the first convolution and at both convolutions' biases,
-  and with the binary32 gradient in place of \(g\), its \(\eta\) the
-  rounding budget of \S\ref{sec:precision} and its pool margin strict.
-  Witness: two trained networks of this shape at two channels and a real
-  \(28 \times 28\) MNIST test image meet every hypothesis at the exact
-  gradient --- one network at the second convolution's kernel and bias, one
-  with a first-convolution bias at the first's.
-\end{theorem}
-
-\begin{proof}
-\leanok
-Within the step a tied window stays tied and a strict one stays strict, so
-the pooled ReLU is a fixed gather; the chain from the kernel to the logits is
-then linear up to its ReLU masks, and the descent argument of
-Theorem~\ref{thm:linear_sgd_descends} runs with the margins supplying its
-Lipschitz constant; see \leandocref{Proofs.cnn\_conv2\_sgd\_descends}.
-\end{proof}
-
-\section{Example: MNIST 2D CNN}
-\label{sec:cnn_mnist_example}
-
-Chapter~\ref{chap:mlp}'s MLP flattened the image and fed it straight
-into dense layers. This chapter does MNIST again with the structure kept,
-the way the first book's Chapter~2 did: two plain $3 \times 3$ convs to
-pull out local features, a max-pool to collapse the spatial grid, then
-the same dense head you already know.
-
-\subsection*{Architecture}
-
-Figure~\ref{fig:mnist_cnn_arch} is the network.
-
-\begin{figure}[H]
-\centering
-\begin{tikzpicture}[
-  >={Stealth[length=1.8mm]},
-  every node/.style={font=\sffamily\scriptsize},
-  col/.style    = {align=center, rounded corners=2pt, inner sep=2pt, minimum height=0.62cm, minimum width=4.0cm},
-  io/.style     = {col, draw=blue!55!black,   fill=blue!8},
-  conv/.style   = {col, draw=orange!65!black, fill=orange!12},
-  pool/.style   = {col, draw=teal!60!black,   fill=teal!10},
-  flat/.style   = {col, draw=purple!60!black, fill=purple!8},
-  dense/.style  = {col, draw=orange!65!black, fill=orange!12},
-  head/.style   = {col, draw=red!60!black,    fill=red!8},
-  logits/.style = {col, draw=green!50!black,  fill=green!14, very thick},
-  arr/.style    = {->, thick, gray!60, shorten >=1pt, shorten <=1pt},
-]
-  % Vertical layer column: input at top -> logits at bottom.
-  \node[io]                          (input) {Input \;\; $28\times28\times1$};
-  \node[conv, below=0.24cm of input] (c1)    {\textbf{Conv2D} $1\to32$, $3\times3$, ReLU};
-  \node[conv, below=0.24cm of c1]    (c2)    {\textbf{Conv2D} $32\to32$, $3\times3$, ReLU};
-  \node[pool, below=0.24cm of c2]    (p1)    {\textbf{maxPool} $2\times2$ \;\; $28\to14$};
-  \node[flat, below=0.24cm of p1]    (fl)    {flatten \;\; $14\times14\times32 \to 6272$};
-  \node[dense, below=0.24cm of fl]   (d1)    {\textbf{Dense} $6272\to512$, ReLU};
-  \node[dense, below=0.24cm of d1]   (d2)    {\textbf{Dense} $512\to512$, ReLU};
-  \node[head, below=0.24cm of d2]    (d3)    {\textbf{Dense} $512\to10$ \;(identity)};
-  \node[logits, below=0.24cm of d3]  (out)   {Logits \;\; 10 classes, softmax-CE};
-  \foreach \a/\b in {input/c1, c1/c2, c2/p1, p1/fl, fl/d1, d1/d2, d2/d3, d3/out}
-     \draw[arr] (\a) -- (\b);
-\end{tikzpicture}
-\caption{The MNIST CNN: two $3\times3$ convolutions and a max-pool in front of the MLP's dense head.}
-\label{fig:mnist_cnn_arch}
-\end{figure}
-
-Two convolutions lift the 1-channel grayscale input to 32 channels,
-maxPool halves the spatial resolution, then the flattened
-$14 \times 14 \times 32 = 6272$ feature vector goes through three
-dense layers into 10-class logits. No batch norm yet, because BN shows
-up in Chapter~\ref{chap:bn}.
-
-\subsection*{Code: the full training program}
-
-Same format as the MLP chapter. The only thing that changes from
-Chapter~\ref{chap:mlp}'s training program is the \texttt{layers} list.
-This is the spec \S\ref{sec:cnn_runit} actually ran.
-
-\begin{verbatim}
--- 1
-import LeanMlir.Verified.NetsCore
-import LeanMlir.Verified.Train
-
--- 2
-def cnnVerified : VerifiedNetSpec where
-  name     := "MNIST-CNN"
-  slug     := "cnn"
-  inC      := 1
-  imageH   := 28
-  imageW   := 28
-  data     := .mnist
-  layers   := [.conv 1 32 3 1, .relu, .conv 32 32 3 1, .relu, .maxPool 2 2,
-               .flatten,
-               .dense 6272 512, .relu, .dense 512 512, .relu, .dense 512 10]
-  blurb    := "MNIST-CNN via the VERIFIED renderer
-                (conv→conv→pool→512→512→10) → %LOWERER% → GPU"
-  lossSlot := true
-
--- 3
-def cnnConfig : VerifiedConfig where
-  epochs    := 12
-  batchSize := 128
-
--- 4
-def main (argv : List String) : IO Unit :=
-  cnnVerified.toNet.train cnnConfig (argv.head?.getD "data")
-\end{verbatim}
-
-Walking through the numbered sections:
-
-\textbf{1. The import.} Same as Chapter~\ref{chap:mlp}.
-
-\textbf{2. The architecture.} Eleven entries: two \texttt{.conv}
-layers at 32 channels, a \texttt{.maxPool}, a \texttt{.flatten}, three
-\texttt{.dense} layers down to 10, and four \texttt{.relu}s between
-them. \texttt{.conv ic oc k stride} takes in-channels, out-channels,
-kernel size and stride --- no activation argument, because activations
-are their own entries here rather than a field on the layer that
-precedes them. That is why Chapter~\ref{chap:mlp}'s five-entry list
-became eleven and not seven.
-
-The \texttt{.conv2d} backward pass is the theorem from earlier in
-this chapter (Theorem~\ref{ax:conv2dHasVJP3}): the input VJP is
-another convolution, using the kernel reversed along both spatial
-axes. The max-pool backward (Definition~\ref{ax:maxPool2HasVJP3}) routes
-the gradient to the argmax position in each $2 \times 2$ window.
-The dense backward is Theorem~\ref{thm:denseHasVJP}. Adding
-convolution to the model introduces no new training-loop code, only
-new layer types, which the framework already knows how to compose.
-
-\noindent Two fields carry over from Chapter~\ref{chap:mlp} and do the same
-jobs: \texttt{blurb} is the banner the run prints, and \texttt{lossSlot}
-declares that this render returns a trailing report-only \texttt{\%loss},
-which is the one line of \texttt{verified\_mlir/cnn\_train\_step.mlir} that
-is not \texttt{pretty} of a proven graph node --- the render labels it as
-such in a comment of its own. Everything else in the file is:
-\texttt{Proofs.StableHLO.cnnTrainStepText} emits it, and
-\texttt{CnnFold} proves that each of the ten parameter updates
-denotes the certified softmax cross-entropy loss-descent step derived from
-the Mathlib \(\fderiv\) math. Both convolutions, the max-pool, the three
-dense layers and the SGD update are proof-backed operations.
-
-\textbf{3. The training hyperparameters.} Twelve epochs at batch 128,
-SGD, no regularization and no augmentation. Note what a
-\texttt{VerifiedConfig} does not carry: the learning rate. It is
-baked into \texttt{verified\_mlir/cnn\_train\_step.mlir}, which is
-\S\ref{sec:mlp_inside_train}'s point in a second chapter --- the rate is
-inside the reach of the proofs, so it cannot be set to one thing and
-trained at another.
-
-\textbf{4. The program entry point.} One line, same as the MLP
-chapter. \texttt{cnnVerified.toNet.train cnnConfig} replaces
-\texttt{mlpVerified.toNet.train mlpConfig}. That's the whole diff.
-
-\proseparagraph{What \texttt{.conv}, \texttt{.maxPool} and \texttt{.flatten}
-contribute.} Three more arms on Chapter~\ref{chap:tensor}'s
-\texttt{toSpecs}, and only one of them carries parameters:
-
-\begin{verbatim}
-  | conv ic oc k _ => #[(#[oc,ic,k,k],0),(#[oc],2)]   -- W, bias
-  | maxPool _ _    => #[]
-  | flatten        => #[]
-\end{verbatim}
-
-\noindent Pooling and flattening are pure reshapes of data, so they have
-nothing to initialize --- which is the parameter-list statement of the
-same fact the backward passes above make: \texttt{maxPool2}'s VJP routes
-gradient without owning any, and \texttt{flatten}'s is a reshape. Fold
-the eleven-entry list through those arms and you get the
-\texttt{10 params, 3489130 floats} the run printed: two conv kernels and
-their biases, three dense matrices and theirs.
-
-\subsection*{Results}
-
-The run in \S\ref{sec:cnn_runit} is the result. Figure~\ref{fig:cnn_loss} is
-its per-epoch training loss, against Chapter~\ref{chap:mlp}'s MLP on the same
-recipe.
-
-\begin{figure}[H]
-\centering
-\begin{tikzpicture}
-\begin{axis}[
-    width=0.92\linewidth, height=6.5cm,
-    xlabel={Epoch}, ylabel={Training loss},
-    ymode=log,
-    xmin=0, xmax=13, ymin=0.003, ymax=0.5,
-    xtick={0,2,4,6,8,10,12},
-    legend pos=north east,
-    legend cell align={left},
-    grid=major, grid style={gray!18},
-    tick label style={font=\small},
-    label style={font=\small},
-    every axis plot/.append style={line width=1pt, mark size=1pt},
-]
-\addplot[blue, mark=*, mark options={fill=blue}] coordinates {
-(1,0.413496) (2,0.191186) (3,0.139057) (4,0.109009) (5,0.088619) (6,0.073548) (7,0.061923) (8,0.052682) (9,0.045157) (10,0.038872) (11,0.033574) (12,0.029061)
-};
-\addlegendentry{MLP (12 epochs)}
-\addplot[orange, mark=*, mark options={fill=orange}] coordinates {
-(1,0.352314) (2,0.094411) (3,0.056773) (4,0.038316) (5,0.026202) (6,0.018312) (7,0.022045) (8,0.011130) (9,0.006994) (10,0.006176) (11,0.004395) (12,0.033374)
-};
-\addlegendentry{CNN (12 epochs)}
-\end{axis}
-\end{tikzpicture}
-\caption{Mean training loss per epoch of the MNIST CNN against the MLP, both on SGD~0.1 for twelve epochs, on a log scale (\texttt{runs/2026-09-01-\{mlp,cnn\}-verified-xla-cuda/}).}
-\label{fig:cnn_loss}
-\end{figure}
-
-\noindent The CNN sits below the MLP through epoch~11 and reaches
-by epoch~5 a loss the MLP has not reached by twelve. Test accuracy is
-98.77\% against the MLP's 97.81\%.
-
-\medskip\noindent The exception is the last point, and it is the
-interesting one. The CNN's training loss bumps at epoch~7 and then jumps
-almost eightfold at epoch~12, from $0.0044$ to $0.0334$ --- far enough to
-cross back above the MLP's $0.0291$. That is ordinary SGD at
-$\text{lr}=0.1$. And the run's test
-accuracy is at its highest on that same epoch, 98.77\%. Training
-loss and held-out accuracy are different measurements, and a figure where
-the two disagree this loudly is the one to remember when a later chapter
-asks you to read a loss curve.
-
-Both curves come off the binaries these chapters' theorems describe.
-
-\subsection*{Why this network is still 99\% dense-head}
-
-At 3{,}489{,}130 total parameters, the no-BN CNN is actually
-$\sim$5.2$\times$ bigger than the MLP. You
-might have expected the opposite, because convolutions are supposed
-to be parameter-efficient. They are, but the head is what's
-eating the budget: the flatten of a $14 \times 14 \times 32$ feature
-map produces a 6272-dim vector, and the first dense layer
-(\texttt{6272 $\to$ 512}) alone is 3{,}211{,}776 parameters. The
-entire conv+maxPool backbone is 9{,}568 parameters, which is 0.27\%
-of the total.
-
-This is the same ``fat FC head'' pattern you'll see in AlexNet, VGG,
-and YOLOv1: a compact convolutional backbone spending its parameter
-budget on a large fully-connected classifier. ResNet
-(Chapter~\ref{chap:residual}) is the first architecture in this book
-without one: its head is a \texttt{globalAvgPool} followed by a single
-small dense layer, which is why ResNet-18 (a smaller version of
-ResNet-34) has $\sim$11M parameters for 1000-class ImageNet but
-this chapter's 10-class MNIST CNN has 3.5M.
-
-
-
-\subsection*{The fat head is fat because it can be, not because it must be}
-
-If the dense head holds 99\% of the parameters, the obvious question is how
-many of them are really needed. The parametric renderer answers it directly:
-\texttt{mnist-cnn-grid} holds the convolutional backbone fixed at 32
-channels and sweeps only the dense head ($\ldots{\to}d{\to}d{\to}10$),
-rendering each width from the faithful CNN emitter. Figure~\ref{fig:cnn_head_width}
-overlays that sweep on the MLP's (both trained on their own verified StableHLO),
-and shows how little the head needs once good convolutional features exist.
-
-\begin{figure}[H]
-\centering
-\begin{tikzpicture}
-\begin{axis}[
-    width=0.92\linewidth, height=6.8cm,
-    xlabel={Hidden width $d$ (dense head / MLP hidden layers)},
-    ylabel={MNIST test accuracy (\%)},
-    xmode=log, log basis x=2,
-    xmin=6.5, xmax=5000, ymin=90.5, ymax=99.6,
-    xtick={8,16,32,64,128,256,512,1024,2048,4096},
-    xticklabels={8,16,32,64,128,256,512,1024,2048,4096},
-    ytick={91,92,93,94,95,96,97,98,99},
-    legend pos=south east, legend cell align={left},
-    legend style={font=\footnotesize, draw=none, fill=none},
-    grid=major, grid style={gray!18},
-    tick label style={font=\small},
-    label style={font=\small},
-    every axis plot/.append style={line width=1pt, mark size=1.5pt},
-]
-\addplot[green!55!black, mark=*, mark options={fill=green!55!black},
-  error bars/.cd, y dir=both, y explicit,
-  error bar style={green!45!black, line width=0.6pt},
-  error mark options={rotate=90, mark size=2.5pt, green!45!black, line width=0.6pt}]
-coordinates {
-(8,98.17) += (0,0.03) -= (0,0.18) (16,98.49) += (0,0.14) -= (0,0.02) (32,98.46) += (0,0.28) -= (0,0.09) (64,98.47) += (0,0.16) -= (0,0.15) (128,98.65) += (0,0.08) -= (0,0.05) (256,98.77) += (0,0.04) -= (0,0.15) (512,98.49) += (0,0.17) -= (0,1.83) (1024,98.76) += (0,0.08) -= (0,0.04) (2048,98.71) += (0,0.08) -= (0,0.06) (4096,98.75) += (0,0.06) -= (0,5.23)
-};
-\addlegendentry{CNN (conv@32 fixed, head $d{\to}d$)}
-\addplot[blue, mark=square*, mark options={fill=blue}] coordinates {
-(8,91.99) (16,94.01) (32,96.76) (64,97.02) (128,97.25) (256,97.67) (512,97.83) (1024,97.89) (2048,98.00) (4096,98.01)
-};
-\addlegendentry{MLP ($784{\to}d{\to}d{\to}10$)}
-\end{axis}
-\end{tikzpicture}
-\caption{Test accuracy against dense-head width for the verified CNN, the convolutional backbone held at 32 channels, overlaid on the MLP width sweep of Chapter~\ref{chap:mlp} (\texttt{runs/cnn\_grid\_rep\{1..5\}.tsv}, \texttt{runs/mlp\_grid\_results\_xla.tsv}). Each CNN point is the median of five 10-epoch runs and its whiskers the observed range.}
-\label{fig:cnn_head_width}
-\end{figure}
-
-\noindent The whiskers are not an interval, just the highest and lowest the
-configuration actually produced. Eight of the ten widths repeat to within 0.4 and their whiskers
-are barely visible. The other two do not: $d=512$ dropped one run to
-96.66\% and $d=4096$ one to 93.52\%, which is what the two long tails are.
-
-\medskip\noindent Those tails are the reason this curve is a median of five. A symmetric error bar would have
-been the wrong shape for them --- three or four runs cluster and the rest fall away, so
-there is no spread to put a $\pm$ on --- and the 95\% interval on the test
-set, $\pm 0.22$ at this accuracy, would have hidden a five-point failure
-behind a rounding error. The MLP points are single runs, which
-Chapter~\ref{chap:mlp} reads with half a point of tolerance.
-
-\medskip\noindent The cost is that a handful of runs cannot see this.
-Draw five of the thirty runs in \S\ref{sec:cnn_runit}, build the ordinary 95\% interval on their mean,
-and ask whether it contains the mean of the twenty-five you did not
-draw: it does 79\% of the time, not 95\%, because five draws usually miss
-the tail and report a spread as small as $0.05$ against the true $0.27$.
-Chapter~\ref{chap:mlp}'s MLP, whose thirty runs have no such tail, gets
-92\% from the same procedure. How many runs a claim needs is a property
-of the network, and a convolution's is higher than a dense stack's. The
-early epochs of a conv net are not a measurement; the last one is, and
-even then not from a single run.
-
-\medskip\noindent The whole CNN curve sits about a point above the MLP's, and it is flat
-across the entire range: an 8-wide head already reaches 98.2\% at 60K
-parameters, beating the widest 4096-wide MLP. So the 3.2M-parameter
-$6272{\to}512$ layer is not adding accuracy, because shrinking the head
-to $\ldots{\to}8{\to}8{\to}10$ keeps essentially all of it. The head is fat
-because the flatten hands it a 6272-vector and nobody trimmed it, not
-because the task needs the width.
 
 \section{MLIR: Convolution}
 \label{sec:mlir_conv}
@@ -4292,6 +4305,300 @@ does not change.
     theorems are shape-general and the tie is stated at batch 128.
 \end{itemize}
 
+\section{The train step}
+\label{sec:cnn_step}
+
+\begin{theorem}[Emitted updates are the certified steps]
+  \label{thm:cnn_fold}
+  \lean{Proofs.CnnFold.cnn_train_step_tied, Proofs.CnnFoldB.cnn_train_step_tiedB,
+        Proofs.CnnFoldB.w5B_tied, Proofs.CnnFoldB.dhc2B_slice, Proofs.CnnFoldB.dhc1B_slice}
+  \leanok
+  \uses{ax:conv2d, ax:conv2dBiasGradHasVJP, ax:conv2dHasVJP3, ax:conv2dWeightGradHasVJP,
+      ax:maxPool2, ax:pdiv, ax:pdiv_comp, ax:pdiv_dense_W, ax:softmaxCE_grad,
+      def:hasvjp, def:hasvjp3, thm:denseBiasGrad_correct, thm:denseWeightGrad_correct,
+      thm:pdiv_of_affine}
+  \Prove{} all ten parameter updates \texttt{cnn\_train\_step.mlir} emits
+  --- the dense head's \(W_5, b_5, W_4, b_4, W_3, b_3\) and the convolutions'
+  \(W_2, b_2, W_1, b_1\) --- denote, at a batch of \(N\) examples, the
+  certified SGD step at the real forward: each update is the parameter
+  minus \(\alpha\) times the sum over the batch of its layer's VJP at example
+  \(k\), contracted with example \(k\)'s chain cotangent. That cotangent
+  starts as the softmax cross-entropy gradient at the logits; the dense head
+  carries it back to the max-pool, the max-pool to \(\mathrm{conv}_2\), and
+  \(\mathrm{conv}_2\) to \(\mathrm{conv}_1\). At the batched index the chain
+  is the emitted backward subgraph itself --- the \texttt{select}s, the
+  \texttt{select\_and\_scatter} and the reversed-kernel
+  \texttt{convolution} --- and its slices are the hand-named chain cotangents
+  of the single-example reading (\texttt{cnnChainCotW2} outright,
+  \texttt{cnnChainCotW1} for odd kernels, the artifact's being \(3\times3\); an even kernel enters zero-extended to the next odd size, \texttt{padOdd}, as Theorem~\ref{ax:conv2dHasVJP3} states and as ConvNeXt's $4\times4$ stem and $2\times2$ downsamples use in Theorem~\ref{thm:convnext_whole_back}).
+  For the output weight \(W_5\) the term is \(\partial L_k/\partial W_5\),
+  the gradient of example \(k\)'s whole loss, as for the MLP. For every
+  \(N\); the artifact is \(N = 128\).
+\end{theorem}
+
+\begin{proof}
+\leanok
+A fold over the ten updates: each denotes its parameter minus \(\alpha\)
+times the layer's gradient --- the dense ones of
+Theorems~\ref{thm:denseWeightGrad_correct} and~\ref{thm:denseBiasGrad_correct},
+the convolutions' of Theorems~\ref{ax:conv2dWeightGradHasVJP}
+and~\ref{ax:conv2dBiasGradHasVJP} --- at the cotangent the chain hands it;
+see \leandocref{Proofs.CnnFoldB.cnn\_train\_step\_tiedB}.
+\end{proof}
+
+\begin{theorem}[Every gradient node is the loss's derivative, ties included]
+  \label{thm:cnn_loss_grad}
+  \lean{Proofs.CnnFold.cnn_net_lossGrad, Proofs.CnnFold.cnn_net_lossGrad_CE,
+        Proofs.CnnFold.cnnChainCotW2_eq_sel, Proofs.CnnFold.cnnPoolTwin_of_convPatchEq2}
+  \leanok
+  \uses{ax:conv2d, ax:conv2dBiasGradHasVJP, ax:conv2dHasVJP3, ax:conv2dWeightGradHasVJP,
+      ax:maxPool2, ax:pdiv, ax:pdiv_reindex, ax:pdiv_relu, ax:softmaxCE_grad,
+      def:hasgradat, def:hasvjp, def:hasvjp3, thm:denseBiasGrad_correct,
+      thm:denseHasVJP, thm:denseWeightGrad_correct, thm:hasGradAt_comp}
+  \Assume{}
+  \begin{enumerate}
+    \item odd kernels \hfill[\texttt{hkH}, \texttt{hkW}]
+    \item at \(x\), every ReLU is off its corner, and every pooling window is
+          entirely \(\le 0\) before its ReLU or has its maximum strictly above
+          every other cell except its twins: cells equal at every value of
+          both convolutions' weights and biases, which two cells with identical
+          receptive fields are --- the tie a blank stretch of an MNIST image
+          produces \hfill[\texttt{hx}]
+    \item \(\sigma\) names a maximal cell of each window
+    \item \(L\) is any loss of the logits, with gradient \(g\) there
+          \hfill[\texttt{hL}]
+  \end{enumerate}
+  \Prove{} each of the ten gradient nodes, at the chain cotangent with each
+  window's cotangent routed to the cell \(\sigma\) names, is
+  \(\partial L/\partial\theta\) of \texttt{mnistCnnNoBnForward} with that one
+  parameter varied. Instantiated at the softmax cross-entropy with the emitted
+  loss cotangent; and at \(\sigma\) the first maximal cell of each window ---
+  the routing the emitted \texttt{select\_and\_scatter} uses --- the chain is
+  Theorem~\ref{thm:cnn_fold}'s, so the emitted updates step along these
+  gradients, ties included.
+\end{theorem}
+
+\begin{proof}
+\leanok
+Along any parameter, near the given point, the pooled ReLU is the gather
+at \(\sigma\): a dead window stays negative, a strict maximum stays strict,
+and a twin stays tied. The gather is linear, so the chain rule runs on it,
+and the gradient moves to the real net with the germ; see
+\leandocref{Proofs.CnnFold.cnn\_net\_lossGrad}.
+\end{proof}
+
+\begin{theorem}[SGD descends through the convolutions]
+  \label{thm:cnn_sgd_descends}
+  \lean{Proofs.cnn_conv2_sgd_descends, Proofs.cnn_conv1_sgd_descends,
+        Proofs.cnn_conv2_float_sgd_descends,
+        Proofs.cnn_conv2_bias_sgd_descends, Proofs.cnn_conv1_bias_sgd_descends,
+        Proofs.TrainedCnnDescent.trained_cnn_conv2_sgd_descends_concrete,
+        Proofs.TrainedCnnDescent.trained_cnn_conv2_bias_sgd_descends_concrete,
+        Proofs.TrainedCnnDescentConv1.trained_cnn_conv1_sgd_descends_concrete,
+        Proofs.TrainedCnnDescentConv1.trained_cnn_conv1_bias_sgd_descends_concrete}
+  \leanok
+  \uses{ax:conv2d, ax:conv2dBiasGradHasVJP, ax:conv2dHasVJP3, ax:conv2dWeightGradHasVJP,
+      ax:maxPool2, ax:pdiv, ax:pdiv_comp, ax:pdiv_dense, ax:pdiv_relu,
+      ax:softmaxCE_grad, def:hasvjp, def:hasvjp3, thm:pdiv_of_affine}
+  \Assume{}
+  \begin{enumerate}
+    \item the second convolution's input and the dense weights are bounded,
+          \(|x_1| \le a\) and \(|W_k| \le w_k\)
+          \hfill[\texttt{hx}, \texttt{hW\(_3\)}, \texttt{hW\(_4\)}, \texttt{hW\(_5\)}]
+    \item a margin at every ReLU after \(\mathrm{conv}_2\) and in the dense
+          head \hfill[\texttt{hm2}, \texttt{hm3}, \texttt{hm4}]
+    \item in every live pooling window the maximum exceeds the other cells by
+          a margin, up to twins: cells that read the same input patch, so are
+          equal at every kernel --- a blank corner of an MNIST image is one
+          \hfill[\texttt{hmq}, \texttt{hT}]
+    \item an \(\eta\)-accurate gradient oracle, and the small-step and
+          dominance conditions in the shape of
+          Theorem~\ref{thm:linear_sgd_descends}, with the chain's own
+          constants: the small step is
+          \(2\,w_5 d_4 w_4 d_3 w_3\,(4hw)\,a D < 1\), the Lipschitz constant
+          carries the same product squared with the class count, and the
+          first convolution's adds the kernel's fan-in
+          \hfill[\texttt{hgh}, \texttt{hsmall}, \texttt{h1}, \texttt{h2}]
+    \item the bounds, \(\alpha\) and \(\eta\) are non-negative
+          \hfill[\texttt{ha}, \texttt{hw\(_3\)}, \texttt{hw\(_4\)}, \texttt{hw\(_5\)}, \texttt{hlr}, \texttt{h\(\eta\)}]
+  \end{enumerate}
+  \Prove{} one SGD step on the second convolution's kernel, at one example
+  with the other parameters fixed, decreases the cross-entropy loss:
+  \[
+    L(W_2 - \alpha g) \le L(W_2) - \alpha\,\|\nabla L\|_2^2/2 .
+  \]
+  The same holds at the first convolution and at both convolutions' biases,
+  and with the binary32 gradient in place of \(g\), its \(\eta\) the
+  rounding budget of \S\ref{sec:precision} and its pool margin strict.
+  Witness: two trained networks of this shape at two channels and a real
+  \(28 \times 28\) MNIST test image meet every hypothesis at the exact
+  gradient --- one network at the second convolution's kernel and bias, one
+  with a first-convolution bias at the first's.
+\end{theorem}
+
+\begin{proof}
+\leanok
+Within the step a tied window stays tied and a strict one stays strict, so
+the pooled ReLU is a fixed gather; the chain from the kernel to the logits is
+then linear up to its ReLU masks, and the descent argument of
+Theorem~\ref{thm:linear_sgd_descends} runs with the margins supplying its
+Lipschitz constant; see \leandocref{Proofs.cnn\_conv2\_sgd\_descends}.
+\end{proof}
+
+\section{Results}
+\label{sec:cnn_results}
+
+The run in \S\ref{sec:cnn_runit} is the result. Figure~\ref{fig:cnn_loss} is
+its per-epoch training loss, against Chapter~\ref{chap:mlp}'s MLP on the same
+recipe.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+    width=0.92\linewidth, height=6.5cm,
+    xlabel={Epoch}, ylabel={Training loss},
+    ymode=log,
+    xmin=0, xmax=13, ymin=0.003, ymax=0.5,
+    xtick={0,2,4,6,8,10,12},
+    legend pos=north east,
+    legend cell align={left},
+    grid=major, grid style={gray!18},
+    tick label style={font=\small},
+    label style={font=\small},
+    every axis plot/.append style={line width=1pt, mark size=1pt},
+]
+\addplot[blue, mark=*, mark options={fill=blue}] coordinates {
+(1,0.413496) (2,0.191186) (3,0.139057) (4,0.109009) (5,0.088619) (6,0.073548) (7,0.061923) (8,0.052682) (9,0.045157) (10,0.038872) (11,0.033574) (12,0.029061)
+};
+\addlegendentry{MLP (12 epochs)}
+\addplot[orange, mark=*, mark options={fill=orange}] coordinates {
+(1,0.352314) (2,0.094411) (3,0.056773) (4,0.038316) (5,0.026202) (6,0.018312) (7,0.022045) (8,0.011130) (9,0.006994) (10,0.006176) (11,0.004395) (12,0.033374)
+};
+\addlegendentry{CNN (12 epochs)}
+\end{axis}
+\end{tikzpicture}
+\caption{Mean training loss per epoch of the MNIST CNN against the MLP, both on SGD~0.1 for twelve epochs, on a log scale (\texttt{runs/2026-09-01-\{mlp,cnn\}-verified-xla-cuda/}).}
+\label{fig:cnn_loss}
+\end{figure}
+
+\noindent The CNN sits below the MLP through epoch~11 and reaches
+by epoch~5 a loss the MLP has not reached by twelve. Test accuracy is
+98.77\% against the MLP's 97.81\%.
+
+\medskip\noindent The exception is the last point, and it is the
+interesting one. The CNN's training loss bumps at epoch~7 and then jumps
+almost eightfold at epoch~12, from $0.0044$ to $0.0334$ --- far enough to
+cross back above the MLP's $0.0291$. That is ordinary SGD at
+$\text{lr}=0.1$. And the run's test
+accuracy is at its highest on that same epoch, 98.77\%. Training
+loss and held-out accuracy are different measurements, and a figure where
+the two disagree this loudly is the one to remember when a later chapter
+asks you to read a loss curve.
+
+Both curves come off the binaries these chapters' theorems describe.
+
+\prosesection{Why this network is still 99\% dense-head}
+
+At 3{,}489{,}130 total parameters, the no-BN CNN is actually
+$\sim$5.2$\times$ bigger than the MLP. You
+might have expected the opposite, because convolutions are supposed
+to be parameter-efficient. They are, but the head is what's
+eating the budget: the flatten of a $14 \times 14 \times 32$ feature
+map produces a 6272-dim vector, and the first dense layer
+(\texttt{6272 $\to$ 512}) alone is 3{,}211{,}776 parameters. The
+entire conv+maxPool backbone is 9{,}568 parameters, which is 0.27\%
+of the total.
+
+This is the same ``fat FC head'' pattern you'll see in AlexNet, VGG,
+and YOLOv1: a compact convolutional backbone spending its parameter
+budget on a large fully-connected classifier. ResNet
+(Chapter~\ref{chap:residual}) is the first architecture in this book
+without one: its head is a \texttt{globalAvgPool} followed by a single
+small dense layer, which is why ResNet-18 (a smaller version of
+ResNet-34) has $\sim$11M parameters for 1000-class ImageNet but
+this chapter's 10-class MNIST CNN has 3.5M.
+
+
+
+\prosesection{The fat head is fat because it can be, not because it must be}
+
+If the dense head holds 99\% of the parameters, the obvious question is how
+many of them are really needed. The parametric renderer answers it directly:
+\texttt{mnist-cnn-grid} holds the convolutional backbone fixed at 32
+channels and sweeps only the dense head ($\ldots{\to}d{\to}d{\to}10$),
+rendering each width from the faithful CNN emitter. Figure~\ref{fig:cnn_head_width}
+overlays that sweep on the MLP's (both trained on their own verified StableHLO),
+and shows how little the head needs once good convolutional features exist.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+    width=0.92\linewidth, height=6.8cm,
+    xlabel={Hidden width $d$ (dense head / MLP hidden layers)},
+    ylabel={MNIST test accuracy (\%)},
+    xmode=log, log basis x=2,
+    xmin=6.5, xmax=5000, ymin=90.5, ymax=99.6,
+    xtick={8,16,32,64,128,256,512,1024,2048,4096},
+    xticklabels={8,16,32,64,128,256,512,1024,2048,4096},
+    ytick={91,92,93,94,95,96,97,98,99},
+    legend pos=south east, legend cell align={left},
+    legend style={font=\footnotesize, draw=none, fill=none},
+    grid=major, grid style={gray!18},
+    tick label style={font=\small},
+    label style={font=\small},
+    every axis plot/.append style={line width=1pt, mark size=1.5pt},
+]
+\addplot[green!55!black, mark=*, mark options={fill=green!55!black},
+  error bars/.cd, y dir=both, y explicit,
+  error bar style={green!45!black, line width=0.6pt},
+  error mark options={rotate=90, mark size=2.5pt, green!45!black, line width=0.6pt}]
+coordinates {
+(8,98.17) += (0,0.03) -= (0,0.18) (16,98.49) += (0,0.14) -= (0,0.02) (32,98.46) += (0,0.28) -= (0,0.09) (64,98.47) += (0,0.16) -= (0,0.15) (128,98.65) += (0,0.08) -= (0,0.05) (256,98.77) += (0,0.04) -= (0,0.15) (512,98.49) += (0,0.17) -= (0,1.83) (1024,98.76) += (0,0.08) -= (0,0.04) (2048,98.71) += (0,0.08) -= (0,0.06) (4096,98.75) += (0,0.06) -= (0,5.23)
+};
+\addlegendentry{CNN (conv@32 fixed, head $d{\to}d$)}
+\addplot[blue, mark=square*, mark options={fill=blue}] coordinates {
+(8,91.99) (16,94.01) (32,96.76) (64,97.02) (128,97.25) (256,97.67) (512,97.83) (1024,97.89) (2048,98.00) (4096,98.01)
+};
+\addlegendentry{MLP ($784{\to}d{\to}d{\to}10$)}
+\end{axis}
+\end{tikzpicture}
+\caption{Test accuracy against dense-head width for the verified CNN, the convolutional backbone held at 32 channels, overlaid on the MLP width sweep of Chapter~\ref{chap:mlp} (\texttt{runs/cnn\_grid\_rep\{1..5\}.tsv}, \texttt{runs/mlp\_grid\_results\_xla.tsv}). Each CNN point is the median of five 10-epoch runs and its whiskers the observed range.}
+\label{fig:cnn_head_width}
+\end{figure}
+
+\noindent The whiskers are not an interval, just the highest and lowest the
+configuration actually produced. Eight of the ten widths repeat to within 0.4 and their whiskers
+are barely visible. The other two do not: $d=512$ dropped one run to
+96.66\% and $d=4096$ one to 93.52\%, which is what the two long tails are.
+
+\medskip\noindent Those tails are the reason this curve is a median of five. A symmetric error bar would have
+been the wrong shape for them --- three or four runs cluster and the rest fall away, so
+there is no spread to put a $\pm$ on --- and the 95\% interval on the test
+set, $\pm 0.22$ at this accuracy, would have hidden a five-point failure
+behind a rounding error. The MLP points are single runs, which
+Chapter~\ref{chap:mlp} reads with half a point of tolerance.
+
+\medskip\noindent The cost is that a handful of runs cannot see this.
+Draw five of the thirty runs in \S\ref{sec:cnn_runit}, build the ordinary 95\% interval on their mean,
+and ask whether it contains the mean of the twenty-five you did not
+draw: it does 79\% of the time, not 95\%, because five draws usually miss
+the tail and report a spread as small as $0.05$ against the true $0.27$.
+Chapter~\ref{chap:mlp}'s MLP, whose thirty runs have no such tail, gets
+92\% from the same procedure. How many runs a claim needs is a property
+of the network, and a convolution's is higher than a dense stack's. The
+early epochs of a conv net are not a measurement; the last one is, and
+even then not from a single run.
+
+\medskip\noindent The whole CNN curve sits about a point above the MLP's, and it is flat
+across the entire range: an 8-wide head already reaches 98.2\% at 60K
+parameters, beating the widest 4096-wide MLP. So the 3.2M-parameter
+$6272{\to}512$ layer is not adding accuracy, because shrinking the head
+to $\ldots{\to}8{\to}8{\to}10$ keeps essentially all of it. The head is fat
+because the flatten hands it a 6272-vector and nobody trimmed it, not
+because the task needs the width.
+
 \section{Recap}
 
 Two operations, and the first whole-network theorem with a hypothesis in
@@ -4314,7 +4621,6 @@ the head barely matters once the features are good. Going deeper, on a
 harder dataset, is where two things start to matter that nothing so far has
 needed, a normalization inside the stack and a choice of optimizer. The next
 chapter adds the one operator whose gradient needs real analysis to bound.
-
 \chapter{CIFAR with BatchNorm}
 \label{chap:bn}
 
