@@ -1,19 +1,34 @@
 \begin{center}
 \begin{tikzpicture}[x=1pt,y=1pt, every node/.style={inner sep=1.50pt, font=\fontsize{7.00}{8.40}\selectfont\ttfamily}]
-  \node[draw=green!50!black, fill=green!15, rectangle, rounded corners=4.0pt, align=center, minimum width=60.6pt, minimum height=12.7pt] at (172.2pt,113.4pt) {\hyperref[thm:seBlockHasVJP]{seBlockHasVJP}};
-  \node[draw=green!50!black, fill=green!15, rectangle, rounded corners=4.0pt, align=center, minimum width=98.4pt, minimum height=12.7pt] at (49.2pt,64.2pt) {\hyperref[thm:efficientnetFullHasVJP]{efficientnetFullHasVJP}};
-  \node[draw=green!50!black, fill=green!15, rectangle, rounded corners=4.0pt, align=center, minimum width=60.6pt, minimum height=21.5pt] at (96.2pt,10.7pt) {\hyperref[thm:efficientnet_whole_back]{efficientnet\_}\\\hyperref[thm:efficientnet_whole_back]{whole\_back}};
-  \node[draw=green!50!black, fill=green!15, rectangle, rounded corners=4.0pt, align=center, minimum width=60.6pt, minimum height=21.5pt] at (172.2pt,64.2pt) {\hyperref[thm:efficientnet_step_tie]{efficientnet\_}\\\hyperref[thm:efficientnet_step_tie]{step\_tie}};
-  \node[draw=green!50!black, fill=green!15, rectangle, rounded corners=4.0pt, align=center, minimum width=60.6pt, minimum height=21.5pt] at (195.2pt,10.7pt) {\hyperref[thm:efficientnet_loss_grad]{efficientnet\_}\\\hyperref[thm:efficientnet_loss_grad]{loss\_grad}};
-  \node[draw=green!50!black, fill=green!15, rectangle, rounded corners=4.0pt, align=center, minimum width=60.6pt, minimum height=21.5pt] at (276.2pt,64.2pt) {\hyperref[thm:efficientnet_sync_tie]{efficientnet\_}\\\hyperref[thm:efficientnet_sync_tie]{sync\_tie}};
-  \node[draw=gray!70, dashed, rounded corners=2pt, minimum width=75.3pt, minimum height=17.8pt, text=gray!60!black, align=center, font=\fontsize{5.50}{6.60}\selectfont\ttfamily] at (172.2pt,160.6pt) {\hyperref[thm:elemwiseProductHasVJP]{elemwiseProductHasVJP}\\(ch 1)};
-  \draw[->, >=stealth, black!70, line width=0.40pt] (156.9pt,106.5pt) .. controls (136.3pt,98.6pt) and (99.6pt,84.5pt) .. (74.8pt,75.0pt) -- (64.3pt,71.0pt);
-  \draw[->, >=stealth, black!70, line width=0.40pt] (165.7pt,106.7pt) .. controls (158.0pt,99.7pt) and (144.8pt,87.2pt) .. (135.2pt,75.0pt) .. controls (124.4pt,61.2pt) and (114.0pt,44.2pt) .. (106.7pt,31.3pt) -- (101.4pt,21.6pt);
-  \draw[->, >=stealth, black!70, line width=0.40pt] (172.2pt,106.6pt) .. controls (172.2pt,101.6pt) and (172.2pt,94.1pt) .. (172.2pt,86.9pt) -- (172.2pt,75.4pt);
-  \draw[->, >=stealth, black!70, line width=0.40pt] (180.9pt,106.7pt) .. controls (189.9pt,100.3pt) and (203.5pt,88.8pt) .. (209.2pt,75.0pt) .. controls (214.8pt,61.3pt) and (211.0pt,45.0pt) .. (205.9pt,32.3pt) -- (201.1pt,21.9pt);
-  \draw[->, >=stealth, black!70, line width=0.40pt] (185.0pt,106.6pt) .. controls (199.4pt,100.0pt) and (223.6pt,89.1pt) .. (243.4pt,80.1pt) -- (253.9pt,75.4pt);
-  \draw[->, >=stealth, black!70, line width=0.40pt] (54.2pt,57.7pt) .. controls (60.3pt,51.1pt) and (70.6pt,39.8pt) .. (79.6pt,30.0pt) -- (87.2pt,21.6pt);
-  \draw[->, >=stealth, black!70, line width=0.40pt] (176.7pt,53.1pt) .. controls (179.4pt,47.1pt) and (182.8pt,39.5pt) .. (186.0pt,32.3pt) -- (190.7pt,21.9pt);
-  \draw[->, >=stealth, dashed, gray!60, line width=0.40pt] (172.2pt,151.3pt) .. controls (172.2pt,145.8pt) and (172.2pt,138.3pt) .. (172.2pt,131.5pt) -- (172.2pt,120.0pt);
+  \node[draw=green!50!black, fill=green!15, rectangle, align=center, minimum width=85.8pt, minimum height=21.5pt] at (57.6pt,10.7pt) {\hyperref[ax:depthwiseConv2d]{depthwiseConv2d}\\{\color{gray!60!black}\fontsize{5.50}{6.60}\selectfont\ttfamily $\to$ 15 boxes here}};
+  \node[draw=green!50!black, fill=green!15, rectangle, rounded corners=4.0pt, align=center, minimum width=85.8pt, minimum height=21.5pt] at (57.6pt,46.7pt) {\hyperref[ax:depthwiseHasVJP3]{depthwiseHasVJP3}\\{\color{gray!60!black}\fontsize{5.50}{6.60}\selectfont\ttfamily $\to$ 11 boxes here}};
+  \node[draw=green!50!black, fill=green!15, rectangle, rounded corners=4.0pt, align=center, minimum width=115.2pt, minimum height=12.7pt] at (57.6pt,163.7pt) {\hyperref[ax:depthwiseWeightGradHasVJP3]{depthwiseWeightGradHasVJP3}};
+  \node[draw=green!50!black, fill=green!15, rectangle, rounded corners=4.0pt, align=center, minimum width=102.6pt, minimum height=12.7pt] at (57.6pt,77.7pt) {\hyperref[ax:depthwiseBiasGradHasVJP]{depthwiseBiasGradHasVJP}};
+  \node[draw=green!50!black, fill=green!15, rectangle, rounded corners=4.0pt, align=center, minimum width=94.2pt, minimum height=12.7pt] at (57.6pt,260.7pt) {\hyperref[thm:mobilenetv2FullHasVJP]{mobilenetv2FullHasVJP}};
+  \node[draw=green!50!black, fill=green!15, rectangle, rounded corners=4.0pt, align=center, minimum width=94.2pt, minimum height=12.7pt] at (57.6pt,287.7pt) {\hyperref[thm:mobilenetv4FullHasVJP]{mobilenetv4FullHasVJP}};
+  \node[draw=green!50!black, fill=green!15, rectangle, rounded corners=4.0pt, align=center, minimum width=56.4pt, minimum height=21.5pt] at (57.6pt,318.7pt) {\hyperref[thm:mobilenetv2_whole_back]{mobilenetv2\_}\\\hyperref[thm:mobilenetv2_whole_back]{whole\_back}};
+  \node[draw=green!50!black, fill=green!15, rectangle, rounded corners=4.0pt, align=center, minimum width=56.4pt, minimum height=21.5pt] at (57.6pt,354.7pt) {\hyperref[thm:mobilenetv4_whole_back]{mobilenetv4\_}\\\hyperref[thm:mobilenetv4_whole_back]{whole\_back}};
+  \node[draw=green!50!black, fill=green!15, rectangle, rounded corners=4.0pt, align=center, minimum width=90.0pt, minimum height=12.7pt] at (192.2pt,91.7pt) {\hyperref[thm:mobilenetv2_step_tie]{mobilenetv2\_step\_tie}};
+  \node[draw=green!50!black, fill=green!15, rectangle, rounded corners=4.0pt, align=center, minimum width=73.2pt, minimum height=12.7pt] at (57.6pt,385.7pt) {\hyperref[thm:rmsprop_faithful]{rmsprop\_faithful}};
+  \node[draw=green!50!black, fill=green!15, rectangle, rounded corners=4.0pt, align=center, minimum width=56.4pt, minimum height=12.7pt] at (57.6pt,412.7pt) {\hyperref[thm:ema_faithful]{ema\_faithful}};
+  \node[draw=green!50!black, fill=green!15, rectangle, rounded corners=4.0pt, align=center, minimum width=56.4pt, minimum height=21.5pt] at (314.2pt,91.7pt) {\hyperref[thm:mobilenetv2_loss_grad]{mobilenetv2\_}\\\hyperref[thm:mobilenetv2_loss_grad]{loss\_grad}};
+  \node[draw=green!50!black, fill=green!15, rectangle, rounded corners=4.0pt, align=center, minimum width=90.0pt, minimum height=12.7pt] at (192.2pt,177.7pt) {\hyperref[thm:mobilenetv4_step_tie]{mobilenetv4\_step\_tie}};
+  \node[draw=green!50!black, fill=green!15, rectangle, rounded corners=4.0pt, align=center, minimum width=56.4pt, minimum height=21.5pt] at (314.2pt,161.7pt) {\hyperref[thm:mobilenetv4_loss_grad]{mobilenetv4\_}\\\hyperref[thm:mobilenetv4_loss_grad]{loss\_grad}};
+  \node[draw=green!50!black, fill=green!15, rectangle, rounded corners=4.0pt, align=center, minimum width=73.2pt, minimum height=12.7pt] at (192.2pt,260.7pt) {\hyperref[thm:mobilenetv2_seal]{mobilenetv2\_seal}};
+  \node[draw=green!50!black, fill=green!15, rectangle, rounded corners=4.0pt, align=center, minimum width=73.2pt, minimum height=12.7pt] at (192.2pt,287.7pt) {\hyperref[thm:mobilenetv4_seal]{mobilenetv4\_seal}};
+  \node[draw=green!50!black, fill=green!15, rectangle, rounded corners=4.0pt, align=center, minimum width=90.0pt, minimum height=12.7pt] at (192.2pt,233.7pt) {\hyperref[thm:mobilenetv2_sync_tie]{mobilenetv2\_sync\_tie}};
+  \node[draw=green!50!black, fill=green!15, rectangle, rounded corners=4.0pt, align=center, minimum width=90.0pt, minimum height=12.7pt] at (314.2pt,205.7pt) {\hyperref[thm:mobilenetv4_sync_tie]{mobilenetv4\_sync\_tie}};
+  \draw[->, >=stealth, black!70, line width=0.40pt] (68.1pt,157.0pt) .. controls (83.9pt,146.0pt) and (117.1pt,123.8pt) .. (147.2pt,108.7pt) .. controls (151.5pt,106.6pt) and (156.1pt,104.6pt) .. (160.7pt,102.7pt) -- (171.2pt,98.6pt);
+  \draw[->, >=stealth, black!70, line width=0.40pt] (82.6pt,157.0pt) .. controls (126.7pt,144.5pt) and (221.3pt,117.7pt) .. (274.6pt,102.6pt) -- (285.7pt,99.5pt);
+  \draw[->, >=stealth, black!70, line width=0.40pt] (115.6pt,169.8pt) .. controls (122.3pt,170.5pt) and (129.2pt,171.2pt) .. (135.9pt,171.9pt) -- (147.1pt,173.1pt);
+  \draw[->, >=stealth, black!70, line width=0.40pt] (115.4pt,163.3pt) .. controls (163.7pt,162.9pt) and (231.7pt,162.4pt) .. (274.1pt,162.1pt) -- (285.5pt,162.0pt);
+  \draw[->, >=stealth, black!70, line width=0.40pt] (68.6pt,170.5pt) .. controls (84.8pt,181.2pt) and (117.6pt,202.3pt) .. (147.2pt,216.7pt) .. controls (151.6pt,218.9pt) and (156.3pt,221.0pt) .. (161.0pt,222.9pt) -- (171.6pt,227.0pt);
+  \draw[->, >=stealth, black!70, line width=0.40pt] (77.0pt,170.6pt) .. controls (94.7pt,176.8pt) and (122.4pt,185.9pt) .. (147.2pt,190.7pt) .. controls (183.7pt,197.9pt) and (225.3pt,201.6pt) .. (257.7pt,203.6pt) -- (268.8pt,204.2pt);
+  \draw[->, >=stealth, black!70, line width=0.40pt] (109.1pt,83.1pt) .. controls (117.8pt,84.0pt) and (126.8pt,84.9pt) .. (135.6pt,85.9pt) -- (146.9pt,87.1pt);
+  \draw[->, >=stealth, black!70, line width=0.40pt] (109.1pt,75.8pt) .. controls (144.9pt,75.0pt) and (194.1pt,75.0pt) .. (237.2pt,78.7pt) .. controls (249.4pt,79.8pt) and (262.6pt,81.8pt) .. (274.6pt,83.9pt) -- (285.6pt,85.9pt);
+  \draw[->, >=stealth, black!70, line width=0.40pt] (105.0pt,260.7pt) .. controls (117.7pt,260.7pt) and (131.4pt,260.7pt) .. (144.2pt,260.7pt) -- (155.5pt,260.7pt);
+  \draw[->, >=stealth, black!70, line width=0.40pt] (105.0pt,287.7pt) .. controls (117.7pt,287.7pt) and (131.4pt,287.7pt) .. (144.2pt,287.7pt) -- (155.5pt,287.7pt);
+  \draw[->, >=stealth, black!70, line width=0.40pt] (237.5pt,91.7pt) .. controls (249.7pt,91.7pt) and (262.7pt,91.7pt) .. (274.5pt,91.7pt) -- (285.8pt,91.7pt);
+  \draw[->, >=stealth, black!70, line width=0.40pt] (237.5pt,171.8pt) .. controls (249.7pt,170.2pt) and (262.7pt,168.5pt) .. (274.5pt,166.9pt) -- (285.8pt,165.4pt);
 \end{tikzpicture}
 \end{center}

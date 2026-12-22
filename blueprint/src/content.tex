@@ -283,12 +283,9 @@ Let's find out.
 \addcontentsline{toc}{chapter}{How this book is organized}
 
 \emph{Getting started} comes next: five install steps, then one command per
-tier. A short \emph{Foundations} chapter follows it: what a derivative is in
-Mathlib, why the book tracks vector--Jacobian products rather than
-Jacobians, and what training adds to inference. Everything after assumes
-both.
+tier. Everything after assumes it.
 
-\textbf{Part 1: The framework (Chapters~\ref{chap:tensor}--\ref{chap:attention}).} A new layer or two per
+\textbf{Part 1: The framework (Chapters~\ref{chap:calculus}--\ref{chap:attention}).} A new layer or two per
 chapter, proved correct as we go. The first half pins down the
 composition rules (chain, additive fan-in, product) on dense layers,
 convolution, and normalization. The second half climbs the ladder to ViT.
@@ -303,11 +300,14 @@ recipe, trained once through the JAX reference and once through the
 verified trainer, and the two scored against each other.
 
 \begin{itemize}
-  \item \textbf{Chapter~\ref{chap:tensor}: MNIST: linear classifier.} Chain rule, sum
-    rule, and product rule for partial derivatives, the VJP framework,
-    and the whole forward / loss / backward / SGD / GPU pipeline, used
-    straight away on the linear classifier. The densest chapter in the
-    book. Everything after is adding a layer.
+  \item \textbf{Chapter~\ref{chap:calculus}: The calculus and the contract.} What a
+    derivative is in Mathlib, why the book tracks vector--Jacobian products
+    rather than Jacobians, the chain rule, sum rule, and product rule for
+    partial derivatives, the VJP framework, what training adds to
+    inference, and what the theorems cover and leave to the run.
+  \item \textbf{Chapter~\ref{chap:tensor}: MNIST: linear classifier.} The whole
+    forward / loss / backward / SGD / GPU pipeline, on the smallest
+    network there is. Everything after is adding a layer.
   \item \textbf{Chapter~\ref{chap:mlp}: MNIST: 1D MLP.} ReLU and hidden layers on top
     of Chapter~\ref{chap:tensor}'s dense layer, which gives us the first multi-layer
     backward pass.
@@ -357,14 +357,14 @@ Every theorem and definition in the book carries a
 \texttt{\textbackslash uses\{\}} annotation, so the path from ``which
 architecture do I care about?'' back to the pieces you need is explicit.
 It comes free from doing the proofs in Lean, and
-Table~\ref{tab:roadmap} reads it off. Chapter~\ref{chap:tensor} is the one chapter every
-target reads in full: the foundation rules, the dense layer and the loss.
+Table~\ref{tab:roadmap} reads it off. Chapters~\ref{chap:calculus} and~\ref{chap:tensor} are the two chapters every
+target reads in full: the foundation rules, then the dense layer and the loss.
 
 ResNet-34 is a great stopping point. It was state of the art for years
 and still routinely gets 90\% on Imagenette, and its bigger brother
 ResNet-50 is the standard benchmark for production image classification.
 If your destination is a real image classifier that works,
-Chapters~\ref{chap:tensor}--\ref{chap:residual} are the whole reading list and
+Chapters~\ref{chap:calculus}--\ref{chap:residual} are the whole reading list and
 Chapters~\ref{chap:depthwise}--\ref{chap:attention} are optional.
 
 \begin{table}[H]
@@ -378,17 +378,17 @@ target.}
 \begin{tabular}{@{}l p{3.4cm} p{7.6cm}@{}}
 \textbf{Target} & \textbf{Read} & \textbf{What it adds} \\[2pt]
 \hline \\[-6pt]
-MLP & Ch~\ref{chap:tensor}, \ref{chap:mlp} & ReLU on Chapter~\ref{chap:tensor}'s dense layer; the first multi-layer backward pass \\[3pt]
-CNN, with or without BN & Ch~\ref{chap:tensor}--\ref{chap:bn} & the Conv2d and MaxPool VJPs; BN's inverse-stddev smoothness chain \\[3pt]
-ResNet-34 & Ch~\ref{chap:tensor}--\ref{chap:residual} & residual fan-in, global average pooling, the stride-2 convolution and the stem pool; one batch-lifting lemma borrowed from \S\ref{sec:matrix_machinery} and used as given \\[3pt]
-MobileNetV2 & Ch~\ref{chap:tensor}--\ref{chap:bn}, \ref{chap:depthwise} & depthwise conv, the Chapter~\ref{chap:cnn} recipe with one fewer summation level; nothing from Chapter~\ref{chap:residual} \\[3pt]
-EfficientNet & Ch~\ref{chap:tensor}--\ref{chap:bn}, \ref{chap:depthwise}, \ref{chap:se}, and Chapter~\ref{chap:residual}'s residual VJP & squeeze-and-excitation as an elementwise product over a global pool and $1\times1$ convs \\[3pt]
-ConvNeXt & Ch~\ref{chap:tensor}--\ref{chap:depthwise}, \ref{chap:layernorm} & GELU and LayerNorm, both from Chapter~\ref{chap:tensor}'s rules; the \(7 \times 7\) depthwise kernel is Chapter~\ref{chap:depthwise}'s; nothing from Chapter~\ref{chap:se} \\[3pt]
-Attention / ViT & Ch~\ref{chap:tensor}, \ref{chap:bn}'s inverse-stddev chain, \ref{chap:layernorm}'s GELU and LayerNorm, \ref{chap:attention} & the matrix-level machinery of \S\ref{sec:matrix_machinery} and the attention proofs; no convolution chapter on its chain \\
+MLP & Ch~\ref{chap:calculus}--\ref{chap:mlp} & ReLU on Chapter~\ref{chap:tensor}'s dense layer; the first multi-layer backward pass \\[3pt]
+CNN, with or without BN & Ch~\ref{chap:calculus}--\ref{chap:bn} & the Conv2d and MaxPool VJPs; BN's inverse-stddev smoothness chain \\[3pt]
+ResNet-34 & Ch~\ref{chap:calculus}--\ref{chap:residual} & residual fan-in, global average pooling, the stride-2 convolution and the stem pool; one batch-lifting lemma borrowed from \S\ref{sec:matrix_machinery} and used as given \\[3pt]
+MobileNetV2 & Ch~\ref{chap:calculus}--\ref{chap:bn}, \ref{chap:depthwise} & depthwise conv, the Chapter~\ref{chap:cnn} recipe with one fewer summation level; nothing from Chapter~\ref{chap:residual} \\[3pt]
+EfficientNet & Ch~\ref{chap:calculus}--\ref{chap:bn}, \ref{chap:depthwise}, \ref{chap:se}, and Chapter~\ref{chap:residual}'s residual VJP & squeeze-and-excitation as an elementwise product over a global pool and $1\times1$ convs \\[3pt]
+ConvNeXt & Ch~\ref{chap:calculus}--\ref{chap:depthwise}, \ref{chap:layernorm} & GELU and LayerNorm, both from Chapter~\ref{chap:calculus}'s rules; the \(7 \times 7\) depthwise kernel is Chapter~\ref{chap:depthwise}'s; nothing from Chapter~\ref{chap:se} \\[3pt]
+Attention / ViT & Ch~\ref{chap:calculus}, \ref{chap:tensor}, \ref{chap:bn}'s inverse-stddev chain, \ref{chap:layernorm}'s GELU and LayerNorm, \ref{chap:attention} & the matrix-level machinery of \S\ref{sec:matrix_machinery} and the attention proofs; no convolution chapter on its chain \\
 \end{tabular}
 \end{table}
 
-If you're unsure: read Chapter~\ref{chap:tensor} carefully, pick a target that fits your
+If you're unsure: read Chapters~\ref{chap:calculus} and~\ref{chap:tensor} carefully, pick a target that fits your
 interest, and follow its row. You can always extend the list later as new
 architectures catch your eye.
 
@@ -407,8 +407,8 @@ same architectures, with the backward pass now formally checked.
 What changes for you:
 
 \begin{itemize}
-\item \textbf{Chapter~\ref{chap:tensor} is the new material.} Its first half, the
-  calculus every later chapter composes, is what the first book didn't
+\item \textbf{Chapter~\ref{chap:calculus} is the new material.} The
+  calculus every later chapter composes is what the first book didn't
   have. If you read one chapter thoroughly, make it this one.
 \item \textbf{The architecture introductions in Chapters~\ref{chap:mlp}--\ref{chap:se} will feel
   redundant.} Head for the \texttt{*HasVJP} theorems and the
@@ -424,8 +424,8 @@ What changes for you:
   runtime by a framework.
 \end{itemize}
 
-Practical reading style: work through Chapter~\ref{chap:tensor}
-slowly, then skim the rest at the pace of ``forward pass I know
+Practical reading style: work through Chapters~\ref{chap:calculus}
+and~\ref{chap:tensor} slowly, then skim the rest at the pace of ``forward pass I know
 \(\to\) new \texttt{*HasVJP} theorem \(\to\) see what theorems it
 cites \(\to\) move on.'' The dependency DAG is your friend.
 
@@ -495,7 +495,7 @@ gcc -fPIC -O2 -shared ffi/pjrt_ffi.c -ldl -o ffi/libpjrt_ffi.so
 \begin{verbatim}
 lake exe cache get             # Mathlib oleans, ~30 s
 lake run train linear          # = mnist-linear-verified
-lake run train r34             # = resnet34-verified-adam, Chapter 5
+lake run train r34             # = resnet34-verified-adam, Chapter 6
 lake run train r34 1           # the same, on GPU 1
 \end{verbatim}
     \texttt{lake run train} builds the trainer, runs it, and tees its
@@ -548,10 +548,22 @@ The demos of Chapters~\ref{chap:bestiary_nets}--\ref{chap:bestiary_games}
 run the same way by short name. \texttt{lake run demo} lists them, and
 \texttt{lake run demo pong dqn} builds and runs the Pong agent.
 
-\chapter*{Foundations}
-\addcontentsline{toc}{chapter}{Foundations}
+\part{The framework}
 
-\section*{Mathlib's \texttt{fderiv}}
+\chapter{The calculus and the contract}
+\label{chap:calculus}
+
+A VJP (vector-Jacobian product) is the backward function for a layer:
+takes an upstream gradient, returns the downstream one. Every backward
+function in this book is a VJP built by composing the foundation here.
+That foundation is the partial-derivative function \(\pdiv\) (defined
+via Mathlib's \(\fderiv\)), its three structural rules of chain, sum,
+and product, and one VJP record type, \(\HasVJP\), that bundles a
+backward function with its correctness claim; Chapters~\ref{chap:cnn}
+and~\ref{chap:attention} lift it to rank-3 tensors (\(\HasVJPthree\))
+and to matrices (\(\HasVJPMat\)).
+
+\section{Mathlib's \texttt{fderiv}}
 
 Backprop has exactly one job: compute the gradient of the loss with
 respect to every parameter. That gradient is the del operator
@@ -641,7 +653,7 @@ every input, as Chapter~\ref{chap:se}'s fold is the first to do.
 and from there on it is the true Jacobian everywhere; \(\fderiv\)'s
 default at a corner is never consulted again.
 
-\section*{Why VJPs, not Jacobians?}
+\section{Why VJPs, not Jacobians?}
 
 If you've taken multivariable calculus, the natural object to track
 through a network is the \emph{Jacobian}. For
@@ -729,390 +741,13 @@ derivative at backward time. We ship the closed form instead: codegen
 reads off the \texttt{backward} field and emits a single fused StableHLO
 kernel, with no tape and no replay.
 
-\section*{Inference and training}
-
-A deployed network is its forward pass. The weights \(\theta\) are
-fixed, an image goes in, a prediction \(f(x;\theta)\) comes out, and
-that is \emph{inference}: all a trained model ever does. Nothing in this
-chapter so far is about it. The derivative, the VJP and the
-\(\HasVJP\) record exist for the other job, which is choosing
-\(\theta\).
-
-\emph{Training} adds one step to the forward pass. Pick a loss
-\(\mathcal{L}\) that scores the prediction against the label. After the
-forward pass, run the backward pass of the previous section: the
-cotangent \(\nabla\mathcal{L}\) enters at the output and each layer's
-VJP carries it one layer down, until every parameter has its gradient.
-Then move each parameter a small step against its gradient. Forward,
-loss, backward, update. In this book those four are one function,
-\(\texttt{train\_step} : (\theta, \text{batch}) \mapsto \theta'\), and
-training is that function applied batch after batch:
-
-\begin{verbatim}
-θ := init
-for epoch in 0..E:
-  for batch in batches(data):
-    θ := train_step(θ, batch)   // forward, loss, backward, update
-  eval(θ)                       // forward only
-\end{verbatim}
-
-\noindent Five lines of host control flow around two compiled functions.
-The loop counts epochs and slices batches; it never computes a gradient
-or touches a tensor. \texttt{eval} is the forward pass, inference again,
-run over the held-out set to see how \(\theta\) is doing.
-\texttt{train\_step} is the same forward pass with the loss, the
-backward pass and the update appended. The two are compiled separately,
-and one is the other's opening: the linear classifier's
-forward render is the first three of its training step's twenty-seven
-operations, and Chapter~\ref{chap:tensor} prints both.
-
-Every architecture in Part~1 trains under this loop. Two things change
-as the chapters go. The \texttt{data} the loop draws its batches from
-grows, from MNIST to CIFAR to ImageNet. And in every chapter the inside of
-\texttt{train\_step} changes: the forward pass gains a layer, the backward
-pass gains that layer's VJP, and the proof that the VJP is correct is the
-chapter's theorem.
-Chapter~\ref{chap:tensor} builds the function for a single matrix
-multiply, proves it, compiles it to one GPU kernel and runs the loop;
-\S\ref{sec:mlp_inside_train} is the loop as Lean and
-\S\ref{sec:mlir_training_step} is the compiled function.
-
-\section*{What the theorems cover, and what they leave to the run}
-
-Five things every later chapter leans on are settled here, so that no
-chapter has to stop and settle them.
-
-\textbf{Parameters are inputs.} The \(\HasVJP\) record differentiates
-in \(x\), and training needs the derivative in \(\theta\). There is no
-second record. A layer is a function of both, \(\mathrm{dense}(W, b)\,x\),
-and holding \(x\) fixed while \(W\) varies gives another function of a
-vector, the flattened weights, to which the same definition applies.
-Theorem~\ref{ax:pdiv_dense_W} is the first instance, the dense layer's
-Jacobian in its weights, and Theorem~\ref{thm:denseWeightGrad_correct}
-reads the familiar outer product off it: \(dW = x \otimes dy\). Every
-weight gradient in the book is that move, the record applied along the
-parameter axis.
-
-\textbf{The theorems are over \(\R\); the card computes in floats.}
-\(\fderiv\) lives in a normed space, and every statement in Part~1 is
-about real numbers: exact arithmetic, no rounding. The GPU runs bf16
-convolutions under an fp32 classifier head. Nothing in Lean speaks about
-that gap, and nothing here pretends to. What carries a theorem across it
-is a second kind of evidence: the StableHLO the GPU runs is printed from
-the same datatype the proofs reason about, so the code cannot drift from
-the math, and what the hardware then does with it is cross-checked
-against independent oracles. Appendix~\ref{app:verification} names the
-three kinds of certainty, proven, by construction and cross-checked, and
-\S\ref{sec:precision} is the rounding budget. When a verified run matches
-its reference, or misses it, a wrong gradient is not among the
-explanations; a rounding story might be.
-
-\textbf{One example at a time, then the batch.} Every record above is
-per example: one \(x\) in, one \(dy\) back. The loss is a mean over the
-batch, so the batch gradient is the sum of the per-example VJPs scaled by
-\(1/N\), and the compiled step of \S\ref{sec:mlir_training_step} does
-exactly that. The batch is an axis the per-example theorem is lifted
-over, not a new theorem. Two statements do the lifting for every
-certificate in the book, the matrix form of the VJP record and the lemma
-that applies a per-example backward to each row of a batch; they are
-proved in \S\ref{sec:matrix_machinery}, and because they are bookkeeping
-rather than content, the chapter map of Figure~\ref{fig:spines} leaves
-them out. The one exception is BatchNorm, which normalizes
-each example by statistics of the whole batch, so the batch enters the
-function itself and the per-example theorem no longer describes it.
-Chapter~\ref{chap:bn} proves it twice, per example and at batch
-statistics, which is why the budget table counts those as two functions,
-and trains it twice, so the two forms meet on one net. From
-Chapter~\ref{chap:residual} on every BatchNorm net is the batch form,
-which is why each of those five nets carries a data-parallel theorem of
-its own: the statistic has to cross the replicas before it is the
-batch's.
-
-\textbf{The gradient is where the proofs stop.} The update above is plain
-SGD, and it is the only update the book proves anything about: one step
-decreases the loss, Chapter~\ref{chap:tensor}, with the binary32 gradient
-allowed in place of the exact one. Everything after the gradient ---
-momentum, Adam, the cosine schedule, warmup, weight decay, label
-smoothing, an average of the weights --- is recipe, chosen because it
-trains well, and \S\ref{sec:r34_recipe} assembles and ablates it. A recipe
-is a specification, and the book treats it as one, but convergence is a
-measurement, never a theorem.
-
-\textbf{Two trainers from one spec.} Every run in the chapters, MNIST
-through Imagenette, is the \emph{verified path}: Lean emitting StableHLO
-from the proven backward, handed to the GPU through PJRT with no
-interpreter in the loop. \S\ref{sec:verified_trainer_pattern} is that
-trainer's shape, which every chapter reuses. The ImageNet runs, from
-Chapter~\ref{chap:residual} on, are trained twice. The second trainer is
-the \emph{reference}, Lean emitting a JAX program from the same spec and
-the same recipe, differentiated by JAX's own autograd and run from Python.
-The reference is the oracle the verified path has to match, and each
-ImageNet section's table puts the two side by side, first at
-Table~\ref{tab:r34_paths}, with the rows that differ above a rule and
-everything held equal by construction named in the caption, so that a
-gap, when there is one, has one place to come from.
-
-\part{The framework}
-
-\chapter{MNIST: linear classifier}
-\label{chap:tensor}
-
-A VJP (vector-Jacobian product) is the backward function for a layer:
-takes an upstream gradient, returns the downstream one. Every backward
-function in this book is a VJP built by composing the foundation here.
-That foundation is the partial-derivative function \(\pdiv\) (defined
-via Mathlib's \(\fderiv\)), its three structural rules of chain, sum,
-and product, and one VJP record type, \(\HasVJP\), that bundles a
-backward function with its correctness claim; Chapters~\ref{chap:cnn}
-and~\ref{chap:attention} lift it to rank-3 tensors (\(\HasVJPthree\))
-and to matrices (\(\HasVJPMat\)).
-
-This is the densest chapter in the book, by design. Going
-from nothing to a complete trained model is the entire machinery, and we
-build all of it here: the \(\pdiv\) calculus, the VJP framework, a
-forward pass, a loss, a backward pass, an SGD step, all the way down to
-the GPU. We do it on the smallest possible network (one matrix multiply: the
-MNIST linear classifier) to demonstrate the pattern. Once that machinery exists, every later
-chapter is just adding a layer: one new primitive dropped into the
-same forward / loss / backward / optimize loop.
-
-The data is MNIST: 28$\times$28 grayscale images of handwritten digits
-0--9, 60\,000 to train on and 10\,000 held out, each with a label saying
-which digit was drawn. It has been around since 1998, and at 784 pixels
-and 10 classes it is small enough to train on a laptop CPU in minutes
-while still being a real learning problem.
-
-\section{Run it first}
-\label{sec:linear_runit}
-
-Before any of the math, train the thing. Four commands and about three
-seconds of GPU time:
-
-\begin{verbatim}
-lake exe cache get                            # Mathlib oleans, ~30 s
-./scripts/datasets/download_mnist.sh          # ~11 MB
-lake build mnist-linear-verified
-./.lake/build/bin/mnist-linear-verified data
-\end{verbatim}
-
-On one RTX 4060 Ti, from
-\texttt{runs/2026-09-01-linear-verified-xla-cuda/}. XLA's banner, the
-compile timings and the artifact list are removed, and two long lines are
-wrapped:
-
-\begin{verbatim}
-[pjrt_ffi] compiled verified_mlir/linear_train_step.mlir
-             (@linear_train_step, 2 outputs, 1 replica)
-[pjrt_ffi] compiled verified_mlir/linear_fwd.mlir
-             (@linear_fwd, 1 outputs, 1 replica)
-MNIST-Linear via the VERIFIED renderer (pretty∘emit) → XLA/PJRT → GPU
-  train 60000, test 10000; dense 784->10, bs 128, SGD
-  epoch 1: test_acc = 8977/10000 = 89.770000%  [95% CI 89.16–90.35] (173ms)
-  epoch 2: test_acc = 9081/10000 = 90.810000%  [95% CI 90.23–91.36] (175ms)
-  epoch 3: test_acc = 9123/10000 = 91.230000%  [95% CI 90.66–91.77] (217ms)
-  epoch 4: test_acc = 9157/10000 = 91.570000%  [95% CI 91.01–92.10] (242ms)
-  epoch 5: test_acc = 9167/10000 = 91.670000%  [95% CI 91.11–92.20] (219ms)
-  epoch 6: test_acc = 9176/10000 = 91.760000%  [95% CI 91.20–92.28] (239ms)
-  epoch 7: test_acc = 9186/10000 = 91.860000%  [95% CI 91.31–92.38] (239ms)
-  epoch 8: test_acc = 9194/10000 = 91.940000%  [95% CI 91.39–92.46] (239ms)
-  epoch 9: test_acc = 9199/10000 = 91.990000%  [95% CI 91.44–92.51] (243ms)
-  epoch 10: test_acc = 9198/10000 = 91.980000%  [95% CI 91.43–92.50] (246ms)
-  epoch 11: test_acc = 9203/10000 = 92.030000%  [95% CI 91.48–92.54] (247ms)
-  epoch 12: test_acc = 9210/10000 = 92.100000%  [95% CI 91.56–92.61] (205ms)
-done (trained MNIST-Linear via the proof-rendered StableHLO).
-\end{verbatim}
-
-Twelve epochs at about 224\,ms each, and 92.10\% on the full
-10,000-image test set. That is the usual result for a linear classifier on
-MNIST, and LeCun's original 1998 benchmark put the plain linear classifier
-at 88\%, and at about 92\% with deskewed inputs.
-
-Table~\ref{tab:linear_run} is the run as a table. Chapters~\ref{chap:mlp}
-and~\ref{chap:cnn} fill in the same fields, so the three runs can be read
-against each other.
-
-\begin{table}[H]
-\centering
-\caption{The linear classifier's run, in the fields each of the first three chapters reports.}
-\label{tab:linear_run}
-\small
-\begin{tabular}{@{}p{3.4cm} p{10.2cm}@{}}
-\textbf{Field} & \textbf{This chapter} \\[2pt]
-\hline \\[-6pt]
-Dataset & MNIST \\[3pt]
-Train / test & 60,000 / 10,000 images \\[3pt]
-Network & one dense layer, $784 \to 10$ \\[3pt]
-Parameters & 7,850 \\[3pt]
-Epochs & 12 \\[3pt]
-Batch size & 128 \\[3pt]
-Optimizer & SGD at rate $0.1$ on the batch-mean loss \\[3pt]
-Initialization & zeros, so there is no seed \\[3pt]
-Hardware & one RTX 4060 Ti \\[3pt]
-Time & about 224\,ms an epoch \\[3pt]
-Result & 92.10\% top-1, 95\% interval 91.56--92.61 \\[3pt]
-\end{tabular}
-\end{table}
-
-The bracketed interval is worth reading once, because every accuracy in
-this book carries one. 92.10\% is 9,210 images out of 10,000, and a
-different 10,000 handwritten digits would not have given exactly that
-number; the 95\% Wilson interval says the rate underneath it lies
-plausibly anywhere between 91.56 and 92.61\%. The six decimal places the
-trainer prints are formatting: only the first
-three digits are real, and on a test set this size a gap of less than
-about half a point is not yet a result.
-
-This chapter's accuracy is also the one that does not move. Trained five
-times over, the linear model finishes at 92.10\% every time. It is
-zero-initialized rather than randomly, so the initializer takes no
-seed, and the only variation left is the order in which
-the GPU accumulates its sums --- one image's difference at epochs 3 and 9,
-and nothing at all by epoch 12. Every later chapter has a real spread
-across seeds and reports it. This one has none to report, which makes it
-the cleanest baseline in the book to start from.
-
-\prosesection{What you just ran}
-
-The smallest network that learns: a single dense layer mapping
-784-dim images to 10-dim logits, trained with softmax cross-entropy
-and plain SGD. About 7,850 parameters. \(\sim\)92\% test accuracy
-in seconds. Figure~\ref{fig:mnist_linear_arch} is the whole network.
-
-\begin{figure}[H]
-\centering
-\begin{tikzpicture}[
-  >={Stealth[length=1.8mm]},
-  every node/.style={font=\sffamily\scriptsize},
-  col/.style    = {align=center, rounded corners=2pt, inner sep=2pt, minimum height=0.62cm, minimum width=4.2cm},
-  io/.style     = {col, draw=blue!55!black,   fill=blue!8},
-  head/.style   = {col, draw=red!60!black,    fill=red!8},
-  logits/.style = {col, draw=green!50!black,  fill=green!14, very thick},
-  arr/.style    = {->, thick, gray!60, shorten >=1pt, shorten <=1pt},
-]
-  % Vertical layer column: the whole "network" is one dense layer.
-  \node[io]                           (input) {Input \;\; $28\times28$ flatten $\to 784$};
-  \node[head, below=0.24cm of input]  (d1)    {\textbf{Dense} $784\to10$ \;(identity)};
-  \node[logits, below=0.24cm of d1]   (out)   {Logits \;\; 10 classes, softmax-CE};
-  \foreach \a/\b in {input/d1, d1/out}
-     \draw[arr] (\a) -- (\b);
-\end{tikzpicture}
-\caption{The MNIST linear classifier: one dense layer from the flattened image to ten logits.}
-\label{fig:mnist_linear_arch}
-\end{figure}
-
-\proseparagraph{The forward pass and loss, in math.}
-For an input image \(x \in \R^{784}\) and true class index
-\(t \in \{0, \dots, 9\}\):
-\begin{align*}
-  z &= W x + b
-    &&\text{(dense layer; \(W \in \R^{10 \times 784}\), \(b \in \R^{10}\))} \\
-  \hat{y}_i &= \mathrm{softmax}(z)_i = \frac{e^{z_i}}{\sum_j e^{z_j}}
-    &&\text{(class probabilities)} \\
-  \ell(W, b;\, x, t) &= -\log \hat{y}_t
-    &&\text{(cross-entropy on the true class)}
-\end{align*}
-The trainable parameters are \(W\) and \(b\), which is 7,850 floats
-in total.
-
-\proseparagraph{The same thing, as a \texttt{VerifiedNetSpec}.}
-\begin{verbatim}
-def linearVerified : VerifiedNetSpec where
-  name     := "MNIST-Linear"
-  slug     := "linear"
-  inC      := 1
-  imageH   := 28
-  imageW   := 28
-  data     := .mnist
-  layers   := [.dense 784 10]
-  blurb    := "MNIST-Linear via the VERIFIED renderer
-                (pretty∘emit) → %LOWERER% → GPU"
-\end{verbatim}
-
-The layer emits raw logits \(z = W x + b\). Softmax and cross-entropy
-are added by the training driver, because this is a classification
-task. The \texttt{slug} names the committed render, so this spec is
-bound to \texttt{verified\_mlir/linear\_train\_step.mlir} and
-\texttt{linear\_fwd.mlir}, which are the two files the run at the top of
-the chapter compiled. The \texttt{blurb} is the banner the run prints
-before its first epoch, \texttt{\%LOWERER\%} filled in with whichever
-lowerer was selected; it is one line in the source and wrapped here.
-
-\proseparagraph{What \texttt{.dense 784 10} contributes.} Layers are
-constructors of a \texttt{VLayer} inductive, and one function,
-\texttt{toSpecs}, says what each contributes to the parameter list as
-\texttt{(dims, initKind)} pairs --- \texttt{0} is He(fan-in), \texttt{1}
-is ones, \texttt{2} is zeros:
-
-\begin{verbatim}
-def toSpecs : VLayer -> Array (Array Nat × Nat)
-  | dense ic oc => #[(#[ic,oc],0),(#[oc],2)]
-  | ...
-\end{verbatim}
-
-\noindent Two tensors: a $784 \times 10$ weight matrix and a length-10
-bias. That is this network's entire parameter list, and \texttt{d0}, the
-input width the render needs, is derived from the same list rather than
-declared separately. Every chapter after this one adds an arm to that
-match. None of them changes this one, so this is the last time you will
-see it.
-
-The init codes are the shared driver's defaults, and this chapter is the
-one place they do not apply. \texttt{trainLinear} sets both tensors to
-zero outright rather than reading them off \texttt{toSpecs}, which is why
-the run above lands on the same accuracy whatever the
-seed. From Chapter~\ref{chap:mlp} onward the codes apply as written.
-
-That binding is why the type exists. The spec lives in
-\texttt{LeanMlir/Verified/NetsCore.lean} rather than beside the trainer,
-because the theorem and the program have to name the same object. In
-\texttt{LeanMlir/Proofs/SpecVJP.lean}:
-
-\begin{verbatim}
-noncomputable def linearVerifiedHasVJP (W : Mat 784 10) (b : Vec 10) :
-    HasVJP (denoteLinear linearVerified.layers W b) :=
-  denseHasVJP W b
-\end{verbatim}
-
-Read the type. The VJP is proved for the denotation of
-\texttt{linearVerified.layers}, and that is the same field the trainer
-reads to build its graph. Copy the layer list into a second definition
-and the proof would be about a different network than the one that runs.
-
-\proseparagraph{The whole program.}
-The trainer is 58 lines including its docstring and module header, so here
-it is entire, with the comments and the header stripped:
-
-\begin{verbatim}
-import LeanMlir.Verified.NetsCore
-import LeanMlir.Verified.Train
-
-def linearConfig : VerifiedConfig where
-  epochs    := 12
-  batchSize := 128
-
-def main (argv : List String) : IO Unit :=
-  linearVerified.toNet.trainLinear linearConfig (argv.head?.getD "data")
-\end{verbatim}
-
-That is \texttt{apps/mnist/MainMnistLinearVerified.lean}, all of it. One
-spec, one config, one call: \texttt{toNet} lowers the spec to the runtime
-net the driver consumes, and \texttt{trainLinear} trains it. The GPU backend does not appear in it at all,
-because the shim is opened with \texttt{dlopen} at run time.
-
-Notice also what \texttt{linearConfig} does not carry: a learning rate.
-The real rate is baked into
-\texttt{verified\_mlir/linear\_train\_step.mlir} at render time, so the
-recipe that trains is the recipe the proofs describe, and the two cannot
-drift apart.
-
 \section{The calculus}
 \label{sec:calculus}
 
 The theorems of this chapter all reduce to a single definition, \(\pdiv\),
 plus the chain rule, the sum rule and the product rule, and every later
 chapter's theorems reduce to this chapter's.
-Figure~\ref{fig:depgraph_tensor} is the dependency graph of the chapter, this
-section's statements and the dense layer's after them;
+Figure~\ref{fig:depgraph_calculus} is the dependency graph of the chapter;
 every chapter's theorems open with its own, and the legend after
 this one applies to all of them.
 
@@ -1128,7 +763,7 @@ composition --- is not redrawn where it is used; the
 \texttt{\textbackslash uses} line under each statement has them all, and
 Figure~\ref{fig:spines} in Appendix~\ref{app:verification} follows each
 chapter network's certificate through all of them.}
-\label{fig:depgraph_tensor}
+\label{fig:depgraph_calculus}
 \end{figure}
 
 {\noindent\small \depgraphlegend{}\par}
@@ -1622,12 +1257,385 @@ VJP's correctness field and the gradient hypothesis for \(G\); the
 parameterized readings take the op as \(f\), differentiable in \(\theta\).
 \end{proof}
 
+\section{Inference and training}
+
+A deployed network is its forward pass. The weights \(\theta\) are
+fixed, an image goes in, a prediction \(f(x;\theta)\) comes out, and
+that is \emph{inference}: all a trained model ever does. Nothing in this
+chapter so far is about it. The derivative, the VJP and the
+\(\HasVJP\) record exist for the other job, which is choosing
+\(\theta\).
+
+\emph{Training} adds one step to the forward pass. Pick a loss
+\(\mathcal{L}\) that scores the prediction against the label. After the
+forward pass, run the backward pass of the previous section: the
+cotangent \(\nabla\mathcal{L}\) enters at the output and each layer's
+VJP carries it one layer down, until every parameter has its gradient.
+Then move each parameter a small step against its gradient. Forward,
+loss, backward, update. In this book those four are one function,
+\(\texttt{train\_step} : (\theta, \text{batch}) \mapsto \theta'\), and
+training is that function applied batch after batch:
+
+\begin{verbatim}
+θ := init
+for epoch in 0..E:
+  for batch in batches(data):
+    θ := train_step(θ, batch)   // forward, loss, backward, update
+  eval(θ)                       // forward only
+\end{verbatim}
+
+\noindent Five lines of host control flow around two compiled functions.
+The loop counts epochs and slices batches; it never computes a gradient
+or touches a tensor. \texttt{eval} is the forward pass, inference again,
+run over the held-out set to see how \(\theta\) is doing.
+\texttt{train\_step} is the same forward pass with the loss, the
+backward pass and the update appended. The two are compiled separately,
+and one is the other's opening: the linear classifier's
+forward render is the first three of its training step's twenty-seven
+operations, and Chapter~\ref{chap:tensor} prints both.
+
+Every architecture in Part~1 trains under this loop. Two things change
+as the chapters go. The \texttt{data} the loop draws its batches from
+grows, from MNIST to CIFAR to ImageNet. And in every chapter the inside of
+\texttt{train\_step} changes: the forward pass gains a layer, the backward
+pass gains that layer's VJP, and the proof that the VJP is correct is the
+chapter's theorem.
+Chapter~\ref{chap:tensor} builds the function for a single matrix
+multiply, proves it, compiles it to one GPU kernel and runs the loop;
+\S\ref{sec:mlp_inside_train} is the loop as Lean and
+\S\ref{sec:mlir_training_step} is the compiled function.
+
+\section{The contract: what the theorems cover, and what they leave to the run}
+\label{sec:contract}
+
+Five things every later chapter leans on are settled here, so that no
+chapter has to stop and settle them.
+
+\textbf{Parameters are inputs.} The \(\HasVJP\) record differentiates
+in \(x\), and training needs the derivative in \(\theta\). There is no
+second record. A layer is a function of both, \(\mathrm{dense}(W, b)\,x\),
+and holding \(x\) fixed while \(W\) varies gives another function of a
+vector, the flattened weights, to which the same definition applies.
+Theorem~\ref{ax:pdiv_dense_W} is the first instance, the dense layer's
+Jacobian in its weights, and Theorem~\ref{thm:denseWeightGrad_correct}
+reads the familiar outer product off it: \(dW = x \otimes dy\). Every
+weight gradient in the book is that move, the record applied along the
+parameter axis.
+
+\textbf{The theorems are over \(\R\); the card computes in floats.}
+\(\fderiv\) lives in a normed space, and every statement in Part~1 is
+about real numbers: exact arithmetic, no rounding. The GPU runs bf16
+convolutions under an fp32 classifier head. Nothing in Lean speaks about
+that gap, and nothing here pretends to. What carries a theorem across it
+is a second kind of evidence: the StableHLO the GPU runs is printed from
+the same datatype the proofs reason about, so the code cannot drift from
+the math, and what the hardware then does with it is cross-checked
+against independent oracles. Appendix~\ref{app:verification} names the
+three kinds of certainty, proven, by construction and cross-checked, and
+\S\ref{sec:precision} is the rounding budget. When a verified run matches
+its reference, or misses it, a wrong gradient is not among the
+explanations; a rounding story might be.
+
+\textbf{One example at a time, then the batch.} Every record above is
+per example: one \(x\) in, one \(dy\) back. The loss is a mean over the
+batch, so the batch gradient is the sum of the per-example VJPs scaled by
+\(1/N\), and the compiled step of \S\ref{sec:mlir_training_step} does
+exactly that. The batch is an axis the per-example theorem is lifted
+over, not a new theorem. Two statements do the lifting for every
+certificate in the book, the matrix form of the VJP record and the lemma
+that applies a per-example backward to each row of a batch; they are
+proved in \S\ref{sec:matrix_machinery}, and because they are bookkeeping
+rather than content, the chapter map of Figure~\ref{fig:spines} leaves
+them out. The one exception is BatchNorm, which normalizes
+each example by statistics of the whole batch, so the batch enters the
+function itself and the per-example theorem no longer describes it.
+Chapter~\ref{chap:bn} proves it twice, per example and at batch
+statistics, which is why the budget table counts those as two functions,
+and trains it twice, so the two forms meet on one net. From
+Chapter~\ref{chap:residual} on every BatchNorm net is the batch form,
+which is why each of those five nets carries a data-parallel theorem of
+its own: the statistic has to cross the replicas before it is the
+batch's.
+
+\textbf{The gradient is where the proofs stop.} The update above is plain
+SGD, and it is the only update the book proves anything about: one step
+decreases the loss, Chapter~\ref{chap:tensor}, with the binary32 gradient
+allowed in place of the exact one. Everything after the gradient ---
+momentum, Adam, the cosine schedule, warmup, weight decay, label
+smoothing, an average of the weights --- is recipe, chosen because it
+trains well, and \S\ref{sec:r34_recipe} assembles and ablates it. A recipe
+is a specification, and the book treats it as one, but convergence is a
+measurement, never a theorem.
+
+\textbf{Two trainers from one spec.} Every run in the chapters, MNIST
+through Imagenette, is the \emph{verified path}: Lean emitting StableHLO
+from the proven backward, handed to the GPU through PJRT with no
+interpreter in the loop. \S\ref{sec:verified_trainer_pattern} is that
+trainer's shape, which every chapter reuses. The ImageNet runs, from
+Chapter~\ref{chap:residual} on, are trained twice. The second trainer is
+the \emph{reference}, Lean emitting a JAX program from the same spec and
+the same recipe, differentiated by JAX's own autograd and run from Python.
+The reference is the oracle the verified path has to match, and each
+ImageNet section's table puts the two side by side, first at
+Table~\ref{tab:r34_paths}, with the rows that differ above a rule and
+everything held equal by construction named in the caption, so that a
+gap, when there is one, has one place to come from.
+
+\chapter{MNIST: linear classifier}
+\label{chap:tensor}
+
+Going from the calculus to a complete trained model is the rest of the
+machinery, and we build all of it here: a
+forward pass, a loss, a backward pass, an SGD step, all the way down to
+the GPU. We do it on the smallest possible network (one matrix multiply: the
+MNIST linear classifier) to demonstrate the pattern. Once that machinery exists, every later
+chapter is just adding a layer: one new primitive dropped into the
+same forward / loss / backward / optimize loop.
+
+The data is MNIST: 28$\times$28 grayscale images of handwritten digits
+0--9, 60\,000 to train on and 10\,000 held out, each with a label saying
+which digit was drawn. It has been around since 1998, and at 784 pixels
+and 10 classes it is small enough to train on a laptop CPU in minutes
+while still being a real learning problem.
+
+\section{Run it first}
+\label{sec:linear_runit}
+
+Before any of the math, train the thing. Four commands and about three
+seconds of GPU time:
+
+\begin{verbatim}
+lake exe cache get                            # Mathlib oleans, ~30 s
+./scripts/datasets/download_mnist.sh          # ~11 MB
+lake build mnist-linear-verified
+./.lake/build/bin/mnist-linear-verified data
+\end{verbatim}
+
+On one RTX 4060 Ti, from
+\texttt{runs/2026-09-01-linear-verified-xla-cuda/}. XLA's banner, the
+compile timings and the artifact list are removed, and two long lines are
+wrapped:
+
+\begin{verbatim}
+[pjrt_ffi] compiled verified_mlir/linear_train_step.mlir
+             (@linear_train_step, 2 outputs, 1 replica)
+[pjrt_ffi] compiled verified_mlir/linear_fwd.mlir
+             (@linear_fwd, 1 outputs, 1 replica)
+MNIST-Linear via the VERIFIED renderer (pretty∘emit) → XLA/PJRT → GPU
+  train 60000, test 10000; dense 784->10, bs 128, SGD
+  epoch 1: test_acc = 8977/10000 = 89.770000%  [95% CI 89.16–90.35] (173ms)
+  epoch 2: test_acc = 9081/10000 = 90.810000%  [95% CI 90.23–91.36] (175ms)
+  epoch 3: test_acc = 9123/10000 = 91.230000%  [95% CI 90.66–91.77] (217ms)
+  epoch 4: test_acc = 9157/10000 = 91.570000%  [95% CI 91.01–92.10] (242ms)
+  epoch 5: test_acc = 9167/10000 = 91.670000%  [95% CI 91.11–92.20] (219ms)
+  epoch 6: test_acc = 9176/10000 = 91.760000%  [95% CI 91.20–92.28] (239ms)
+  epoch 7: test_acc = 9186/10000 = 91.860000%  [95% CI 91.31–92.38] (239ms)
+  epoch 8: test_acc = 9194/10000 = 91.940000%  [95% CI 91.39–92.46] (239ms)
+  epoch 9: test_acc = 9199/10000 = 91.990000%  [95% CI 91.44–92.51] (243ms)
+  epoch 10: test_acc = 9198/10000 = 91.980000%  [95% CI 91.43–92.50] (246ms)
+  epoch 11: test_acc = 9203/10000 = 92.030000%  [95% CI 91.48–92.54] (247ms)
+  epoch 12: test_acc = 9210/10000 = 92.100000%  [95% CI 91.56–92.61] (205ms)
+done (trained MNIST-Linear via the proof-rendered StableHLO).
+\end{verbatim}
+
+Twelve epochs at about 224\,ms each, and 92.10\% on the full
+10,000-image test set. That is the usual result for a linear classifier on
+MNIST, and LeCun's original 1998 benchmark put the plain linear classifier
+at 88\%, and at about 92\% with deskewed inputs.
+
+Table~\ref{tab:linear_run} is the run as a table. Chapters~\ref{chap:mlp}
+and~\ref{chap:cnn} fill in the same fields, so the three runs can be read
+against each other.
+
+\begin{table}[H]
+\centering
+\caption{The linear classifier's run, in the fields each of the first three chapters reports.}
+\label{tab:linear_run}
+\small
+\begin{tabular}{@{}p{3.4cm} p{10.2cm}@{}}
+\textbf{Field} & \textbf{This chapter} \\[2pt]
+\hline \\[-6pt]
+Dataset & MNIST \\[3pt]
+Train / test & 60,000 / 10,000 images \\[3pt]
+Network & one dense layer, $784 \to 10$ \\[3pt]
+Parameters & 7,850 \\[3pt]
+Epochs & 12 \\[3pt]
+Batch size & 128 \\[3pt]
+Optimizer & SGD at rate $0.1$ on the batch-mean loss \\[3pt]
+Initialization & zeros, so there is no seed \\[3pt]
+Hardware & one RTX 4060 Ti \\[3pt]
+Time & about 224\,ms an epoch \\[3pt]
+Result & 92.10\% top-1, 95\% interval 91.56--92.61 \\[3pt]
+\end{tabular}
+\end{table}
+
+The bracketed interval is worth reading once, because every accuracy in
+this book carries one. 92.10\% is 9,210 images out of 10,000, and a
+different 10,000 handwritten digits would not have given exactly that
+number; the 95\% Wilson interval says the rate underneath it lies
+plausibly anywhere between 91.56 and 92.61\%. The six decimal places the
+trainer prints are formatting: only the first
+three digits are real, and on a test set this size a gap of less than
+about half a point is not yet a result.
+
+This chapter's accuracy is also the one that does not move. Trained five
+times over, the linear model finishes at 92.10\% every time. It is
+zero-initialized rather than randomly, so the initializer takes no
+seed, and the only variation left is the order in which
+the GPU accumulates its sums --- one image's difference at epochs 3 and 9,
+and nothing at all by epoch 12. Every later chapter has a real spread
+across seeds and reports it. This one has none to report, which makes it
+the cleanest baseline in the book to start from.
+
+\prosesection{What you just ran}
+
+The smallest network that learns: a single dense layer mapping
+784-dim images to 10-dim logits, trained with softmax cross-entropy
+and plain SGD. About 7,850 parameters. \(\sim\)92\% test accuracy
+in seconds. Figure~\ref{fig:mnist_linear_arch} is the whole network.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  >={Stealth[length=1.8mm]},
+  every node/.style={font=\sffamily\scriptsize},
+  col/.style    = {align=center, rounded corners=2pt, inner sep=2pt, minimum height=0.62cm, minimum width=4.2cm},
+  io/.style     = {col, draw=blue!55!black,   fill=blue!8},
+  head/.style   = {col, draw=red!60!black,    fill=red!8},
+  logits/.style = {col, draw=green!50!black,  fill=green!14, very thick},
+  arr/.style    = {->, thick, gray!60, shorten >=1pt, shorten <=1pt},
+]
+  % Vertical layer column: the whole "network" is one dense layer.
+  \node[io]                           (input) {Input \;\; $28\times28$ flatten $\to 784$};
+  \node[head, below=0.24cm of input]  (d1)    {\textbf{Dense} $784\to10$ \;(identity)};
+  \node[logits, below=0.24cm of d1]   (out)   {Logits \;\; 10 classes, softmax-CE};
+  \foreach \a/\b in {input/d1, d1/out}
+     \draw[arr] (\a) -- (\b);
+\end{tikzpicture}
+\caption{The MNIST linear classifier: one dense layer from the flattened image to ten logits.}
+\label{fig:mnist_linear_arch}
+\end{figure}
+
+\proseparagraph{The forward pass and loss, in math.}
+For an input image \(x \in \R^{784}\) and true class index
+\(t \in \{0, \dots, 9\}\):
+\begin{align*}
+  z &= W x + b
+    &&\text{(dense layer; \(W \in \R^{10 \times 784}\), \(b \in \R^{10}\))} \\
+  \hat{y}_i &= \mathrm{softmax}(z)_i = \frac{e^{z_i}}{\sum_j e^{z_j}}
+    &&\text{(class probabilities)} \\
+  \ell(W, b;\, x, t) &= -\log \hat{y}_t
+    &&\text{(cross-entropy on the true class)}
+\end{align*}
+The trainable parameters are \(W\) and \(b\), which is 7,850 floats
+in total.
+
+\proseparagraph{The same thing, as a \texttt{VerifiedNetSpec}.}
+\begin{verbatim}
+def linearVerified : VerifiedNetSpec where
+  name     := "MNIST-Linear"
+  slug     := "linear"
+  inC      := 1
+  imageH   := 28
+  imageW   := 28
+  data     := .mnist
+  layers   := [.dense 784 10]
+  blurb    := "MNIST-Linear via the VERIFIED renderer
+                (pretty∘emit) → %LOWERER% → GPU"
+\end{verbatim}
+
+The layer emits raw logits \(z = W x + b\). Softmax and cross-entropy
+are added by the training driver, because this is a classification
+task. The \texttt{slug} names the committed render, so this spec is
+bound to \texttt{verified\_mlir/linear\_train\_step.mlir} and
+\texttt{linear\_fwd.mlir}, which are the two files the run at the top of
+the chapter compiled. The \texttt{blurb} is the banner the run prints
+before its first epoch, \texttt{\%LOWERER\%} filled in with whichever
+lowerer was selected; it is one line in the source and wrapped here.
+
+\proseparagraph{What \texttt{.dense 784 10} contributes.} Layers are
+constructors of a \texttt{VLayer} inductive, and one function,
+\texttt{toSpecs}, says what each contributes to the parameter list as
+\texttt{(dims, initKind)} pairs --- \texttt{0} is He(fan-in), \texttt{1}
+is ones, \texttt{2} is zeros:
+
+\begin{verbatim}
+def toSpecs : VLayer -> Array (Array Nat × Nat)
+  | dense ic oc => #[(#[ic,oc],0),(#[oc],2)]
+  | ...
+\end{verbatim}
+
+\noindent Two tensors: a $784 \times 10$ weight matrix and a length-10
+bias. That is this network's entire parameter list, and \texttt{d0}, the
+input width the render needs, is derived from the same list rather than
+declared separately. Every chapter after this one adds an arm to that
+match. None of them changes this one, so this is the last time you will
+see it.
+
+The init codes are the shared driver's defaults, and this chapter is the
+one place they do not apply. \texttt{trainLinear} sets both tensors to
+zero outright rather than reading them off \texttt{toSpecs}, which is why
+the run above lands on the same accuracy whatever the
+seed. From Chapter~\ref{chap:mlp} onward the codes apply as written.
+
+That binding is why the type exists. The spec lives in
+\texttt{LeanMlir/Verified/NetsCore.lean} rather than beside the trainer,
+because the theorem and the program have to name the same object. In
+\texttt{LeanMlir/Proofs/SpecVJP.lean}:
+
+\begin{verbatim}
+noncomputable def linearVerifiedHasVJP (W : Mat 784 10) (b : Vec 10) :
+    HasVJP (denoteLinear linearVerified.layers W b) :=
+  denseHasVJP W b
+\end{verbatim}
+
+Read the type. The VJP is proved for the denotation of
+\texttt{linearVerified.layers}, and that is the same field the trainer
+reads to build its graph. Copy the layer list into a second definition
+and the proof would be about a different network than the one that runs.
+
+\proseparagraph{The whole program.}
+The trainer is 58 lines including its docstring and module header, so here
+it is entire, with the comments and the header stripped:
+
+\begin{verbatim}
+import LeanMlir.Verified.NetsCore
+import LeanMlir.Verified.Train
+
+def linearConfig : VerifiedConfig where
+  epochs    := 12
+  batchSize := 128
+
+def main (argv : List String) : IO Unit :=
+  linearVerified.toNet.trainLinear linearConfig (argv.head?.getD "data")
+\end{verbatim}
+
+That is \texttt{apps/mnist/MainMnistLinearVerified.lean}, all of it. One
+spec, one config, one call: \texttt{toNet} lowers the spec to the runtime
+net the driver consumes, and \texttt{trainLinear} trains it. The GPU backend does not appear in it at all,
+because the shim is opened with \texttt{dlopen} at run time.
+
+Notice also what \texttt{linearConfig} does not carry: a learning rate.
+The real rate is baked into
+\texttt{verified\_mlir/linear\_train\_step.mlir} at render time, so the
+recipe that trains is the recipe the proofs describe, and the two cannot
+drift apart.
+
 \section{The new layer and its VJP}
 \label{sec:linear_vjp}
 
-Everything above is machinery. Here is the first layer it is used on,
+Chapter~\ref{chap:calculus} is machinery. Here is the first layer it is used on,
 and the one every network in this book ends in.
-Table~\ref{tab:linear_notation} is the notation it adds to the calculus.
+Table~\ref{tab:linear_notation} is the notation it adds to the calculus,
+and Figure~\ref{fig:depgraph_tensor} is the dependency graph of the chapter's
+statements, these and the train step's.
+
+\begin{figure}[H]
+\centering
+\input{figures/depgraph/ch2}
+\caption{Dependency graph of the linear chapter's theorems.}
+\label{fig:depgraph_tensor}
+\end{figure}
 
 \begin{table}[H]
 \centering
@@ -2575,16 +2583,15 @@ new primitive at a time:
 \end{itemize}
 
 The structural
-rules from this chapter never change. Later chapters add
-operator-specific theorems and compose them through the chain rule we
-just proved. The driver that runs all of them is the same Lean either
+rules of Chapter~\ref{chap:calculus} never change. Later chapters add
+operator-specific theorems and compose them through its chain rule. The driver that runs all of them is the same Lean either
 way, and it is short, which was the subject of
 \S\ref{sec:mlp_inside_train}.
 
 \section{Recap}
 
-This chapter is the machinery, and every chapter after it is one layer
-dropped into it. The partial-derivative function \(\pdiv\) with its three
+This chapter and the one before it are the machinery, and every chapter
+after is one layer dropped into it. The partial-derivative function \(\pdiv\) with its three
 rules, chain, sum and product, is the calculus; a \(\HasVJP\) record is a
 backward function bundled with the proof that it is the transpose of the
 Jacobian; and a trainer is four of those composed, forward, loss, backward,
@@ -2608,8 +2615,8 @@ non-linearity between two of them and applies the chain rule twice.
 
 \prosesection{One layer learned; now stack them}
 
-Chapter~\ref{chap:tensor} built the calculus, proved the dense layer's
-backward pass, and trained it. A single dense layer is a linear map, and
+Chapter~\ref{chap:calculus} built the calculus, and Chapter~\ref{chap:tensor}
+proved the dense layer's backward pass and trained it. A single dense layer is a linear map, and
 a linear map can only cut pixel space with flat boundaries. This chapter
 adds the two things a hidden layer needs: a non-linearity between the
 dense layers, ReLU, and the chain rule applied more than once. Every
@@ -2904,7 +2911,7 @@ Figure~\ref{fig:depgraph_mlp} is the dependency graph of the chapter's statement
 
 \begin{figure}[H]
 \centering
-\input{figures/depgraph/ch2}
+\input{figures/depgraph/ch3}
 \caption{Dependency graph of the MLP chapter's theorems.}
 \label{fig:depgraph_mlp}
 \end{figure}
@@ -3768,7 +3775,7 @@ So a convolution is a linear map, like a dense layer, but its
 Jacobian is highly structured: each row has only \(k^2 \times C_{\text{in}}\)
 nonzero entries, and those entries are reused across many rows
 because the same kernel is used at every spatial position. The
-forward picture from Chapter~\ref{chap:tensor}, ``the Jacobian of a
+forward picture from Chapter~\ref{chap:calculus}, ``the Jacobian of a
 linear map is the linear map'', still holds. The Jacobian is just
 written in a different basis: instead of one big dense matrix it
 is a list of kernel weights plus a rule for where each one lives.
@@ -3830,7 +3837,7 @@ the same three-dense-layer head from Chapter~\ref{chap:mlp},
 ending in 10-class logits. The backward through the dense head and
 the softmax-CE loss is exactly the calculation of
 Chapters~\ref{chap:tensor} and~\ref{chap:mlp}, and we do not re-prove it here. The composition rule
-from Chapter~\ref{chap:tensor} guarantees that the full network's
+from Chapter~\ref{chap:calculus} guarantees that the full network's
 VJP is just the per-layer VJPs strung together in reverse order:
 softmax-CE backward, dense backward $\times 3$, flatten backward,
 max-pool backward, conv2d backward $\times 2$. Each piece is its
@@ -3841,7 +3848,7 @@ Figure~\ref{fig:depgraph_cnn} is the dependency graph of the chapter's statement
 
 \begin{figure}[H]
 \centering
-\input{figures/depgraph/ch3}
+\input{figures/depgraph/ch4}
 \caption{Dependency graph of the convolution chapter's theorems.}
 \label{fig:depgraph_cnn}
 \end{figure}
@@ -3896,7 +3903,7 @@ noncomputable def conv2d {ic oc h w kH kW : Nat}
   \]
 \end{definition}
 
-\noindent The record is Chapter~\ref{chap:tensor}'s with three indices where
+\noindent The record is Chapter~\ref{chap:calculus}'s with three indices where
 it had one:
 
 \begin{verbatim}
@@ -4665,7 +4672,7 @@ them}. The takeaways are concrete:
 
 The proofs themselves use Mathlib's \texttt{HasFDerivAt.sqrt},
 \texttt{(hasDerivAt\_inv).comp\_hasFDerivAt}, and a centering CLM
-chained through the chain rule from Chapter~\ref{chap:tensor}. They're
+chained through the chain rule from Chapter~\ref{chap:calculus}. They're
 correct (the Lean kernel checks them) and they're available in
 \texttt{LeanMlir/Proofs/Architectures/BatchNorm.lean} for the curious. You do not need to
 understand them line-by-line to use BN as a layer or to follow the
@@ -4920,14 +4927,14 @@ dependency graph of this section, in two halves.
 
 \begin{figure}[H]
 \centering
-\input{figures/depgraph/ch4_1}
+\input{figures/depgraph/ch5_1}
 \caption{Dependency graph of the BatchNorm chapter's theorems, part 1 of 2: the normalization lemmas and the certificates that stand on them.}
 \label{fig:depgraph_bn_1}
 \end{figure}
 
 \begin{figure}[H]
 \centering
-\input{figures/depgraph/ch4_2}
+\input{figures/depgraph/ch5_2}
 \caption{Dependency graph of the BatchNorm chapter's theorems, part 2 of 2: the step ties and folds, which stand on Chapter~\ref{chap:cnn}.}
 \label{fig:depgraph_bn_2}
 \end{figure}
@@ -6564,7 +6571,7 @@ Figure~\ref{fig:depgraph_residual} is the dependency graph of this section.
 
 \begin{figure}[H]
 \centering
-\input{figures/depgraph/ch5}
+\input{figures/depgraph/ch6}
 \caption{Dependency graph of the residual chapter's theorems.}
 \label{fig:depgraph_residual}
 \end{figure}
@@ -8355,7 +8362,7 @@ Optimizer tied at the update, seven variants to ${\sim}10^{-7}$ & \\
 For the fastest path through this book, the route is roughly:
 
 \begin{itemize}
-  \item The intro chapters \& Ch~\ref{chap:tensor}: framework setup (mandatory context).
+  \item The intro chapters \& Ch~\ref{chap:calculus}--\ref{chap:tensor}: framework setup (mandatory context).
   \item Ch~\ref{chap:mlp}--\ref{chap:cnn}: MLP and CNN worked examples, the simplest cases
     of the framework reaching real architectures.
   \item Skim Ch~\ref{chap:bn} (BatchNorm). It's structurally the
@@ -8627,7 +8634,7 @@ Figure~\ref{fig:depgraph_depthwise} is the dependency graph of this section.
 
 \begin{figure}[H]
 \centering
-\input{figures/depgraph/ch6}
+\input{figures/depgraph/ch7}
 \caption{Dependency graph of the depthwise chapter's theorems.}
 \label{fig:depgraph_depthwise}
 \end{figure}
@@ -10385,7 +10392,7 @@ Figure~\ref{fig:depgraph_se} is the dependency graph of this section.
 
 \begin{figure}[H]
 \centering
-\input{figures/depgraph/ch7}
+\input{figures/depgraph/ch8}
 \caption{Dependency graph of the squeeze-and-excitation chapter's theorems.}
 \label{fig:depgraph_se}
 \end{figure}
@@ -11588,7 +11595,7 @@ Figure~\ref{fig:depgraph_layernorm} is the dependency graph of this section.
 
 \begin{figure}[H]
 \centering
-\input{figures/depgraph/ch8}
+\input{figures/depgraph/ch9}
 \caption{Dependency graph of the LayerNorm chapter's theorems.}
 \label{fig:depgraph_layernorm}
 \end{figure}
@@ -12882,7 +12889,7 @@ everywhere. The receptive field is global from the first layer.
 
 \prosesection{Why this chapter has forty theorems}
 
-The math of attention is matrix algebra. Chapter~\ref{chap:tensor}'s
+The math of attention is matrix algebra. Chapter~\ref{chap:calculus}'s
 foundation rules (chain, sum, product, identity) were stated and
 proved for vector functions. Before we can prove backward
 passes through \(Q K^\top\) and the row-wise softmax, we need the
@@ -12892,7 +12899,7 @@ moves like transpose, matmul-with-one-factor-fixed, and scalar
 scale. That's the first section of theorems below
 (\textbf{Matrix-level machinery}, thirteen theorems and a definition). Every one of them
 is a mechanical lift of a vector-level theorem from
-Chapter~\ref{chap:tensor}, proved via the row-projection
+Chapter~\ref{chap:calculus}, proved via the row-projection
 \(\mathrm{ContinuousLinearMap}\) and the existing chain rule. Prove
 each lift once, reuse it forever.
 
@@ -12938,7 +12945,7 @@ Figure~\ref{fig:depgraph_matrix} is the dependency graph of this section.
 
 \begin{figure}[H]
 \centering
-\input{figures/depgraph/ch9_matrix_level_machinery}
+\input{figures/depgraph/ch10_matrix_level_machinery}
 \caption{Dependency graph of the matrix-level machinery.}
 \label{fig:depgraph_matrix}
 \end{figure}
@@ -12947,9 +12954,9 @@ Attention is fundamentally matrix algebra: queries times keys
 transposed (\(QK^T\)), softmax over rows of the resulting matrix,
 matmul against values (\(\cdot V\)). Before we can prove backward
 passes through these operations, we need the matrix-level
-extensions of Chapter~\ref{chap:tensor}'s foundation rules. Each theorem
+extensions of Chapter~\ref{chap:calculus}'s foundation rules. Each theorem
 below is the matrix lift of a vector-level theorem from
-Chapter~\ref{chap:tensor}, proved by composing the vector version with the
+Chapter~\ref{chap:calculus}, proved by composing the vector version with the
 row-projection \(\mathrm{ContinuousLinearMap}\). The Lean proofs all
 live in \texttt{Proofs/Foundation/Tensor.lean} alongside their vector
 counterparts. We collect them here, where the attention proofs need
@@ -13332,14 +13339,14 @@ the dependency graph of this section, in two halves.
 
 \begin{figure}[H]
 \centering
-\input{figures/depgraph/ch9_attention_proofs_1}
+\input{figures/depgraph/ch10_attention_proofs_1}
 \caption{Dependency graph of the attention proofs, part 1 of 2.}
 \label{fig:depgraph_attention_1}
 \end{figure}
 
 \begin{figure}[H]
 \centering
-\input{figures/depgraph/ch9_attention_proofs_2}
+\input{figures/depgraph/ch10_attention_proofs_2}
 \caption{Dependency graph of the attention proofs, part 2 of 2: multi-head attention and what is built on it.}
 \label{fig:depgraph_attention_2}
 \end{figure}
@@ -15109,13 +15116,13 @@ response, the solved game.
 \label{chap:bestiary}
 
 Part 1 introduced a small set of \texttt{NetSpec} primitives across
-Chapters~\ref{chap:tensor}--\ref{chap:attention} and proved each one's backward pass:
+Chapters~\ref{chap:calculus}--\ref{chap:attention} and proved each one's backward pass:
 
 \begin{itemize}
   \item Atomic ops: \texttt{.dense}, \texttt{.flatten},
     \texttt{.conv2d}, \texttt{.maxPool}, \texttt{.convBn},
     \texttt{.globalAvgPool}, plus the \texttt{Activation} enum
-    (Chapters~\ref{chap:tensor}--\ref{chap:residual}).
+    (Chapters~\ref{chap:calculus}--\ref{chap:residual}).
   \item \texttt{.residualBlock} (Chapter~\ref{chap:residual}, ResNet-34).
   \item \texttt{.invertedResidual} (Chapter~\ref{chap:depthwise}, MobileNetV2).
   \item \texttt{.mbConv} with optional Squeeze-and-Excitation
@@ -15146,7 +15153,7 @@ built from the three rules and five Jacobian shapes of the Introduction.
     entirely from things you already know --- VGG (just $3\times 3$
     conv stacks), AlphaZero (\texttt{convBn} + \texttt{residualBlock}),
     Highway Networks (two parallel \texttt{dense} paths plus a blend
-    that's just product rule + additive fan-in from Chapter~\ref{chap:tensor}). Reading the
+    that's just product rule + additive fan-in from Chapter~\ref{chap:calculus}). Reading the
     architecture costs nothing new.
   \item \emph{One new primitive} means one bundled architectural
     idiom that wasn't in Part 1 --- \texttt{.fireModule} for SqueezeNet,
@@ -15210,7 +15217,7 @@ inventory.
 \colorlet{dotg}{green!60!black}\colorlet{doty}{yellow!82!orange}\colorlet{dotr}{red!72!black}
 \def\PA{3.35}\def\PB{10.1}
 \node[font=\sffamily\bfseries\normalsize] at (8.7,0.95) {Operation inventory --- verified spine vs.\ bestiary primitives};
-\node[hdr] at (5.6,0.25)  {PART 1 --- Verified spine\\\footnotesize MLP $\to$ ViT (ch~\ref{chap:tensor}--\ref{chap:attention})};
+\node[hdr] at (5.6,0.25)  {PART 1 --- Verified spine\\\footnotesize MLP $\to$ ViT (ch~\ref{chap:calculus}--\ref{chap:attention})};
 \node[hdr] at (12.35,0.25) {PART 2 --- Bestiary primitives\\\footnotesize ch~\ref{chap:bestiary} (bundled blocks)};
 \draw[gray!55, line width=0.8pt] (9.05,0.55) -- (9.05,-11.8);
 \node[catlbl] at (2.15,-1.1) {Dense /\\linear};
@@ -15244,13 +15251,13 @@ inventory.
   {box color $=$ op-type (orange weights $\cdot$ gray activation $\cdot$ teal norm/reshape $\cdot$ brown skip $\cdot$ violet multi-branch $\cdot$ red attention) \quad column $=$ Part 1 vs Part 2};
 \node[font=\sffamily\bfseries\scriptsize, anchor=west] at (0,-12.85) {Part-1 dot $=$ first appears by:};
 \path[fill,dotg] (0.6,-13.45) circle (0.082); \draw[black!45,line width=0.25pt] (0.6,-13.45) circle (0.082);
-\node[font=\sffamily\scriptsize, anchor=west] at (0.77,-13.45) {ResNet-34 (ch~\ref{chap:tensor}--\ref{chap:residual})};
+\node[font=\sffamily\scriptsize, anchor=west] at (0.77,-13.45) {ResNet-34 (ch~\ref{chap:calculus}--\ref{chap:residual})};
 \path[fill,doty] (5.3,-13.45) circle (0.082); \draw[black!45,line width=0.25pt] (5.3,-13.45) circle (0.082);
 \node[font=\sffamily\scriptsize, anchor=west] at (5.47,-13.45) {MobileNetV2 $\to$ EfficientNet (ch~\ref{chap:depthwise}--\ref{chap:se})};
 \path[fill,dotr] (10.9,-13.45) circle (0.082); \draw[black!45,line width=0.25pt] (10.9,-13.45) circle (0.082);
 \node[font=\sffamily\scriptsize, anchor=west] at (11.07,-13.45) {ConvNeXt $\to$ ViT (ch~\ref{chap:layernorm}--\ref{chap:attention})};
 \end{tikzpicture}%
-\caption{The operations of the verified spine (Chapters~\ref{chap:tensor}--\ref{chap:attention}) against the primitives the bestiary adds.}
+\caption{The operations of the verified spine (Chapters~\ref{chap:calculus}--\ref{chap:attention}) against the primitives the bestiary adds.}
 \label{fig:operation_inventory}
 \end{figure}
 
@@ -15726,7 +15733,7 @@ classification head fell out of favor.
 
 \subsection*{Highway Networks (\texttt{Bestiary/Highway.lean})}
 \emph{Zero} new math --- the architecture is built entirely from the
-product rule and additive fan-in (Chapter~\ref{chap:tensor}'s
+product rule and additive fan-in (Chapter~\ref{chap:calculus}'s
 toolkit) applied to two parallel dense / conv paths, and \emph{zero}
 new primitives: the two paths are the two \texttt{NetSpec}s listed and the
 gate-blend is prose (Srivastava, Greff, Schmidhuber 2015,
@@ -20214,7 +20221,7 @@ cannot. This appendix goes through the mechanisms, grouped by kind.
 One property makes the whole structure auditable: \textbf{every chapter is
 pure composition}. Every primitive either inherits from Mathlib's
 \(\fderiv\) or composes previously-proved theorems, so each
-architecture's whole-network VJP traces back to Chapter~\ref{chap:tensor}'s calculus.
+architecture's whole-network VJP traces back to Chapter~\ref{chap:calculus}'s calculus.
 Table~\ref{tab:theorem_budget} is the count of what each chapter proves,
 and Figure~\ref{fig:spines} follows each chapter network's certificate
 back through everything it cites.
@@ -20246,10 +20253,9 @@ the global batch, that a gradient node is the loss's derivative in its
 parameter, that an emitted optimizer update is its update law, or that
 one SGD step decreases the loss. A theorem that
 only restates a counted one at fixed dimensions or over the committed
-spec is not counted again. Across Chapters~\ref{chap:tensor}--\ref{chap:attention} there are \textbf{44 contracts},
-\textbf{9 witnesses} and \textbf{45 step certificates}. Even Chapter~\ref{chap:tensor}'s
-toolkit is used straight away by a proven model, so no chapter is pure
-scaffolding.
+spec is not counted again. Across Chapters~\ref{chap:calculus}--\ref{chap:attention} there are \textbf{44 contracts},
+\textbf{9 witnesses} and \textbf{45 step certificates}. Chapter~\ref{chap:calculus} is the one chapter of pure scaffolding, and its
+toolkit is used straight away by Chapter~\ref{chap:tensor}'s proven model.
 
 \clearpage
 \begin{table}[H]
@@ -20261,16 +20267,17 @@ scaffolding.
 \hline
 Chapter & Contracts & Witnesses & Steps & New primitive / result \\
 \hline
-1 (MNIST: linear) & 1  & --- & 2 & dense, softmax-CE, \texttt{mnistLinear}: the whole classifier; the emitted step is the certified step; one SGD step descends \\
-2 (MNIST: 1D)     & 2  & 2   & 2 & ReLU, MLP; witnesses hand-built and at trained weights; the six emitted updates are the certified step; SGD descends on \(W_0\) \\
-3 (MNIST: 2D)     & 3  & 1   & 2 & conv2d, maxPool2, whole-net MNIST CNN; witness at trained weights; the four conv updates are the certified steps; SGD descends on \(W_2\) \\
-4 (CIFAR: BN)     & 6  & 1   & 8 & per-channel BN (flat $+$ NCHW) and BN at batch statistics; CIFAR whole-nets at 2 convs and at 8 convs $\pm$BN; a hand-built tiny witness; conv and BN updates tied, the 8-conv step tied with and without BN; the batch-statistics step tied node by node, its chain the whole-net VJP, its nodes the loss's derivatives; SGD descends at the last conv \\
-5 (ResNet-34)     & 9  & 3   & 7 & residual ($+$proj), GAP, stride-2 conv ($+$its weight grad), the $3 \times 3$/s2 stem pool, whole-net \texttt{cnn}; \textbf{full-depth ResNet-34 and ResNet-50} at batch statistics; witnesses: a hand-built BN CNN, and the full-width ResNet-34 and ResNet-50 at $224 \times 224$ (ResNet-50 also at 160) with a non-zero backward; both batched steps tied (ResNet-50 also at BCE), both sync-BN twins, the ResNet-50 backward chain is the VJP, both steps' gradient nodes are the loss's derivative \\
-6 (MobileNetV2)   & 6  & 2   & 8 & ReLU6, depthwise (stride 1$+$2); \texttt{mobilenetv2} at representative depth and at \textbf{all 17 blocks} at batch statistics; \textbf{\mbox{MobileNetV4}} at full depth; witnesses: full-width V2 and V4 at $224 \times 224$ with a non-zero backward; both steps tied, both sync-BN twins, both backward chains are the VJP, both steps' gradient nodes are the loss's derivative \\
-7 (EfficientNet)  & 5  & --- & 4 & swish, sigmoid, SE, whole-net at representative depth, \textbf{full B0} (16 \mbox{MBConv} blocks); step tied, sync-BN twin, the backward chain is the VJP, the gradient nodes are the loss's derivative \\
-8 (ConvNeXt)      & 6  & --- & 3 & GELU (tanh and exact, one record), LayerNorm, layer-scale, the $4 \times 4$/s4 patchify conv, whole-net at representative depth, \textbf{full ConvNeXt-T} (18 blocks); step tied, the backward chain is the VJP, the gradient nodes are the loss's derivative \\
-9 (ViT)           & 6  & --- & 4 & MHSA, block, vector LayerNorm and its block, \textbf{every depth $k$} (ViT-Tiny is $k = 12$), \texttt{vitFull}; the emitted graph denotes the tower, step tied, the backward chain is the VJP, the gradient nodes are the loss's derivative \\
-4--6 (optimizers) & --- & --- & 5 & Nesterov momentum and AdamW (Chapter~\ref{chap:bn}), LAMB, the global-norm clip and gradient accumulation (Chapter~\ref{chap:residual}), RMSProp in TensorFlow's form and the EMA shadow (Chapter~\ref{chap:depthwise}): each emitted update denotes its update law on the gradient node it consumes \\
+1 (calculus)      & --- & --- & --- & \(\pdiv\), its three rules, the VJP record, composition, the gradient at a point: the calculus every row below composes \\
+2 (MNIST: linear) & 1  & --- & 2 & dense, softmax-CE, \texttt{mnistLinear}: the whole classifier; the emitted step is the certified step; one SGD step descends \\
+3 (MNIST: 1D)     & 2  & 2   & 2 & ReLU, MLP; witnesses hand-built and at trained weights; the six emitted updates are the certified step; SGD descends on \(W_0\) \\
+4 (MNIST: 2D)     & 3  & 1   & 2 & conv2d, maxPool2, whole-net MNIST CNN; witness at trained weights; the four conv updates are the certified steps; SGD descends on \(W_2\) \\
+5 (CIFAR: BN)     & 6  & 1   & 8 & per-channel BN (flat $+$ NCHW) and BN at batch statistics; CIFAR whole-nets at 2 convs and at 8 convs $\pm$BN; a hand-built tiny witness; conv and BN updates tied, the 8-conv step tied with and without BN; the batch-statistics step tied node by node, its chain the whole-net VJP, its nodes the loss's derivatives; SGD descends at the last conv \\
+6 (ResNet-34)     & 9  & 3   & 7 & residual ($+$proj), GAP, stride-2 conv ($+$its weight grad), the $3 \times 3$/s2 stem pool, whole-net \texttt{cnn}; \textbf{full-depth ResNet-34 and ResNet-50} at batch statistics; witnesses: a hand-built BN CNN, and the full-width ResNet-34 and ResNet-50 at $224 \times 224$ (ResNet-50 also at 160) with a non-zero backward; both batched steps tied (ResNet-50 also at BCE), both sync-BN twins, the ResNet-50 backward chain is the VJP, both steps' gradient nodes are the loss's derivative \\
+7 (MobileNetV2)   & 6  & 2   & 8 & ReLU6, depthwise (stride 1$+$2); \texttt{mobilenetv2} at representative depth and at \textbf{all 17 blocks} at batch statistics; \textbf{\mbox{MobileNetV4}} at full depth; witnesses: full-width V2 and V4 at $224 \times 224$ with a non-zero backward; both steps tied, both sync-BN twins, both backward chains are the VJP, both steps' gradient nodes are the loss's derivative \\
+8 (EfficientNet)  & 5  & --- & 4 & swish, sigmoid, SE, whole-net at representative depth, \textbf{full B0} (16 \mbox{MBConv} blocks); step tied, sync-BN twin, the backward chain is the VJP, the gradient nodes are the loss's derivative \\
+9 (ConvNeXt)      & 6  & --- & 3 & GELU (tanh and exact, one record), LayerNorm, layer-scale, the $4 \times 4$/s4 patchify conv, whole-net at representative depth, \textbf{full ConvNeXt-T} (18 blocks); step tied, the backward chain is the VJP, the gradient nodes are the loss's derivative \\
+10 (ViT)          & 6  & --- & 4 & MHSA, block, vector LayerNorm and its block, \textbf{every depth $k$} (ViT-Tiny is $k = 12$), \texttt{vitFull}; the emitted graph denotes the tower, step tied, the backward chain is the VJP, the gradient nodes are the loss's derivative \\
+5--7 (optimizers) & --- & --- & 5 & Nesterov momentum and AdamW (Chapter~\ref{chap:bn}), LAMB, the global-norm clip and gradient accumulation (Chapter~\ref{chap:residual}), RMSProp in TensorFlow's form and the EMA shadow (Chapter~\ref{chap:depthwise}): each emitted update denotes its update law on the gradient node it consumes \\
 \hline
                   & \textbf{44} & \textbf{9} & \textbf{45} & total \textbf{98} \\
 \hline
@@ -20284,7 +20291,7 @@ Chapter & Contracts & Witnesses & Steps & New primitive / result \\
 stands on. A column follows one certificate's proof up through every statement it
 cites, transitively; the circle at a chapter is how many of that chapter's
 statements it reaches, the double circle marks the chapter that proves it,
-and every box is a link. All five reach Chapter~\ref{chap:tensor}'s calculus and
+and every box is a link. All five reach Chapter~\ref{chap:calculus}'s calculus and
 Chapter~\ref{chap:bn}'s normalization lemmas. The three convolutional
 nets stop at their own chapter; the two LayerNorm nets go on to
 Chapter~\ref{chap:layernorm} and the matrix-level machinery of
@@ -20299,7 +20306,7 @@ of the VJP record and its row-wise lifting (\S\ref{sec:matrix_machinery}).}
 
 Read down a column, this is what one network's certificate stands on;
 read across a row, this is what one chapter contributes, and
-Chapter~\ref{chap:tensor}'s row is the only one every column crosses, so
+every column crosses Chapter~\ref{chap:calculus}'s row, so
 the chapters a column reaches are the chapters its row of
 Table~\ref{tab:roadmap} names.
 
@@ -20369,7 +20376,7 @@ against an allowlist of exactly \(\{\texttt{propext}, \texttt{Quot.sound},
 of any listed theorem fails the run.
 
 The 111 theorems split across three files, and the split is the point. \texttt{Challenge.lean} imports Mathlib and nothing else: the 13
-architecture-free theorems, Chapter~\ref{chap:tensor}'s \texttt{pdiv}
+architecture-free theorems, Chapter~\ref{chap:calculus}'s \texttt{pdiv}
 calculus rules and Chapter~\ref{chap:attention}'s matrix-level ones, with
 the definitions they need copied inline and \texttt{chk\_pdiv\_is\_fderiv}
 pinning \texttt{pdiv} to Mathlib's \texttt{fderiv} by \texttt{rfl}. A

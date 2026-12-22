@@ -211,7 +211,7 @@ SPLIT = {'Matrix-level machinery': 'sec:matrix_machinery'}
 # so drawn they would make the machinery look like a second foundation. The two book-scale
 # figures (spines, book) leave their edges out; the per-chapter figures keep them.
 ROWLIFT = {'def:hasvjpmat', 'thm:rowwiseHasVJPMat'}
-ROWS = [[1], [2], [3], [4], [5, 6], [4.5], [7, 8], [9]]   # the chapter-map rows, by chapter number; 4.5 is the machinery box
+ROWS = [[1], [2], [3], [4], [5], [6, 7], [5.5], [8, 9], [10]]   # the chapter-map rows, by chapter number; 5.5 is the machinery box
 EVERY = 6     # a chapter cited by this many later units is drawn double-bordered, its arrows omitted
 
 def book(chapters, nums, nodes, edges, tex, textwidth_pt=460.0, textheight_pt=380.0):
@@ -228,10 +228,10 @@ def book(chapters, nums, nodes, edges, tex, textwidth_pt=460.0, textheight_pt=38
     for a, b in edges:
         ua, ub = unit(a), unit(b)
         if ua != ub: count[(ua, ub)] += 1
-    def order(u): return nums.get(u[1]) if u[0] == 'ch' else 4.5      # the machinery reads between 4 and 5
+    def order(u): return nums.get(u[1]) if u[0] == 'ch' else 5.5      # the machinery reads between 5 and 6
     def lines(u):
         if u[0] == 'ch': return ['Ch %s  %s' % (nums.get(u[1]), chapters[u[1]]), '%d statements' % size[u]]
-        return ['\\S9.2.1  %s' % u[1], '%d statements' % size[u]]
+        return ['\\S10.2.1  %s' % u[1], '%d statements' % size[u]]
     def ref(u): return chlab[chapters[u[1]]] if u[0] == 'ch' else SPLIT[u[1]]
     us = sorted(size, key=order)
     name = {u: 'u%d' % i for i, u in enumerate(us)}
@@ -315,8 +315,8 @@ def spines(chapters, nums, nodes, edges, tex, textwidth_pt=460.0):
     def unit(l):
         n = nodes[l]
         return ('sec', n['sec']) if n['sec'] in SPLIT else ('ch', n['ch'])
-    def order(u): return nums.get(u[1]) if u[0] == 'ch' else 8.5     # rows in text order here
-    def title(u): return 'Ch %s  %s' % (nums.get(u[1]), chapters[u[1]]) if u[0] == 'ch' else '\\S9.2.1  %s' % u[1]
+    def order(u): return nums.get(u[1]) if u[0] == 'ch' else 9.5     # rows in text order here
+    def title(u): return 'Ch %s  %s' % (nums.get(u[1]), chapters[u[1]]) if u[0] == 'ch' else '\\S10.2.1  %s' % u[1]
     def ref(u): return chlab[chapters[u[1]]] if u[0] == 'ch' else SPLIT[u[1]]
     pred = defaultdict(set)
     for a, b in edges: pred[b].add(a)
