@@ -36,7 +36,8 @@ CUTS = [["ax:mhsaHasVJPMat"],
          "thm:optimizer_tails_faithful"]]
 # Chapters whose statements sit in more than one section (the layer's VJP, then the train
 # step after the MLIR) and still get one figure, at the head of the first.
-ONE_FIGURE = {'MNIST: linear classifier', 'MNIST: 1D MLP', 'MNIST: 2D CNN', 'ResNet-34'}
+ONE_FIGURE = {'MNIST: linear classifier', 'MNIST: 1D MLP', 'MNIST: 2D CNN', 'ResNet-34', 'MobileNetV2',
+              'EfficientNet', 'ConvNeXt'}
 BASE = 7.0          # label font size at scale 1, points (portals 5.5)
 HUB = 8             # a source feeding this many boxes of its own figure keeps its box, drops its arrows
 

@@ -8947,6 +8947,235 @@ false. Chapter~\ref{chap:se} folds EfficientNet-B0 over all inputs because
 swish is smooth everywhere; what moved here was the depth, from two blocks
 to seventeen, not the pointwise-to-global axis.
 
+Table~\ref{tab:tab:mnv2_run} is the run in Chapter~\ref{chap:residual}'s fields.
+
+\begin{table}[H]
+\centering
+\caption{MobileNetV2's run, in the fields of Table~\ref{tab:r34_run}.}
+\label{tab:tab:mnv2_run}
+\small
+\begin{tabular}{@{}p{3.4cm} p{10.2cm}@{}}
+\textbf{Field} & \textbf{This chapter} \\[2pt]
+\hline \\[-6pt]
+Dataset & Imagenette, ten classes of ImageNet at $224 \times 224$ \\[3pt]
+Train / validation & 9,469 / 3,925 images \\[3pt]
+Network & MobileNetV2: seventeen inverted-residual blocks between a stem and a dense head \\[3pt]
+Parameters & 2.24M \\[3pt]
+Epochs & 80 \\[3pt]
+Batch size & 32 \\[3pt]
+Optimizer & Adam at rate $0.001$, cosine decay after a 3-epoch warmup \\[3pt]
+Initialization & He, seeded \\[3pt]
+Hardware & one RTX 3060 \\[3pt]
+Time & about 28 seconds an epoch, 38 minutes \\[3pt]
+Result & 88.87\% top-1, 98.57\% top-5; the five seeds span 0.4 points of top-1 \\[3pt]
+\end{tabular}
+\end{table}
+
+\prosesection{What you just ran}
+\label{sec:depthwise_mnv2_example}
+
+
+The same vertical column as ResNet-34, now built from
+inverted-residual blocks: a $3 \times 3$ stride-2 stem, seven stages of
+\texttt{.invertedResidualNB} blocks (17 in all, widths $16$ to $320$,
+expansion $t{=}6$ except the first), a $1 \times 1$ lift to 1280
+channels, global average pool, and a dense head. There are no
+max-pools, since every downsample is folded into a strided block.
+Figure~\ref{fig:mobilenetv2_arch} is the network, and its inset shows one
+inverted-residual block: the cheap depthwise spatial mix
+happens at the wide point.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  >={Stealth[length=1.8mm]},
+  every node/.style={font=\sffamily\scriptsize},
+  col/.style    = {align=center, rounded corners=2pt, inner sep=2pt, minimum height=0.56cm, minimum width=6.3cm},
+  io/.style     = {col, draw=blue!55!black,   fill=blue!8},
+  convbn/.style = {col, draw=orange!65!black, fill=orange!12},
+  invres/.style = {col, draw=teal!65!black,   fill=teal!10, minimum height=0.6cm},
+  gap/.style    = {col, draw=purple!60!black, fill=purple!8},
+  head/.style   = {col, draw=red!60!black,    fill=red!8},
+  logits/.style = {col, draw=green!50!black,  fill=green!14, very thick},
+  arr/.style    = {->, thick, gray!60, shorten >=1pt, shorten <=1pt},
+  stage/.style  = {font=\sffamily\scriptsize\itshape, gray!55!black, anchor=west},
+]
+  \node[io]                            (input) {Input \;\; $224\times224\times3$};
+  \node[convbn, below=0.16cm of input] (stem) {\textbf{ConvBN} stem $3\to32$, $3\times3$, /2 \;\; $112{\times}112$};
+  \node[invres, below=0.16cm of stem]  (s1)   {$1\times$ \textbf{InvRes} $32\to16$, $t{=}1$ \;\; $112{\times}112$};
+  \node[invres, below=0.16cm of s1]    (s2)   {$2\times$ \textbf{InvRes} $16\to24$, $t{=}6$, /2 \;\; $56{\times}56$};
+  \node[invres, below=0.16cm of s2]    (s3)   {$3\times$ \textbf{InvRes} $24\to32$, $t{=}6$, /2 \;\; $28{\times}28$};
+  \node[invres, below=0.16cm of s3]    (s4)   {$4\times$ \textbf{InvRes} $32\to64$, $t{=}6$, /2 \;\; $14{\times}14$};
+  \node[invres, below=0.16cm of s4]    (s5)   {$3\times$ \textbf{InvRes} $64\to96$, $t{=}6$ \;\; $14{\times}14$};
+  \node[invres, below=0.16cm of s5]    (s6)   {$3\times$ \textbf{InvRes} $96\to160$, $t{=}6$, /2 \;\; $7{\times}7$};
+  \node[invres, below=0.16cm of s6]    (s7)   {$1\times$ \textbf{InvRes} $160\to320$, $t{=}6$ \;\; $7{\times}7$};
+  \node[convbn, below=0.16cm of s7]    (pw)   {\textbf{ConvBN} $1\times1$ $320\to1280$ \;\; $7{\times}7$};
+  \node[gap,    below=0.16cm of pw]    (g)    {global avg pool \;\; $7\times7\times1280 \to 1280$};
+  \node[head,   below=0.16cm of g]     (d)    {\textbf{Dense} $1280\to10$ \;(identity)};
+  \node[logits, below=0.16cm of d]     (out)  {Logits \;\; 10 classes, softmax-CE};
+  \foreach \a/\b in {input/stem, stem/s1, s1/s2, s2/s3, s3/s4, s4/s5, s5/s6,
+                     s6/s7, s7/pw, pw/g, g/d, d/out}
+     \draw[arr] (\a) -- (\b);
+  \foreach \n/\k in {s1/1, s2/2, s3/3, s4/4, s5/5, s6/6, s7/7}
+     \node[stage] at ($(\n.east) + (0.30,0)$) {stage \k};
+\end{tikzpicture}
+
+\vspace{0.45cm}
+
+\begin{tikzpicture}[
+  >={Stealth[length=1.6mm]},
+  every node/.style={font=\sffamily\scriptsize},
+  box/.style  = {align=center, rounded corners=2pt, inner sep=3pt, minimum height=0.62cm, draw=teal!70!black, fill=teal!10},
+  dot/.style  = {circle, draw=teal!70!black, fill=teal!14, inner sep=0pt, minimum size=0.42cm},
+  term/.style = {font=\sffamily\scriptsize\itshape, inner sep=1pt},
+  arr/.style  = {->, thick, gray!65, shorten >=1pt, shorten <=1pt},
+  skip/.style = {->, thick, teal!70!black, shorten >=1pt},
+]
+  \node[term]                       (x)   {$x$};
+  \node[box, right=0.5cm of x]      (e)   {$1\times1$ expand\\$C\!\to\!tC$, BN, ReLU6};
+  \node[box, right=0.4cm of e]      (dw)  {$3\times3$ DW\\BN, ReLU6};
+  \node[box, right=0.4cm of dw]     (p)   {$1\times1$ project\\BN (linear)};
+  \node[dot, right=0.5cm of p]      (sum) {$+$};
+  \node[term, right=0.5cm of sum]   (y)   {$y$};
+  \draw[arr] (x)  -- (e);
+  \draw[arr] (e)  -- (dw);
+  \draw[arr] (dw) -- (p);
+  \draw[arr] (p)  -- (sum);
+  \draw[arr] (sum) -- (y);
+  \draw[skip] (x.north) .. controls +(0,0.85) and +(0,0.85) .. (sum.north)
+        node[midway, above, term, teal!70!black] {skip if stride 1, $C_{\text{in}}{=}C_{\text{out}}$};
+  \node[term, below=0.16cm of dw, gray!55!black] {one inverted-residual block: depthwise spatial mix at the wide point};
+\end{tikzpicture}
+\caption{MobileNetV2: seven stages of inverted-residual blocks between a strided stem and a $1\times1$ lift to 1280 channels. The inset is one inverted-residual block.}
+\label{fig:mobilenetv2_arch}
+\end{figure}
+
+\prosesection{The verified trainer}
+
+\S\ref{sec:verified_trainer_pattern} is the pattern and this is the
+first chapter to reuse it, so read the two together. Everything that
+matters there matters here too, and only the
+\texttt{layers} list and the \texttt{bnChannels} that follows from it
+are new:
+
+\begin{verbatim}
+import LeanMlir.Verified.NetsCore
+import LeanMlir.Verified.Train
+
+-- 1. The network. `slug` names the committed render, `runningBN`
+--    turns on the running-statistics threading (the 52 slots are
+--    read off `layers`), `NB` means the convs carry no bias.
+def mobilenetv2Verified : VerifiedNetSpec where
+  name     := "MobileNetV2"
+  slug     := "mobilenetv2"
+  inC      := 3
+  imageH   := 224
+  imageW   := 224
+  data     := .imagenette
+  layers   := [
+    .convBnNB 3 32 3 2,                   -- stem (no conv bias)   224->112
+    .invertedResidualNB 32  32  16 1,     -- stage 1, t=1
+    .invertedResidualNB 16  96  24 2, .invertedResidualNB 24 144  24 1,  -- 112->56
+    .invertedResidualNB 24 144  32 2, .invertedResidualNB 32 192  32 1,
+    .invertedResidualNB 32 192  32 1,
+    .invertedResidualNB 32 192  64 2, .invertedResidualNB 64 384  64 1,
+    .invertedResidualNB 64 384  64 1, .invertedResidualNB 64 384  64 1,
+    .invertedResidualNB 64 384  96 1, .invertedResidualNB 96 576  96 1,
+    .invertedResidualNB 96 576  96 1,
+    .invertedResidualNB 96 576 160 2, .invertedResidualNB 160 960 160 1,
+    .invertedResidualNB 160 960 160 1,
+    .invertedResidualNB 160 960 320 1,    -- stage 7 @7
+    .convBnNB 320 1280 1 1,         -- head (no conv bias), 1x1 to 1280
+    .globalAvgPool,
+    .dense 1280 10 ]
+  runningBN  := true
+
+-- 2. The schedule. Identical to ResNet-34's, deliberately.
+def mobilenetv2AdamConfig : VerifiedConfig where
+  epochs    := 80
+  batchSize := 32
+
+-- 3. The entry point: AdamW, cosine with a 3-epoch warmup, baseLR 1e-3.
+--    LEAN_MLIR_VARIANT=rms selects the RMSProp render and its own rate.
+def runMobilenetV2Adam (argv : List String) : IO Unit := do
+  let variant := (← IO.getEnv "LEAN_MLIR_VARIANT").getD "adam"
+  let sched := mnv2RmsSchedule
+  let rms := variant.startsWith "rms"
+  let bs := mobilenetv2AdamConfig.batchSize
+  let baseLR := match (← IO.getEnv "LEAN_MLIR_BASE_LR_U").bind (·.toNat?) with
+    | some u => u.toFloat * 1e-6
+    | none   => if rms then sched.lr * bs.toFloat / 256.0 else 0.001
+  mobilenetv2Verified.toNet.trainAdamSched mobilenetv2AdamConfig
+    (argv.head?.getD "data") baseLR 0.9 0.999 3 variant
+    (if rms then sched.decayRate else 0.0) sched.decayEpochs
+def main (argv : List String) : IO Unit := runMobilenetV2Adam argv
+\end{verbatim}
+
+\noindent Every block is its own line, with no repeat count, because one
+constructor is one block. The constructor
+\texttt{.invertedResidualNB ic mid oc stride} takes the expanded width \texttt{mid} rather than a ratio \(t\), so the
+widths read straight off the paper's table and the stage boundaries are
+visible as the places where \texttt{stride} is 2. Internally each block
+is a $1 \times 1$ conv to \texttt{mid} channels, a $3 \times 3$
+depthwise at that width, a $1 \times 1$ project to \texttt{oc}, and a
+residual skip when \texttt{ic == oc} and \texttt{stride == 1}. Its VJP
+is Theorem~\ref{ax:depthwiseHasVJP3} for the depthwise conv composed with
+the dense, BN and biPath theorems already proved.
+
+\textbf{The BatchNorm list has 52 entries, not the 53 a per-block count
+gives.} Every inverted-residual block normalizes after each of its three
+convs, which would be $17 \times 3 + 2$ for the stem and head, or 53. The
+first block has expansion $t{=}1$, so it has no expand conv at all and
+contributes two entries rather than three, and the real count is 52. That
+is the kind of detail \texttt{bnChannels} exists to get right: the
+running-stat region is positional, and an off-by-one there misaligns every
+frozen statistic downstream of it at evaluation time.
+
+\textbf{\texttt{runningBN} is also why the net renders as three artifacts.}
+The training step is accompanied by \texttt{mobilenetv2\_fwd} and
+\texttt{mobilenetv2\_fwd\_eval}, and the second exists because BatchNorm
+evaluates against frozen running statistics rather than the batch's own.
+Those statistics are an average over recent weights, so while the weights are
+moving fast, during the warmup, the evaluation forward can be scoring a
+network that no longer exists: validation accuracy falls for an epoch while
+the training loss drops normally, and it recovers as soon as the rate
+settles. The transcript in \S\ref{sec:mnv2_runit} has one such epoch.
+ResNet-34 compiled the same three artifacts for the same reason.
+
+\textbf{The \texttt{toSpecs} arm carries the same count.}
+\texttt{.invertedResidualNB} is one more entry on
+Chapter~\ref{chap:tensor}'s \texttt{toSpecs}, and the $t{=}1$ exception
+above is not prose --- it is the conditional:
+
+\begin{verbatim}
+  | invertedResidualNB ic mid oc _ =>          -- Ch. 6
+    (if mid != ic then #[(#[mid,ic,1,1],0),(#[mid],1),(#[mid],2)] else #[])
+    ++ #[(#[mid,1,3,3],0),(#[mid],1),(#[mid],2),      -- depthwise 3x3 + BN
+         (#[oc,mid,1,1],0),(#[oc],1),(#[oc],2)]       -- project 1x1 + BN
+\end{verbatim}
+
+\noindent \texttt{mid != ic} is exactly ``$t \neq 1$''. When it holds the
+block contributes nine tensors and three BatchNorms; when it fails the
+expand conv is not emitted at all and the block contributes six and two.
+Sixteen blocks at three plus one at two, plus the stem and the head, is
+the 52. The depthwise kernel is \texttt{[mid,1,3,3]} --- one filter per
+channel, which is the whole of Theorem~\ref{ax:depthwiseHasVJP3}'s
+subject written as a shape.
+
+\textbf{The recipe is ResNet-34's, unchanged.} Eighty epochs at batch 32,
+AdamW at $10^{-3}$, cosine with a three-epoch warmup, label smoothing
+$0.1$, the same augmentation. That is on purpose. Holding the recipe fixed
+is what makes the accuracy in \S\ref{sec:mnv2_runit} a comparison between
+two architectures, and it
+is the same move Chapter~\ref{chap:bn} used to compare optimizers against
+one proven gradient. MobileNetV2's own optimizer is RMSProp, which
+\S\ref{sec:mnv2_imagenet} comes back to, and it is rendered at this shape
+too, as \texttt{mobilenetv2\_rms\_train\_step.mlir}; the driver's variant
+switch loads it in place of the AdamW render.
+
+\section{The new layer and its VJP}
+\label{sec:mnv2_vjp}
+
 \prosesection{Depthwise: one kernel per channel, no cross-channel sum}
 
 A \emph{depthwise} convolution does the spatial half on its own,
@@ -9055,9 +9284,8 @@ stem-stages-head template as ResNet-34. Total: 2.24M parameters,
 measured in this book, five seeds each). For mobile and embedded deployment that
 trade is the whole reason MobileNet exists.
 
-\section{The theorems}
 
-Figure~\ref{fig:depgraph_depthwise} is the dependency graph of this section.
+Figure~\ref{fig:depgraph_depthwise} is the dependency graph of the chapter's statements, these and the train step's.
 
 \begin{figure}[H]
 \centering
@@ -9072,6 +9300,24 @@ Figure~\ref{fig:depgraph_depthwise} is the dependency graph of this section.
   \leanok
   Concrete per-channel cross-correlation.
 \end{definition}
+
+\noindent In Lean, with the zero padding written out:
+
+\begin{verbatim}
+noncomputable def depthwiseConv2d {c h w kH kW : Nat}
+    (W : DepthwiseKernel c kH kW) (b : Vec c)
+    (x : Tensor3 c h w) : Tensor3 c h w :=
+  fun ch hi wi =>
+    b ch + ∑ kh : Fin kH, ∑ kw : Fin kW,
+      W ch kh kw *
+        (let pH := (kH - 1) / 2
+         let pW := (kW - 1) / 2
+         let hh := kh.val + hi.val
+         let ww := kw.val + wi.val
+         if hpad : pH ≤ hh ∧ hh - pH < h ∧ pW ≤ ww ∧ ww - pW < w then
+           x ch ⟨hh - pH, hpad.2.1⟩ ⟨ww - pW, hpad.2.2.2⟩
+         else 0)
+\end{verbatim}
 
 \begin{theorem}[Depthwise input VJP]
   \label{ax:depthwiseHasVJP3}
@@ -9351,6 +9597,74 @@ stem's endpoint ties, and each block's backward in its slot; see
 \leanok
 As for MobileNetV2; see \leandocref{Proofs.mnv4InputGradB\_eq\_mnv4B\_full\_vjp}.
 \end{proof}
+
+\section{MLIR: Depthwise Convolution}
+
+\noindent\textbf{What is already proven.} A depthwise convolution
+applies one $k\times k$ kernel per channel with no cross-channel sum, so its
+reverse-mode derivative (Theorem~\ref{ax:depthwiseHasVJP3},
+\texttt{depthwiseHasVJP3}) is a reversed-kernel convolution minus the channel transpose the full-conv VJP (Theorem~\ref{ax:conv2dHasVJP3}) needs:
+with no $\sum_{c_\text{in}}$ to take the adjoint of, there is no in/out
+channel axis to swap. The inverted-residual block composes this with the
+pointwise convs, BatchNorm, and relu6, and
+\texttt{mobilenetv2ForwardBFullHasVJPAt} chains the whole network through
+\texttt{vjpCompAt}.
+
+\medskip\noindent\textbf{The gap and how we close it.} The emitted graph
+is denoted and shown equal to \texttt{depthwiseHasVJP3}'s backward. Here
+is the depthwise input gradient in
+\texttt{verified\_mlir/mobilenetv2\_adam\_train\_step.mlir}, at the last
+inverted-residual block (960 channels at $7\times7$, $3\times3$ kernels,
+batch 32; SSA names the artifact's, lines wrapped):
+
+\begin{verbatim}
+%v1729 = stablehlo.reverse %b17dW, dims = [2, 3] : tensor<960x1x3x3xf32>
+%v1730 = stablehlo.convolution(%v1728, %v1729)
+      dim_numbers = [b, f, 0, 1]x[o, i, 0, 1]->[b, f, 0, 1],
+      window = {stride = [1, 1], pad = [[1, 1], [1, 1]],
+      lhs_dilate = [1, 1], rhs_dilate = [1, 1]}
+      {batch_group_count = 1 : i64, feature_group_count = 960 : i64}
+      : (tensor<32x960x7x7xf32>, tensor<960x1x3x3xf32>)
+      -> tensor<32x960x7x7xf32>
+\end{verbatim}
+
+\noindent Read it against Chapter~\ref{chap:cnn}'s convolution backward.
+That one swapped the kernel's in- and out-channel axes with a
+\texttt{transpose} before reversing; this one has no transpose. The
+depthwise kernel is stored as $[c, 1, k, k]$, one $3\times3$ filter per
+channel with a singleton input-channel axis, so the \texttt{reverse} at
+\texttt{\%v1729} flips its two spatial axes and nothing else, and
+\texttt{feature\_group\_count = 960}, equal to the channel count, tells
+the \texttt{convolution} at \texttt{\%v1730} to run each channel of the
+cotangent \texttt{\%v1728} through its own filter with no mixing. That
+single attribute is the depthwise structure. The leaf theorem is
+\texttt{depthwiseBackBatched\_faithful}: this node denotes the backward
+of the batched depthwise convolution, which, the operator being linear,
+is the per-example backward applied row by row, and
+\texttt{depthwiseFlatBack\_eq\_vjp\_backward} is that per-example
+backward's identification with \texttt{depthwiseHasVJP3}, for odd
+kernels. Theorem~\ref{thm:mobilenetv2_step_tie} threads it through the
+seventeen blocks.
+
+\medskip\noindent\textbf{Caveats.}
+\begin{itemize}
+  \item \textbf{The depthwise convolution bridge holds at every input},
+    because the op is linear; its one hypothesis is an odd kernel
+    (\texttt{depthwiseFlatBack\_eq\_vjp\_backward}), and MobileNetV2's are
+    all $3\times3$.
+  \item \textbf{relu6 is a smooth-point bridge.} MobileNetV2's clamp to
+    $[0,6]$ has no derivative where a pre-activation sits exactly at $0$ or
+    $6$, and the bridge is stated only off that set, null for generic
+    weights.
+  \item \textbf{Shape.} The listing is one block of the trained net; the
+    theorem is stated at every channel count and odd kernel size.
+\end{itemize}
+
+\section{The train step}
+\label{sec:mnv2_step}
+
+The remaining statements of Chapter~\ref{chap:residual}'s ladder, for MobileNetV2 and for
+MobileNetV4, and the two optimizer statements the ImageNet recipe needs.
 
 \begin{theorem}[Emitted MobileNetV2 step is the certified step]
   \label{thm:mobilenetv2_step_tie}
@@ -9657,210 +9971,7 @@ its shard, so its node is the global node's sum over that shard, scaled by
 As for MobileNetV2; see \leandocref{Proofs.MobileNetV4SyncTieB.mnv4\_net\_syncTiedB}.
 \end{proof}
 
-\section{Example: MobileNetV2 on Imagenette}
-\label{sec:depthwise_mnv2_example}
-
-\subsection*{The architecture}
-
-The same vertical column as ResNet-34, now built from
-inverted-residual blocks: a $3 \times 3$ stride-2 stem, seven stages of
-\texttt{.invertedResidualNB} blocks (17 in all, widths $16$ to $320$,
-expansion $t{=}6$ except the first), a $1 \times 1$ lift to 1280
-channels, global average pool, and a dense head. There are no
-max-pools, since every downsample is folded into a strided block.
-Figure~\ref{fig:mobilenetv2_arch} is the network, and its inset shows one
-inverted-residual block: the cheap depthwise spatial mix
-happens at the wide point.
-
-\begin{figure}[H]
-\centering
-\begin{tikzpicture}[
-  >={Stealth[length=1.8mm]},
-  every node/.style={font=\sffamily\scriptsize},
-  col/.style    = {align=center, rounded corners=2pt, inner sep=2pt, minimum height=0.56cm, minimum width=6.3cm},
-  io/.style     = {col, draw=blue!55!black,   fill=blue!8},
-  convbn/.style = {col, draw=orange!65!black, fill=orange!12},
-  invres/.style = {col, draw=teal!65!black,   fill=teal!10, minimum height=0.6cm},
-  gap/.style    = {col, draw=purple!60!black, fill=purple!8},
-  head/.style   = {col, draw=red!60!black,    fill=red!8},
-  logits/.style = {col, draw=green!50!black,  fill=green!14, very thick},
-  arr/.style    = {->, thick, gray!60, shorten >=1pt, shorten <=1pt},
-  stage/.style  = {font=\sffamily\scriptsize\itshape, gray!55!black, anchor=west},
-]
-  \node[io]                            (input) {Input \;\; $224\times224\times3$};
-  \node[convbn, below=0.16cm of input] (stem) {\textbf{ConvBN} stem $3\to32$, $3\times3$, /2 \;\; $112{\times}112$};
-  \node[invres, below=0.16cm of stem]  (s1)   {$1\times$ \textbf{InvRes} $32\to16$, $t{=}1$ \;\; $112{\times}112$};
-  \node[invres, below=0.16cm of s1]    (s2)   {$2\times$ \textbf{InvRes} $16\to24$, $t{=}6$, /2 \;\; $56{\times}56$};
-  \node[invres, below=0.16cm of s2]    (s3)   {$3\times$ \textbf{InvRes} $24\to32$, $t{=}6$, /2 \;\; $28{\times}28$};
-  \node[invres, below=0.16cm of s3]    (s4)   {$4\times$ \textbf{InvRes} $32\to64$, $t{=}6$, /2 \;\; $14{\times}14$};
-  \node[invres, below=0.16cm of s4]    (s5)   {$3\times$ \textbf{InvRes} $64\to96$, $t{=}6$ \;\; $14{\times}14$};
-  \node[invres, below=0.16cm of s5]    (s6)   {$3\times$ \textbf{InvRes} $96\to160$, $t{=}6$, /2 \;\; $7{\times}7$};
-  \node[invres, below=0.16cm of s6]    (s7)   {$1\times$ \textbf{InvRes} $160\to320$, $t{=}6$ \;\; $7{\times}7$};
-  \node[convbn, below=0.16cm of s7]    (pw)   {\textbf{ConvBN} $1\times1$ $320\to1280$ \;\; $7{\times}7$};
-  \node[gap,    below=0.16cm of pw]    (g)    {global avg pool \;\; $7\times7\times1280 \to 1280$};
-  \node[head,   below=0.16cm of g]     (d)    {\textbf{Dense} $1280\to10$ \;(identity)};
-  \node[logits, below=0.16cm of d]     (out)  {Logits \;\; 10 classes, softmax-CE};
-  \foreach \a/\b in {input/stem, stem/s1, s1/s2, s2/s3, s3/s4, s4/s5, s5/s6,
-                     s6/s7, s7/pw, pw/g, g/d, d/out}
-     \draw[arr] (\a) -- (\b);
-  \foreach \n/\k in {s1/1, s2/2, s3/3, s4/4, s5/5, s6/6, s7/7}
-     \node[stage] at ($(\n.east) + (0.30,0)$) {stage \k};
-\end{tikzpicture}
-
-\vspace{0.45cm}
-
-\begin{tikzpicture}[
-  >={Stealth[length=1.6mm]},
-  every node/.style={font=\sffamily\scriptsize},
-  box/.style  = {align=center, rounded corners=2pt, inner sep=3pt, minimum height=0.62cm, draw=teal!70!black, fill=teal!10},
-  dot/.style  = {circle, draw=teal!70!black, fill=teal!14, inner sep=0pt, minimum size=0.42cm},
-  term/.style = {font=\sffamily\scriptsize\itshape, inner sep=1pt},
-  arr/.style  = {->, thick, gray!65, shorten >=1pt, shorten <=1pt},
-  skip/.style = {->, thick, teal!70!black, shorten >=1pt},
-]
-  \node[term]                       (x)   {$x$};
-  \node[box, right=0.5cm of x]      (e)   {$1\times1$ expand\\$C\!\to\!tC$, BN, ReLU6};
-  \node[box, right=0.4cm of e]      (dw)  {$3\times3$ DW\\BN, ReLU6};
-  \node[box, right=0.4cm of dw]     (p)   {$1\times1$ project\\BN (linear)};
-  \node[dot, right=0.5cm of p]      (sum) {$+$};
-  \node[term, right=0.5cm of sum]   (y)   {$y$};
-  \draw[arr] (x)  -- (e);
-  \draw[arr] (e)  -- (dw);
-  \draw[arr] (dw) -- (p);
-  \draw[arr] (p)  -- (sum);
-  \draw[arr] (sum) -- (y);
-  \draw[skip] (x.north) .. controls +(0,0.85) and +(0,0.85) .. (sum.north)
-        node[midway, above, term, teal!70!black] {skip if stride 1, $C_{\text{in}}{=}C_{\text{out}}$};
-  \node[term, below=0.16cm of dw, gray!55!black] {one inverted-residual block: depthwise spatial mix at the wide point};
-\end{tikzpicture}
-\caption{MobileNetV2: seven stages of inverted-residual blocks between a strided stem and a $1\times1$ lift to 1280 channels. The inset is one inverted-residual block.}
-\label{fig:mobilenetv2_arch}
-\end{figure}
-
-\subsection*{The verified trainer}
-
-\S\ref{sec:verified_trainer_pattern} is the pattern and this is the
-first chapter to reuse it, so read the two together. Everything that
-matters there matters here too, and only the
-\texttt{layers} list and the \texttt{bnChannels} that follows from it
-are new:
-
-\begin{verbatim}
-import LeanMlir.Verified.NetsCore
-import LeanMlir.Verified.Train
-
--- 1. The network. `slug` names the committed render, `runningBN`
---    turns on the running-statistics threading (the 52 slots are
---    read off `layers`), `NB` means the convs carry no bias.
-def mobilenetv2Verified : VerifiedNetSpec where
-  name     := "MobileNetV2"
-  slug     := "mobilenetv2"
-  inC      := 3
-  imageH   := 224
-  imageW   := 224
-  data     := .imagenette
-  layers   := [
-    .convBnNB 3 32 3 2,                   -- stem (no conv bias)   224->112
-    .invertedResidualNB 32  32  16 1,     -- stage 1, t=1
-    .invertedResidualNB 16  96  24 2, .invertedResidualNB 24 144  24 1,  -- 112->56
-    .invertedResidualNB 24 144  32 2, .invertedResidualNB 32 192  32 1,
-    .invertedResidualNB 32 192  32 1,
-    .invertedResidualNB 32 192  64 2, .invertedResidualNB 64 384  64 1,
-    .invertedResidualNB 64 384  64 1, .invertedResidualNB 64 384  64 1,
-    .invertedResidualNB 64 384  96 1, .invertedResidualNB 96 576  96 1,
-    .invertedResidualNB 96 576  96 1,
-    .invertedResidualNB 96 576 160 2, .invertedResidualNB 160 960 160 1,
-    .invertedResidualNB 160 960 160 1,
-    .invertedResidualNB 160 960 320 1,    -- stage 7 @7
-    .convBnNB 320 1280 1 1,         -- head (no conv bias), 1x1 to 1280
-    .globalAvgPool,
-    .dense 1280 10 ]
-  runningBN  := true
-
--- 2. The schedule. Identical to ResNet-34's, deliberately.
-def mobilenetv2AdamConfig : VerifiedConfig where
-  epochs    := 80
-  batchSize := 32
-
--- 3. The entry point: AdamW, cosine with a 3-epoch warmup, baseLR 1e-3.
---    LEAN_MLIR_VARIANT=rms selects the RMSProp render and its own rate.
-def runMobilenetV2Adam (argv : List String) : IO Unit := do
-  let variant := (← IO.getEnv "LEAN_MLIR_VARIANT").getD "adam"
-  let sched := mnv2RmsSchedule
-  let rms := variant.startsWith "rms"
-  let bs := mobilenetv2AdamConfig.batchSize
-  let baseLR := match (← IO.getEnv "LEAN_MLIR_BASE_LR_U").bind (·.toNat?) with
-    | some u => u.toFloat * 1e-6
-    | none   => if rms then sched.lr * bs.toFloat / 256.0 else 0.001
-  mobilenetv2Verified.toNet.trainAdamSched mobilenetv2AdamConfig
-    (argv.head?.getD "data") baseLR 0.9 0.999 3 variant
-    (if rms then sched.decayRate else 0.0) sched.decayEpochs
-def main (argv : List String) : IO Unit := runMobilenetV2Adam argv
-\end{verbatim}
-
-\noindent Every block is its own line, with no repeat count, because one
-constructor is one block. The constructor
-\texttt{.invertedResidualNB ic mid oc stride} takes the expanded width \texttt{mid} rather than a ratio \(t\), so the
-widths read straight off the paper's table and the stage boundaries are
-visible as the places where \texttt{stride} is 2. Internally each block
-is a $1 \times 1$ conv to \texttt{mid} channels, a $3 \times 3$
-depthwise at that width, a $1 \times 1$ project to \texttt{oc}, and a
-residual skip when \texttt{ic == oc} and \texttt{stride == 1}. Its VJP
-is Theorem~\ref{ax:depthwiseHasVJP3} for the depthwise conv composed with
-the dense, BN and biPath theorems already proved.
-
-\textbf{The BatchNorm list has 52 entries, not the 53 a per-block count
-gives.} Every inverted-residual block normalizes after each of its three
-convs, which would be $17 \times 3 + 2$ for the stem and head, or 53. The
-first block has expansion $t{=}1$, so it has no expand conv at all and
-contributes two entries rather than three, and the real count is 52. That
-is the kind of detail \texttt{bnChannels} exists to get right: the
-running-stat region is positional, and an off-by-one there misaligns every
-frozen statistic downstream of it at evaluation time.
-
-\textbf{\texttt{runningBN} is also why the net renders as three artifacts.}
-The training step is accompanied by \texttt{mobilenetv2\_fwd} and
-\texttt{mobilenetv2\_fwd\_eval}, and the second exists because BatchNorm
-evaluates against frozen running statistics rather than the batch's own.
-Those statistics are an average over recent weights, so while the weights are
-moving fast, during the warmup, the evaluation forward can be scoring a
-network that no longer exists: validation accuracy falls for an epoch while
-the training loss drops normally, and it recovers as soon as the rate
-settles. The transcript in \S\ref{sec:mnv2_runit} has one such epoch.
-ResNet-34 compiled the same three artifacts for the same reason.
-
-\textbf{The \texttt{toSpecs} arm carries the same count.}
-\texttt{.invertedResidualNB} is one more entry on
-Chapter~\ref{chap:tensor}'s \texttt{toSpecs}, and the $t{=}1$ exception
-above is not prose --- it is the conditional:
-
-\begin{verbatim}
-  | invertedResidualNB ic mid oc _ =>          -- Ch. 6
-    (if mid != ic then #[(#[mid,ic,1,1],0),(#[mid],1),(#[mid],2)] else #[])
-    ++ #[(#[mid,1,3,3],0),(#[mid],1),(#[mid],2),      -- depthwise 3x3 + BN
-         (#[oc,mid,1,1],0),(#[oc],1),(#[oc],2)]       -- project 1x1 + BN
-\end{verbatim}
-
-\noindent \texttt{mid != ic} is exactly ``$t \neq 1$''. When it holds the
-block contributes nine tensors and three BatchNorms; when it fails the
-expand conv is not emitted at all and the block contributes six and two.
-Sixteen blocks at three plus one at two, plus the stem and the head, is
-the 52. The depthwise kernel is \texttt{[mid,1,3,3]} --- one filter per
-channel, which is the whole of Theorem~\ref{ax:depthwiseHasVJP3}'s
-subject written as a shape.
-
-\textbf{The recipe is ResNet-34's, unchanged.} Eighty epochs at batch 32,
-AdamW at $10^{-3}$, cosine with a three-epoch warmup, label smoothing
-$0.1$, the same augmentation. That is on purpose. Holding the recipe fixed
-is what makes the accuracy in \S\ref{sec:mnv2_runit} a comparison between
-two architectures, and it
-is the same move Chapter~\ref{chap:bn} used to compare optimizers against
-one proven gradient. MobileNetV2's own optimizer is RMSProp, which
-\S\ref{sec:mnv2_imagenet} comes back to, and it is rendered at this shape
-too, as \texttt{mobilenetv2\_rms\_train\_step.mlir}; the driver's variant
-switch loads it in place of the AdamW render.
-
-\subsection*{Results}
+\section{Results}
 \label{sec:mnv2_results}
 
 Against ResNet-34's $89.78$ on the same data, the same recipe and
@@ -9887,68 +9998,6 @@ is per-op, and the separable block trades one convolution for three, each
 with its own BatchNorm. Parameter count went down, operation count went up,
 and the text follows the second.
 
-
-\section{MLIR: Depthwise Convolution}
-
-\noindent\textbf{What is already proven.} A depthwise convolution
-applies one $k\times k$ kernel per channel with no cross-channel sum, so its
-reverse-mode derivative (Theorem~\ref{ax:depthwiseHasVJP3},
-\texttt{depthwiseHasVJP3}) is a reversed-kernel convolution minus the channel transpose the full-conv VJP (Theorem~\ref{ax:conv2dHasVJP3}) needs:
-with no $\sum_{c_\text{in}}$ to take the adjoint of, there is no in/out
-channel axis to swap. The inverted-residual block composes this with the
-pointwise convs, BatchNorm, and relu6, and
-\texttt{mobilenetv2ForwardBFullHasVJPAt} chains the whole network through
-\texttt{vjpCompAt}.
-
-\medskip\noindent\textbf{The gap and how we close it.} The emitted graph
-is denoted and shown equal to \texttt{depthwiseHasVJP3}'s backward. Here
-is the depthwise input gradient in
-\texttt{verified\_mlir/mobilenetv2\_adam\_train\_step.mlir}, at the last
-inverted-residual block (960 channels at $7\times7$, $3\times3$ kernels,
-batch 32; SSA names the artifact's, lines wrapped):
-
-\begin{verbatim}
-%v1729 = stablehlo.reverse %b17dW, dims = [2, 3] : tensor<960x1x3x3xf32>
-%v1730 = stablehlo.convolution(%v1728, %v1729)
-      dim_numbers = [b, f, 0, 1]x[o, i, 0, 1]->[b, f, 0, 1],
-      window = {stride = [1, 1], pad = [[1, 1], [1, 1]],
-      lhs_dilate = [1, 1], rhs_dilate = [1, 1]}
-      {batch_group_count = 1 : i64, feature_group_count = 960 : i64}
-      : (tensor<32x960x7x7xf32>, tensor<960x1x3x3xf32>)
-      -> tensor<32x960x7x7xf32>
-\end{verbatim}
-
-\noindent Read it against Chapter~\ref{chap:cnn}'s convolution backward.
-That one swapped the kernel's in- and out-channel axes with a
-\texttt{transpose} before reversing; this one has no transpose. The
-depthwise kernel is stored as $[c, 1, k, k]$, one $3\times3$ filter per
-channel with a singleton input-channel axis, so the \texttt{reverse} at
-\texttt{\%v1729} flips its two spatial axes and nothing else, and
-\texttt{feature\_group\_count = 960}, equal to the channel count, tells
-the \texttt{convolution} at \texttt{\%v1730} to run each channel of the
-cotangent \texttt{\%v1728} through its own filter with no mixing. That
-single attribute is the depthwise structure. The leaf theorem is
-\texttt{depthwiseBackBatched\_faithful}: this node denotes the backward
-of the batched depthwise convolution, which, the operator being linear,
-is the per-example backward applied row by row, and
-\texttt{depthwiseFlatBack\_eq\_vjp\_backward} is that per-example
-backward's identification with \texttt{depthwiseHasVJP3}, for odd
-kernels. Theorem~\ref{thm:mobilenetv2_step_tie} threads it through the
-seventeen blocks.
-
-\medskip\noindent\textbf{Caveats.}
-\begin{itemize}
-  \item \textbf{The depthwise convolution bridge holds at every input},
-    because the op is linear; its one hypothesis is an odd kernel
-    (\texttt{depthwiseFlatBack\_eq\_vjp\_backward}), and MobileNetV2's are
-    all $3\times3$.
-  \item \textbf{relu6 is a smooth-point bridge.} MobileNetV2's clamp to
-    $[0,6]$ has no derivative where a pre-activation sits exactly at $0$ or
-    $6$, and the bridge is stated only off that set, null for generic
-    weights.
-  \item \textbf{Shape.} The listing is one block of the trained net; the
-    theorem is stated at every channel count and odd kernel size.
-\end{itemize}
 
 \section{ImageNet recipe}
 \label{sec:mnv2_imagenet}
@@ -10720,345 +10769,33 @@ Eighty epochs at about 32 seconds each, forty-three minutes in total, and
 median) on Imagenette's 3,925-image validation split.
 \S\ref{sec:enet_results} sets it against the two chapters before it.
 
-\prosesection{Three steps, one tensor product}
+Table~\ref{tab:tab:enet_run} is the run in Chapter~\ref{chap:residual}'s fields.
 
-An SE block on a feature map \(x \in \mathbb{R}^{B \times C \times H \times W}\)
-runs three operations in sequence:
-
-\begin{enumerate}
-\item \textbf{Squeeze.} Global-average-pool across spatial
-  dimensions: \(s_c = \frac{1}{HW} \sum_{i,j} x_{c, i, j}\). Result
-  is a \(B \times C\) tensor: one scalar per image per channel,
-  summarizing the channel's overall activity.
-
-\item \textbf{Excite.} Push \(s\) through a tiny two-layer MLP with
-  a bottleneck:
-  \(g = \sigma(W_2\, \mathrm{ReLU}(W_1 s))\), where \(W_1\) is
-  \(C \to C/r\) and \(W_2\) is \(C/r \to C\) for a reduction ratio
-  \(r\) (typically 16). The sigmoid squashes each output to
-  \([0, 1]\). Result: \(g \in \mathbb{R}^{B \times C}\), a per-channel
-  gate value.
-
-\item \textbf{Apply.} Multiply the original feature map by the
-  gates, broadcast across the spatial axes:
-  \(y_{c, i, j} = g_c \cdot x_{c, i, j}\). Channels with gate near
-  1 pass through, and channels with gate near 0 are suppressed.
-\end{enumerate}
-
-That's it. The MLP operates on a \([B, C]\) tensor, not
-\([B, C, H, W]\), so it's tiny, at \(2C^2 / r + C/r + C\) parameters
-per block against millions for a standard conv at the same width.
-
-\prosesection{From the framework: it's an elementwise product}
-
-What is the SE block, as a function? Up to a learned scalar
-factor per channel, it's just an elementwise product of
-the input with a side branch:
-
-\[
-\mathrm{se}(x) \;=\; x \;\odot\; g(\mathrm{gap}(x)),
-\]
-
-where the gate \(g\) is built from the saved input \(x\) via two
-dense layers and a sigmoid. We already proved the VJP of an
-elementwise product (Theorem~\ref{thm:elemwiseProductHasVJP}). We already
-proved the VJP of dense (Theorem~\ref{thm:denseHasVJP}). We already
-proved the VJP of identity, and an additive fan-in collapses to
-the same product-rule structure as elementwise. Theorem
-\ref{thm:seBlockHasVJP} is one line of composition, and it
-introduces no new analytic dependencies.
-
-\prosesection{Attention in disguise}
-
-SE looks at the entire feature map, produces a content-dependent
-re-weighting, and applies it back to the data. That is a learned attention
-operation in the standard sense. The reduction is over the spatial
-axes (so each token-equivalent is a channel, not a patch), but the
-shape is the same: a query (GAP summary) attending over a
-collection (the channels) to produce weights, weights gating the
-original signal.
-
-The transformer's self-attention (Vaswani et al.\ 2017) generalizes
-the same pattern from a fixed query (the GAP) to a learned
-sequence of queries (the token positions) and from a fixed
-key/value (the channels) to a learned key/value (per-token
-features). SE is the bare minimum version of that idea. Most
-post-2018 convolutional architectures carry SE or one of its descendants
-(CBAM, ECA, GE), because the accuracy-per-parameter
-cost is low and the operation composes cleanly with anything
-else.
-
-\prosesection{EfficientNet-B0: MobileNetV2 with SE everywhere}
-
-EfficientNet-B0 (Tan \& Le 2019,
-\href{https://arxiv.org/abs/1905.11946}{arXiv:1905.11946}) is, at
-the architectural level, MobileNetV2 with two changes:
-
-\begin{enumerate}
-\item Every MBConv block contains an SE sub-module after
-  the depthwise conv. The verified spec spells that as its own
-  constructor, \texttt{.mbConvSENB}, rather than as a flag.
-\item Swish (\(x \cdot \sigma(x)\)) replaces ReLU as the activation.
-  Smoother gradient, modest empirical lift, and no new VJP structure,
-  just chain rule through a sigmoid.
-\end{enumerate}
-
-The paper's actual thesis is \textbf{compound scaling}:
-jointly scale depth, width, and input resolution by a single
-coefficient \(\phi\) and you get the EfficientNet family
-B0 through B7, with B7 reaching ImageNet state-of-the-art at the
-time. At the B0 baseline (the one in this book), the architectural
-lift over MobileNetV2 is essentially SE plus Swish. The compound
-scaling story lives in the B0$\to$B7 progression, which we don't
-fit on Imagenette because the dataset is too small for the
-gain from scaling to show up.
-
-\section{The theorems}
-
-Figure~\ref{fig:depgraph_se} is the dependency graph of this section.
-
-\begin{figure}[H]
+\begin{table}[H]
 \centering
-\input{figures/depgraph/ch9}
-\caption{Dependency graph of the squeeze-and-excitation chapter's theorems.}
-\label{fig:depgraph_se}
-\end{figure}
+\caption{EfficientNet-B0's run, in the fields of Table~\ref{tab:r34_run}.}
+\label{tab:tab:enet_run}
+\small
+\begin{tabular}{@{}p{3.4cm} p{10.2cm}@{}}
+\textbf{Field} & \textbf{This chapter} \\[2pt]
+\hline \\[-6pt]
+Dataset & Imagenette, ten classes of ImageNet at $224 \times 224$ \\[3pt]
+Train / validation & 9,469 / 3,925 images \\[3pt]
+Network & EfficientNet-B0: sixteen MBConv blocks, each with squeeze-and-excitation \\[3pt]
+Parameters & 4.02M \\[3pt]
+Epochs & 80 \\[3pt]
+Batch size & 32 \\[3pt]
+Optimizer & Adam at rate $0.001$, cosine decay after a 3-epoch warmup \\[3pt]
+Initialization & He, seeded \\[3pt]
+Hardware & one RTX 3060 \\[3pt]
+Time & about 32 seconds an epoch, 43 minutes \\[3pt]
+Result & 89.96\% top-1, 98.22\% top-5; the five seeds span 0.7 points of top-1 \\[3pt]
+\end{tabular}
+\end{table}
 
-\begin{theorem}[SE block VJP]
-  \label{thm:seBlockHasVJP}
-  \lean{Proofs.seBlockHasVJP}
-  \leanok
-  \uses{def:hasvjp, thm:elemwiseProductHasVJP, thm:identityHasVJP}
-  \Assume{}
-  \begin{enumerate}
-    \item \(B_g\) is a correct backward function for the gate
-          (\(\HasVJP\, \mathrm{gate}\)) \hfill[\texttt{hg}]
-    \item \(\mathrm{gate}\) is differentiable everywhere
-          \hfill[\texttt{hg\_diff}]
-  \end{enumerate}
-  \Prove{} \(\HasVJP\, (\mathrm{seBlock}\, \mathrm{gate})\), where
-  \(\mathrm{seBlock}\, \mathrm{gate}\, x = x \odot \mathrm{gate}(x)\),
-  with backward
-  \[
-    B(x, dy) = \mathrm{gate}(x) \odot dy
-      + B_g\bigl(x,\; x \odot dy\bigr).
-  \]
-  SE multiplies input by a sigmoid-gated channel mask.
-\end{theorem}
-
-\begin{proof}
-\leanok
-\begin{enumerate}
-  \item \(\mathrm{seBlock}\, \mathrm{gate} =
-    \mathrm{elemwiseProduct}\, \mathrm{id}\, \mathrm{gate}\).
-    \pf{Definitional.}
-  \item \Qed{}
-    \pf{Instantiate the multiplicative fan-in VJP
-    (Theorem~\ref{thm:elemwiseProductHasVJP}) at
-    \(f = \mathrm{id}\) (differentiable; its VJP is
-    Theorem~\ref{thm:identityHasVJP}), with assumptions 1 and 2
-    supplying the gate side. The general backward
-    \(B_f(x, g(x) \odot dy) + B_g(x, f(x) \odot dy)\) specializes:
-    the identity's backward passes \(\mathrm{gate}(x) \odot dy\)
-    through unchanged (main path, each channel scaled by its gate),
-    and the gate sub-network sees \(x \odot dy\) as its cotangent
-    --- not bare \(dy\).}
-\end{enumerate}
-\end{proof}
-
-The ladder for EfficientNet-B0: the VJP, the chain, the step, the loss
-gradient and the data-parallel tie; no seal.
-
-\begin{theorem}[EfficientNet-B0 at batch \(N\): VJP and graph]
-  \label{thm:efficientnetFullHasVJP}
-  \lean{Proofs.efficientnetForwardBFullHasVJP_correct, Proofs.StableHLO.efficientnetFwdGraphBFull_faithful,
-        Proofs.StableHLO.efficientnetFwdGraphBFullDrop_faithful, Proofs.StableHLO.efficientnetFwdGraphBFullEvalDrop_faithful,
-        Proofs.StableHLO.efficientnetFwdGraphBFullEval_faithful, Proofs.efficientnetForwardBFullHasVJP,
-        Proofs.efficientnetForwardBFullDropHasVJP_correct}
-  \leanok
-  \uses{ax:bnIstdBroadcast_differentiable, ax:conv2d, ax:conv2dHasVJP3,
-      ax:depthwiseConv2d, ax:depthwiseHasVJP3, ax:pdiv, ax:pdiv_reindex, def:hasvjp,
-      def:hasvjp3, def:hasvjpmat, thm:bnBatchTensor4HasVJP, thm:bnHasVJP,
-      thm:denseHasVJP, thm:identityHasVJP, thm:pdiv_of_affine, thm:residualHasVJP,
-      thm:rowwiseHasVJPMat, thm:seBlockHasVJP, thm:vjpComp}
-  \Assume{}
-  \begin{enumerate}
-    \item every BatchNorm's \(\varepsilon > 0\), forty-nine of them
-          \hfill[\texttt{h\(\varepsilon\)w}]
-  \end{enumerate}
-  \Prove{} the backward composed from the per-block backwards, for the
-  batched EfficientNet-B0 --- sixteen MBConv blocks with
-  squeeze-and-excitation and swish, at training BatchNorm and batch \(N\)
-  (\texttt{efficientnetForwardBFull}) --- equals the \(\pdiv\)-contracted
-  Jacobian of the forward at every input, cotangent and pixel; and the
-  emitted forward graph denotes exactly that forward. With stochastic depth
-  on the nine blocks that carry a skip and classifier dropout between the
-  pool and the dense, the \texttt{drop} and \texttt{dropdo} forward graphs
-  denote the masked forward at every mask: at training BatchNorm at either
-  precision --- the committed \texttt{efficientnetin\_drop\_fwd} and
-  \texttt{efficientnetin\_dropdo\_fwd} are the f32 instances --- and at
-  inference BatchNorm in f32, as the eval artifacts are. The masked
-  training forward has its VJP at every mask and every input too. The graph
-  ties take no hypothesis, and the VJPs no smooth-point one: swish and the
-  SE gate have no corner.
-\end{theorem}
-
-\begin{proof}
-\leanok
-A fold of the VJP chain rule (Theorem~\ref{thm:vjpComp}) over the stem, the
-sixteen blocks (Theorems~\ref{thm:residualHasVJP} and~\ref{thm:seBlockHasVJP})
-and the head; the graph ties op by op; see
-\leandocref{Proofs.efficientnetForwardBFullHasVJP\_correct}.
-\end{proof}
-
-\begin{theorem}[The rendered backward is the VJP]
-  \label{thm:efficientnet_whole_back}
-  \lean{Proofs.efficientnetInputGradBFull_correct}
-  \leanok
-  \uses{ax:bnIstdBroadcast_differentiable, ax:conv2d, ax:conv2dHasVJP3,
-      ax:depthwiseConv2d, ax:depthwiseHasVJP3, ax:pdiv, ax:pdiv_reindex, def:hasvjp,
-      def:hasvjp3, def:hasvjpmat, thm:bnBatchTensor4HasVJP, thm:bnHasVJP,
-      thm:denseHasVJP, thm:efficientnetFullHasVJP, thm:pdiv_of_affine,
-      thm:residualHasVJP, thm:rowwiseHasVJPMat, thm:seBlockHasVJP, thm:vjpComp}
-  \Assume{}
-  \begin{enumerate}
-    \item every BatchNorm's \(\varepsilon > 0\) \hfill[\texttt{h\(\varepsilon\)w}]
-  \end{enumerate}
-  \Prove{} the hand-written sixteen-block reverse chain
-  \texttt{efficientnetInputGradBFull}, with its blocks' backwards and the
-  stem's and head's BatchNorm and swish backwards filled by the certified
-  witnesses, equals
-  \[
-    \sum_j \pdiv(\texttt{efficientnetForwardBFull})\, x\, i\, j \cdot dy_j
-  \]
-  for every batch, cotangent and pixel. The blocks are opaque in the
-  statement.
-\end{theorem}
-
-\begin{proof}
-\leanok
-The chain is the composed backward of
-Theorem~\ref{thm:efficientnetFullHasVJP} read stage by stage; see
-\leandocref{Proofs.efficientnetInputGradBFull\_correct}.
-\end{proof}
-
-\begin{theorem}[Emitted train step is the certified step]
-  \label{thm:efficientnet_step_tie}
-  \lean{Proofs.EnetTieG.efficientnet_net_tiedG}
-  \leanok
-  \uses{ax:bnIstdBroadcast_differentiable, ax:conv2d, ax:conv2dHasVJP3,
-      ax:conv2dWeightGradHasVJP, ax:depthwiseConv2d, ax:depthwiseHasVJP3,
-      ax:depthwiseWeightGradHasVJP3, ax:pdiv, ax:pdiv_reindex, def:hasvjp, def:hasvjp3,
-      def:hasvjpmat, thm:bnBatchTensor4HasVJP, thm:bnHasVJP, thm:denseBiasGrad_correct,
-      thm:denseHasVJP, thm:denseWeightGrad_correct, thm:identityHasVJP,
-      thm:pdiv_of_affine, thm:residualHasVJP, thm:rowwiseHasVJPMat, thm:seBlockHasVJP,
-      thm:vjpComp}
-  \Assume{}
-  \begin{enumerate}
-    \item every BatchNorm's \(\varepsilon > 0\), all forty-nine of them
-          \hfill[\texttt{h\(\varepsilon\)w}]
-  \end{enumerate}
-  \Prove{} each of the 213 emitted parameter gradients of the batched
-  EfficientNet-B0 step (\texttt{efficientnet\_adam\_train\_step.mlir} and
-  the \texttt{efficientnetin\_*} steps) denotes the certified batch
-  gradient at the chain cotangent of the label-smoothed cross-entropy ---
-  through swish, the SE gate's fan-in and the batch-BatchNorm backward ---
-  with the target and the number of classes binders. Stated at one replica,
-  at either precision, with stochastic depth on the nine skip-carrying
-  blocks and the classifier dropout as optional masks: at \texttt{none} the
-  chain is the drop-free artifacts', at \texttt{some} the \texttt{drop},
-  \texttt{do} and \texttt{dropdo} renders' ---
-  \texttt{efficientnetin\_emarmstfdp64dropdowneps0001bf16}, the conf's, among them ---
-  where a masked block's nodes read the cotangent through its site and the
-  skip reads it raw, and the dense weight node reads the dropped
-  activation; the optimizer tails that consume the nodes are outside it.
-  The tie also carries the forty-nine convolution-bias nodes no render emits.
-\end{theorem}
-
-\begin{proof}
-\leanok
-A fold over the 213 nodes, the chain's cotangents the certified block
-backwards; see \leandocref{Proofs.EnetTieG.efficientnet\_net\_tiedG}.
-\end{proof}
-
-\begin{theorem}[Every EfficientNet-B0 gradient node is the loss's derivative]
-  \label{thm:efficientnet_loss_grad}
-  \lean{Proofs.EnetTieG.enet_net_lossGrad, Proofs.EnetTieG.enet_net_lossGrad_smoothedCE,
-    Proofs.EnetTieG.enet_net_tied_lossGrad}
-  \leanok
-  \uses{ax:bnIstdBroadcast_differentiable, ax:conv2d, ax:conv2dHasVJP3,
-      ax:conv2dWeightGradHasVJP, ax:depthwiseConv2d, ax:depthwiseHasVJP3,
-      ax:depthwiseWeightGradHasVJP3, ax:pdiv, ax:pdiv_add, ax:pdiv_comp, ax:pdiv_const,
-      ax:pdiv_mul, ax:pdiv_reindex, ax:softmaxCE_grad, def:hasgradat, def:hasvjp,
-      def:hasvjp3, def:hasvjpmat, thm:bnBatchTensor4HasVJP, thm:bnHasVJP,
-      thm:denseBiasGrad_correct, thm:denseHasVJP, thm:denseWeightGrad_correct,
-      thm:efficientnet_step_tie, thm:hasGradAt_comp, thm:identityHasVJP,
-      thm:pdiv_finset_sum, thm:pdiv_of_affine, thm:residualHasVJP, thm:rowwiseHasVJPMat,
-      thm:seBlockHasVJP, thm:vjpComp}
-  \Assume{}
-  \begin{enumerate}
-    \item every BatchNorm's \(\varepsilon > 0\) \hfill[\texttt{h\(\varepsilon\)w}]
-    \item \(L\) is any loss of the logits, with gradient \(g\) there
-          \hfill[\texttt{hL}]
-  \end{enumerate}
-  \Prove{} for each node of Theorem~\ref{thm:efficientnet_step_tie}, the
-  node at the chain cotangent from \(g\) is \(\partial L/\partial\theta\) of
-  the forward at the same masks (\texttt{efficientnetForwardBFullDrop};
-  \texttt{efficientnetForwardBFull} at \texttt{none}) with that one
-  parameter varied, at any batch and number of classes. Instantiated at
-  the label-smoothed cross-entropy for targets summing to one.
-\end{theorem}
-
-\begin{proof}
-\leanok
-The step tie's node, with \(g\) pulled back through the certified block
-backwards (Theorem~\ref{thm:hasGradAt_comp}, once per stage); see
-\leandocref{Proofs.EnetTieG.enet\_net\_lossGrad}.
-\end{proof}
-
-\begin{theorem}[The data-parallel step is one device's step at \(R \cdot N\)]
-  \label{thm:efficientnet_sync_tie}
-  \lean{Proofs.EnetSyncTieG.efficientnet_net_syncTiedG, Proofs.EnetSyncTieG.efficientnet_net_syncTiedG_smoothedCE,
-        Proofs.StableHLO.efficientnetFwdGraphSyncFullDrop_shard}
-  \leanok
-  \uses{ax:bnIstdBroadcast_differentiable, ax:conv2d, ax:conv2dHasVJP3,
-      ax:conv2dWeightGradHasVJP, ax:depthwiseConv2d, ax:depthwiseHasVJP3,
-      ax:depthwiseWeightGradHasVJP3, ax:pdiv, ax:pdiv_reindex, def:hasvjp, def:hasvjp3,
-      def:hasvjpmat, thm:bnBatchTensor4HasVJP, thm:bnHasVJP, thm:denseHasVJP,
-      thm:identityHasVJP, thm:pdiv_of_affine, thm:residualHasVJP, thm:rowwiseHasVJPMat,
-      thm:seBlockHasVJP, thm:vjpComp}
-  \Assume{}
-  \begin{enumerate}
-    \item \(R \ge 1\) replicas of \(N \ge 1\) images each, all forty-nine
-          BatchNorms synchronized with \(\varepsilon > 0\)
-          \hfill[\texttt{hR}, \texttt{hN}, \texttt{h\(\varepsilon\)w}]
-    \item each replica's loss cotangent is its shard of the global batch's,
-          scaled by \(R\) \hfill[\texttt{hgs}]
-  \end{enumerate}
-  \Prove{} the mean over replicas of each of the 213 all-reduced gradient
-  nodes of the data-parallel renders at either precision
-  (\texttt{efficientnetin\_emarmstfdp64dropdowneps0001bf16}, the conf's, among them, at
-  \(\texttt{replicas} > 1\); loss \(\div B\) per replica; each replica's stochastic-depth and
-  dropout masks the shards of global ones) equals the single-device node of
-  Theorem~\ref{thm:efficientnet_step_tie} at batch \(R \cdot N\) and those
-  global masks, loss \(\div (R \cdot B)\). Instantiated at the
-  label-smoothed cross-entropy. The forward half --- each replica's shard
-  of the data-parallel forward graph denotes the single-device forward at
-  its shard of the masks --- is its own statement.
-\end{theorem}
-
-\begin{proof}
-\leanok
-With synchronized statistics a replica's forward is the global forward on
-its shard, so its node is the global node's sum over that shard, scaled by
-\(R\); the mean of the \(R\) shard sums is the global sum; see
-\leandocref{Proofs.EnetSyncTieG.efficientnet\_net\_syncTiedG}.
-\end{proof}
-
-\section{Example: EfficientNet-B0 on Imagenette}
+\prosesection{What you just ran}
 \label{sec:se_efficientnet_example}
 
-\subsection*{The architecture}
 
 EfficientNet-B0 is the MobileNetV2 column with Squeeze-and-Excitation
 in every block: the same $3 \times 3$ stride-2 stem, seven stages of
@@ -11128,7 +10865,7 @@ its inset shows one MBConv block, an inverted residual with an SE gate
 \label{fig:efficientnet_b0_arch}
 \end{figure}
 
-\subsection*{The verified trainer}
+\prosesection{The verified trainer}
 
 The pattern is \S\ref{sec:verified_trainer_pattern}'s; only the
 \texttt{layers} list and the \texttt{bnChannels} that follows from it
@@ -11264,34 +11001,240 @@ with Theorem~\ref{thm:elemwiseProductHasVJP} and the dense VJP
 (Theorem~\ref{thm:denseHasVJP}). No new math in this chapter beyond the SE
 block itself.
 
-\subsection*{Results}
-\label{sec:enet_results}
+\section{The new layer and its VJP}
+\label{sec:enet_vjp}
 
-EfficientNet-B0 ties ResNet-34 on top-1, at $89.96\%$ against
-$89.78$ with the two five-seed ranges overlapping, and 1.1 points over
-MobileNetV2's $88.87\%$, on the same data, the same recipe and the same
-eighty epochs. It gets there with $5.3\times$ fewer parameters than
-ResNet-34 and in ten fewer minutes; MobileNetV2 keeps top-5 by a quarter
-point, the one place the larger model is not ahead. It is the third row of
-Table~\ref{tab:imagenette_five}.
+\prosesection{Three steps, one tensor product}
 
-\medskip\noindent\textbf{SE and Swish gain $+1.1$ top-1 over MobileNetV2 at
-$1.80\times$ the parameters} (4.02M against 2.24M), and the cost is the
-two-layer MLP inside every one of the sixteen MBConv blocks. That is a
-better trade than the ImageNet leaderboard suggests, where B0 is compared
-against far larger models. It is not the paper's thesis, either: that is
-compound scaling, depth, width and resolution tuned together, whose gains
-arrive at B3--B7, and ten-class Imagenette saturates well before that regime.
+An SE block on a feature map \(x \in \mathbb{R}^{B \times C \times H \times W}\)
+runs three operations in sequence:
 
-\medskip\noindent\textbf{Where the time goes.} A step is 110\,ms, between
-MobileNetV2's 96 and ResNet-34's 134. It is slower than the first because of
-SE's own ops, a global-average-pool, two denses, a sigmoid and an elementwise
-multiply per block, and the product-rule backward for all of it. It is quicker
-than the second by less than the parameter count suggests, for the reason
-Chapter~\ref{chap:depthwise} gave: the core is a depthwise sandwich, and
-depthwise is memory-bound. Sixteen blocks of those ops also make this the
-largest render in the book, 1{,}317\,KB of StableHLO.
+\begin{enumerate}
+\item \textbf{Squeeze.} Global-average-pool across spatial
+  dimensions: \(s_c = \frac{1}{HW} \sum_{i,j} x_{c, i, j}\). Result
+  is a \(B \times C\) tensor: one scalar per image per channel,
+  summarizing the channel's overall activity.
 
+\item \textbf{Excite.} Push \(s\) through a tiny two-layer MLP with
+  a bottleneck:
+  \(g = \sigma(W_2\, \mathrm{ReLU}(W_1 s))\), where \(W_1\) is
+  \(C \to C/r\) and \(W_2\) is \(C/r \to C\) for a reduction ratio
+  \(r\) (typically 16). The sigmoid squashes each output to
+  \([0, 1]\). Result: \(g \in \mathbb{R}^{B \times C}\), a per-channel
+  gate value.
+
+\item \textbf{Apply.} Multiply the original feature map by the
+  gates, broadcast across the spatial axes:
+  \(y_{c, i, j} = g_c \cdot x_{c, i, j}\). Channels with gate near
+  1 pass through, and channels with gate near 0 are suppressed.
+\end{enumerate}
+
+That's it. The MLP operates on a \([B, C]\) tensor, not
+\([B, C, H, W]\), so it's tiny, at \(2C^2 / r + C/r + C\) parameters
+per block against millions for a standard conv at the same width.
+
+\prosesection{From the framework: it's an elementwise product}
+
+What is the SE block, as a function? Up to a learned scalar
+factor per channel, it's just an elementwise product of
+the input with a side branch:
+
+\[
+\mathrm{se}(x) \;=\; x \;\odot\; g(\mathrm{gap}(x)),
+\]
+
+where the gate \(g\) is built from the saved input \(x\) via two
+dense layers and a sigmoid. We already proved the VJP of an
+elementwise product (Theorem~\ref{thm:elemwiseProductHasVJP}). We already
+proved the VJP of dense (Theorem~\ref{thm:denseHasVJP}). We already
+proved the VJP of identity, and an additive fan-in collapses to
+the same product-rule structure as elementwise. Theorem
+\ref{thm:seBlockHasVJP} is one line of composition, and it
+introduces no new analytic dependencies.
+
+\prosesection{Attention in disguise}
+
+SE looks at the entire feature map, produces a content-dependent
+re-weighting, and applies it back to the data. That is a learned attention
+operation in the standard sense. The reduction is over the spatial
+axes (so each token-equivalent is a channel, not a patch), but the
+shape is the same: a query (GAP summary) attending over a
+collection (the channels) to produce weights, weights gating the
+original signal.
+
+The transformer's self-attention (Vaswani et al.\ 2017) generalizes
+the same pattern from a fixed query (the GAP) to a learned
+sequence of queries (the token positions) and from a fixed
+key/value (the channels) to a learned key/value (per-token
+features). SE is the bare minimum version of that idea. Most
+post-2018 convolutional architectures carry SE or one of its descendants
+(CBAM, ECA, GE), because the accuracy-per-parameter
+cost is low and the operation composes cleanly with anything
+else.
+
+\prosesection{EfficientNet-B0: MobileNetV2 with SE everywhere}
+
+EfficientNet-B0 (Tan \& Le 2019,
+\href{https://arxiv.org/abs/1905.11946}{arXiv:1905.11946}) is, at
+the architectural level, MobileNetV2 with two changes:
+
+\begin{enumerate}
+\item Every MBConv block contains an SE sub-module after
+  the depthwise conv. The verified spec spells that as its own
+  constructor, \texttt{.mbConvSENB}, rather than as a flag.
+\item Swish (\(x \cdot \sigma(x)\)) replaces ReLU as the activation.
+  Smoother gradient, modest empirical lift, and no new VJP structure,
+  just chain rule through a sigmoid.
+\end{enumerate}
+
+The paper's actual thesis is \textbf{compound scaling}:
+jointly scale depth, width, and input resolution by a single
+coefficient \(\phi\) and you get the EfficientNet family
+B0 through B7, with B7 reaching ImageNet state-of-the-art at the
+time. At the B0 baseline (the one in this book), the architectural
+lift over MobileNetV2 is essentially SE plus Swish. The compound
+scaling story lives in the B0$\to$B7 progression, which we don't
+fit on Imagenette because the dataset is too small for the
+gain from scaling to show up.
+
+
+Figure~\ref{fig:depgraph_se} is the dependency graph of the chapter's statements, these and the train step's.
+
+\begin{figure}[H]
+\centering
+\input{figures/depgraph/ch9}
+\caption{Dependency graph of the squeeze-and-excitation chapter's theorems.}
+\label{fig:depgraph_se}
+\end{figure}
+
+\begin{theorem}[SE block VJP]
+  \label{thm:seBlockHasVJP}
+  \lean{Proofs.seBlockHasVJP}
+  \leanok
+  \uses{def:hasvjp, thm:elemwiseProductHasVJP, thm:identityHasVJP}
+  \Assume{}
+  \begin{enumerate}
+    \item \(B_g\) is a correct backward function for the gate
+          (\(\HasVJP\, \mathrm{gate}\)) \hfill[\texttt{hg}]
+    \item \(\mathrm{gate}\) is differentiable everywhere
+          \hfill[\texttt{hg\_diff}]
+  \end{enumerate}
+  \Prove{} \(\HasVJP\, (\mathrm{seBlock}\, \mathrm{gate})\), where
+  \(\mathrm{seBlock}\, \mathrm{gate}\, x = x \odot \mathrm{gate}(x)\),
+  with backward
+  \[
+    B(x, dy) = \mathrm{gate}(x) \odot dy
+      + B_g\bigl(x,\; x \odot dy\bigr).
+  \]
+  SE multiplies input by a sigmoid-gated channel mask.
+\end{theorem}
+
+\begin{proof}
+\leanok
+\begin{enumerate}
+  \item \(\mathrm{seBlock}\, \mathrm{gate} =
+    \mathrm{elemwiseProduct}\, \mathrm{id}\, \mathrm{gate}\).
+    \pf{Definitional.}
+  \item \Qed{}
+    \pf{Instantiate the multiplicative fan-in VJP
+    (Theorem~\ref{thm:elemwiseProductHasVJP}) at
+    \(f = \mathrm{id}\) (differentiable; its VJP is
+    Theorem~\ref{thm:identityHasVJP}), with assumptions 1 and 2
+    supplying the gate side. The general backward
+    \(B_f(x, g(x) \odot dy) + B_g(x, f(x) \odot dy)\) specializes:
+    the identity's backward passes \(\mathrm{gate}(x) \odot dy\)
+    through unchanged (main path, each channel scaled by its gate),
+    and the gate sub-network sees \(x \odot dy\) as its cotangent
+    --- not bare \(dy\).}
+\end{enumerate}
+\end{proof}
+
+The ladder for EfficientNet-B0: the VJP, the chain, the step, the loss
+gradient and the data-parallel tie; no seal.
+
+\noindent In Lean the whole proof is the product rule applied to the identity and
+the gate:
+
+\begin{verbatim}
+noncomputable def seBlockHasVJP {n : Nat}
+    (gate : Vec n → Vec n) (hg_diff : Differentiable ℝ gate) (hg : HasVJP gate) :
+    HasVJP (seBlock gate) :=
+  elemwiseProductHasVJP (fun x => x) gate
+    differentiable_id hg_diff (identityHasVJP n) hg
+\end{verbatim}
+
+\begin{theorem}[EfficientNet-B0 at batch \(N\): VJP and graph]
+  \label{thm:efficientnetFullHasVJP}
+  \lean{Proofs.efficientnetForwardBFullHasVJP_correct, Proofs.StableHLO.efficientnetFwdGraphBFull_faithful,
+        Proofs.StableHLO.efficientnetFwdGraphBFullDrop_faithful, Proofs.StableHLO.efficientnetFwdGraphBFullEvalDrop_faithful,
+        Proofs.StableHLO.efficientnetFwdGraphBFullEval_faithful, Proofs.efficientnetForwardBFullHasVJP,
+        Proofs.efficientnetForwardBFullDropHasVJP_correct}
+  \leanok
+  \uses{ax:bnIstdBroadcast_differentiable, ax:conv2d, ax:conv2dHasVJP3,
+      ax:depthwiseConv2d, ax:depthwiseHasVJP3, ax:pdiv, ax:pdiv_reindex, def:hasvjp,
+      def:hasvjp3, def:hasvjpmat, thm:bnBatchTensor4HasVJP, thm:bnHasVJP,
+      thm:denseHasVJP, thm:identityHasVJP, thm:pdiv_of_affine, thm:residualHasVJP,
+      thm:rowwiseHasVJPMat, thm:seBlockHasVJP, thm:vjpComp}
+  \Assume{}
+  \begin{enumerate}
+    \item every BatchNorm's \(\varepsilon > 0\), forty-nine of them
+          \hfill[\texttt{h\(\varepsilon\)w}]
+  \end{enumerate}
+  \Prove{} the backward composed from the per-block backwards, for the
+  batched EfficientNet-B0 --- sixteen MBConv blocks with
+  squeeze-and-excitation and swish, at training BatchNorm and batch \(N\)
+  (\texttt{efficientnetForwardBFull}) --- equals the \(\pdiv\)-contracted
+  Jacobian of the forward at every input, cotangent and pixel; and the
+  emitted forward graph denotes exactly that forward. With stochastic depth
+  on the nine blocks that carry a skip and classifier dropout between the
+  pool and the dense, the \texttt{drop} and \texttt{dropdo} forward graphs
+  denote the masked forward at every mask: at training BatchNorm at either
+  precision --- the committed \texttt{efficientnetin\_drop\_fwd} and
+  \texttt{efficientnetin\_dropdo\_fwd} are the f32 instances --- and at
+  inference BatchNorm in f32, as the eval artifacts are. The masked
+  training forward has its VJP at every mask and every input too. The graph
+  ties take no hypothesis, and the VJPs no smooth-point one: swish and the
+  SE gate have no corner.
+\end{theorem}
+
+\begin{proof}
+\leanok
+A fold of the VJP chain rule (Theorem~\ref{thm:vjpComp}) over the stem, the
+sixteen blocks (Theorems~\ref{thm:residualHasVJP} and~\ref{thm:seBlockHasVJP})
+and the head; the graph ties op by op; see
+\leandocref{Proofs.efficientnetForwardBFullHasVJP\_correct}.
+\end{proof}
+
+\begin{theorem}[The rendered backward is the VJP]
+  \label{thm:efficientnet_whole_back}
+  \lean{Proofs.efficientnetInputGradBFull_correct}
+  \leanok
+  \uses{ax:bnIstdBroadcast_differentiable, ax:conv2d, ax:conv2dHasVJP3,
+      ax:depthwiseConv2d, ax:depthwiseHasVJP3, ax:pdiv, ax:pdiv_reindex, def:hasvjp,
+      def:hasvjp3, def:hasvjpmat, thm:bnBatchTensor4HasVJP, thm:bnHasVJP,
+      thm:denseHasVJP, thm:efficientnetFullHasVJP, thm:pdiv_of_affine,
+      thm:residualHasVJP, thm:rowwiseHasVJPMat, thm:seBlockHasVJP, thm:vjpComp}
+  \Assume{}
+  \begin{enumerate}
+    \item every BatchNorm's \(\varepsilon > 0\) \hfill[\texttt{h\(\varepsilon\)w}]
+  \end{enumerate}
+  \Prove{} the hand-written sixteen-block reverse chain
+  \texttt{efficientnetInputGradBFull}, with its blocks' backwards and the
+  stem's and head's BatchNorm and swish backwards filled by the certified
+  witnesses, equals
+  \[
+    \sum_j \pdiv(\texttt{efficientnetForwardBFull})\, x\, i\, j \cdot dy_j
+  \]
+  for every batch, cotangent and pixel. The blocks are opaque in the
+  statement.
+\end{theorem}
+
+\begin{proof}
+\leanok
+The chain is the composed backward of
+Theorem~\ref{thm:efficientnetFullHasVJP} read stage by stage; see
+\leandocref{Proofs.efficientnetInputGradBFull\_correct}.
+\end{proof}
 
 \section{MLIR: Squeeze-and-Excitation}
 
@@ -11384,6 +11327,153 @@ sixteen blocks.
   \item \textbf{Shape.} The listing is one block of the trained net; the
     theorem is stated at every channel count and squeeze width.
 \end{itemize}
+
+\section{The train step}
+\label{sec:enet_step}
+
+The remaining statements of Chapter~\ref{chap:residual}'s ladder, for EfficientNet-B0.
+
+\begin{theorem}[Emitted train step is the certified step]
+  \label{thm:efficientnet_step_tie}
+  \lean{Proofs.EnetTieG.efficientnet_net_tiedG}
+  \leanok
+  \uses{ax:bnIstdBroadcast_differentiable, ax:conv2d, ax:conv2dHasVJP3,
+      ax:conv2dWeightGradHasVJP, ax:depthwiseConv2d, ax:depthwiseHasVJP3,
+      ax:depthwiseWeightGradHasVJP3, ax:pdiv, ax:pdiv_reindex, def:hasvjp, def:hasvjp3,
+      def:hasvjpmat, thm:bnBatchTensor4HasVJP, thm:bnHasVJP, thm:denseBiasGrad_correct,
+      thm:denseHasVJP, thm:denseWeightGrad_correct, thm:identityHasVJP,
+      thm:pdiv_of_affine, thm:residualHasVJP, thm:rowwiseHasVJPMat, thm:seBlockHasVJP,
+      thm:vjpComp}
+  \Assume{}
+  \begin{enumerate}
+    \item every BatchNorm's \(\varepsilon > 0\), all forty-nine of them
+          \hfill[\texttt{h\(\varepsilon\)w}]
+  \end{enumerate}
+  \Prove{} each of the 213 emitted parameter gradients of the batched
+  EfficientNet-B0 step (\texttt{efficientnet\_adam\_train\_step.mlir} and
+  the \texttt{efficientnetin\_*} steps) denotes the certified batch
+  gradient at the chain cotangent of the label-smoothed cross-entropy ---
+  through swish, the SE gate's fan-in and the batch-BatchNorm backward ---
+  with the target and the number of classes binders. Stated at one replica,
+  at either precision, with stochastic depth on the nine skip-carrying
+  blocks and the classifier dropout as optional masks: at \texttt{none} the
+  chain is the drop-free artifacts', at \texttt{some} the \texttt{drop},
+  \texttt{do} and \texttt{dropdo} renders' ---
+  \texttt{efficientnetin\_emarmstfdp64dropdowneps0001bf16}, the conf's, among them ---
+  where a masked block's nodes read the cotangent through its site and the
+  skip reads it raw, and the dense weight node reads the dropped
+  activation; the optimizer tails that consume the nodes are outside it.
+  The tie also carries the forty-nine convolution-bias nodes no render emits.
+\end{theorem}
+
+\begin{proof}
+\leanok
+A fold over the 213 nodes, the chain's cotangents the certified block
+backwards; see \leandocref{Proofs.EnetTieG.efficientnet\_net\_tiedG}.
+\end{proof}
+
+\begin{theorem}[Every EfficientNet-B0 gradient node is the loss's derivative]
+  \label{thm:efficientnet_loss_grad}
+  \lean{Proofs.EnetTieG.enet_net_lossGrad, Proofs.EnetTieG.enet_net_lossGrad_smoothedCE,
+    Proofs.EnetTieG.enet_net_tied_lossGrad}
+  \leanok
+  \uses{ax:bnIstdBroadcast_differentiable, ax:conv2d, ax:conv2dHasVJP3,
+      ax:conv2dWeightGradHasVJP, ax:depthwiseConv2d, ax:depthwiseHasVJP3,
+      ax:depthwiseWeightGradHasVJP3, ax:pdiv, ax:pdiv_add, ax:pdiv_comp, ax:pdiv_const,
+      ax:pdiv_mul, ax:pdiv_reindex, ax:softmaxCE_grad, def:hasgradat, def:hasvjp,
+      def:hasvjp3, def:hasvjpmat, thm:bnBatchTensor4HasVJP, thm:bnHasVJP,
+      thm:denseBiasGrad_correct, thm:denseHasVJP, thm:denseWeightGrad_correct,
+      thm:efficientnet_step_tie, thm:hasGradAt_comp, thm:identityHasVJP,
+      thm:pdiv_finset_sum, thm:pdiv_of_affine, thm:residualHasVJP, thm:rowwiseHasVJPMat,
+      thm:seBlockHasVJP, thm:vjpComp}
+  \Assume{}
+  \begin{enumerate}
+    \item every BatchNorm's \(\varepsilon > 0\) \hfill[\texttt{h\(\varepsilon\)w}]
+    \item \(L\) is any loss of the logits, with gradient \(g\) there
+          \hfill[\texttt{hL}]
+  \end{enumerate}
+  \Prove{} for each node of Theorem~\ref{thm:efficientnet_step_tie}, the
+  node at the chain cotangent from \(g\) is \(\partial L/\partial\theta\) of
+  the forward at the same masks (\texttt{efficientnetForwardBFullDrop};
+  \texttt{efficientnetForwardBFull} at \texttt{none}) with that one
+  parameter varied, at any batch and number of classes. Instantiated at
+  the label-smoothed cross-entropy for targets summing to one.
+\end{theorem}
+
+\begin{proof}
+\leanok
+The step tie's node, with \(g\) pulled back through the certified block
+backwards (Theorem~\ref{thm:hasGradAt_comp}, once per stage); see
+\leandocref{Proofs.EnetTieG.enet\_net\_lossGrad}.
+\end{proof}
+
+\begin{theorem}[The data-parallel step is one device's step at \(R \cdot N\)]
+  \label{thm:efficientnet_sync_tie}
+  \lean{Proofs.EnetSyncTieG.efficientnet_net_syncTiedG, Proofs.EnetSyncTieG.efficientnet_net_syncTiedG_smoothedCE,
+        Proofs.StableHLO.efficientnetFwdGraphSyncFullDrop_shard}
+  \leanok
+  \uses{ax:bnIstdBroadcast_differentiable, ax:conv2d, ax:conv2dHasVJP3,
+      ax:conv2dWeightGradHasVJP, ax:depthwiseConv2d, ax:depthwiseHasVJP3,
+      ax:depthwiseWeightGradHasVJP3, ax:pdiv, ax:pdiv_reindex, def:hasvjp, def:hasvjp3,
+      def:hasvjpmat, thm:bnBatchTensor4HasVJP, thm:bnHasVJP, thm:denseHasVJP,
+      thm:identityHasVJP, thm:pdiv_of_affine, thm:residualHasVJP, thm:rowwiseHasVJPMat,
+      thm:seBlockHasVJP, thm:vjpComp}
+  \Assume{}
+  \begin{enumerate}
+    \item \(R \ge 1\) replicas of \(N \ge 1\) images each, all forty-nine
+          BatchNorms synchronized with \(\varepsilon > 0\)
+          \hfill[\texttt{hR}, \texttt{hN}, \texttt{h\(\varepsilon\)w}]
+    \item each replica's loss cotangent is its shard of the global batch's,
+          scaled by \(R\) \hfill[\texttt{hgs}]
+  \end{enumerate}
+  \Prove{} the mean over replicas of each of the 213 all-reduced gradient
+  nodes of the data-parallel renders at either precision
+  (\texttt{efficientnetin\_emarmstfdp64dropdowneps0001bf16}, the conf's, among them, at
+  \(\texttt{replicas} > 1\); loss \(\div B\) per replica; each replica's stochastic-depth and
+  dropout masks the shards of global ones) equals the single-device node of
+  Theorem~\ref{thm:efficientnet_step_tie} at batch \(R \cdot N\) and those
+  global masks, loss \(\div (R \cdot B)\). Instantiated at the
+  label-smoothed cross-entropy. The forward half --- each replica's shard
+  of the data-parallel forward graph denotes the single-device forward at
+  its shard of the masks --- is its own statement.
+\end{theorem}
+
+\begin{proof}
+\leanok
+With synchronized statistics a replica's forward is the global forward on
+its shard, so its node is the global node's sum over that shard, scaled by
+\(R\); the mean of the \(R\) shard sums is the global sum; see
+\leandocref{Proofs.EnetSyncTieG.efficientnet\_net\_syncTiedG}.
+\end{proof}
+
+\section{Results}
+\label{sec:enet_results}
+
+EfficientNet-B0 ties ResNet-34 on top-1, at $89.96\%$ against
+$89.78$ with the two five-seed ranges overlapping, and 1.1 points over
+MobileNetV2's $88.87\%$, on the same data, the same recipe and the same
+eighty epochs. It gets there with $5.3\times$ fewer parameters than
+ResNet-34 and in ten fewer minutes; MobileNetV2 keeps top-5 by a quarter
+point, the one place the larger model is not ahead. It is the third row of
+Table~\ref{tab:imagenette_five}.
+
+\medskip\noindent\textbf{SE and Swish gain $+1.1$ top-1 over MobileNetV2 at
+$1.80\times$ the parameters} (4.02M against 2.24M), and the cost is the
+two-layer MLP inside every one of the sixteen MBConv blocks. That is a
+better trade than the ImageNet leaderboard suggests, where B0 is compared
+against far larger models. It is not the paper's thesis, either: that is
+compound scaling, depth, width and resolution tuned together, whose gains
+arrive at B3--B7, and ten-class Imagenette saturates well before that regime.
+
+\medskip\noindent\textbf{Where the time goes.} A step is 110\,ms, between
+MobileNetV2's 96 and ResNet-34's 134. It is slower than the first because of
+SE's own ops, a global-average-pool, two denses, a sigmoid and an elementwise
+multiply per block, and the product-rule backward for all of it. It is quicker
+than the second by less than the parameter count suggests, for the reason
+Chapter~\ref{chap:depthwise} gave: the core is a depthwise sandwich, and
+depthwise is memory-bound. Sixteen blocks of those ops also make this the
+largest render in the book, 1{,}317\,KB of StableHLO.
+
 
 \section{ImageNet recipe}
 \label{sec:enet_imagenet}
@@ -11927,6 +12017,234 @@ forward and the evaluation forward are the same function. The chapter's
 central swap shows its gain in the build before it shows it in
 the mathematics.
 
+Table~\ref{tab:tab:convnext_run} is the run in Chapter~\ref{chap:residual}'s fields.
+
+\begin{table}[H]
+\centering
+\caption{ConvNeXt-T's run, in the fields of Table~\ref{tab:r34_run}.}
+\label{tab:tab:convnext_run}
+\small
+\begin{tabular}{@{}p{3.4cm} p{10.2cm}@{}}
+\textbf{Field} & \textbf{This chapter} \\[2pt]
+\hline \\[-6pt]
+Dataset & Imagenette, ten classes of ImageNet at $224 \times 224$ \\[3pt]
+Train / validation & 9,469 / 3,925 images \\[3pt]
+Network & ConvNeXt-T: eighteen blocks in four stages \\[3pt]
+Parameters & 27.83M \\[3pt]
+Epochs & 80 \\[3pt]
+Batch size & 32 \\[3pt]
+Optimizer & Adam at rate $0.001$, cosine decay after a 3-epoch warmup \\[3pt]
+Initialization & He, seeded \\[3pt]
+Hardware & one RTX 3060 \\[3pt]
+Time & about 68 seconds an epoch, 90 minutes \\[3pt]
+Result & 83.75\% top-1, 96.10\% top-5; the five seeds span 2.0 points of top-1 \\[3pt]
+\end{tabular}
+\end{table}
+
+\prosesection{What you just ran}
+\label{sec:convnext_example}
+
+
+ConvNeXt-T replaces the convolutional stages with
+\texttt{.convNextBlockCh} blocks at four widths ($96, 192, 384, 768$)
+and depths ($3, 3, 9, 3$), glued by downsample transitions
+(a \texttt{.layerNorm} $+$ a $2 \times 2$ stride-2 \texttt{.conv}). A $4 \times 4$ stride-4
+patchify stem and a global-average-pool head bracket the stack.
+Figure~\ref{fig:convnext_t_arch} is the network, and its inset shows one
+ConvNeXt block: an inverted bottleneck with a single
+LayerNorm and GELU, scaled by a learnable $\gamma$ before the residual
+add.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  >={Stealth[length=1.8mm]},
+  every node/.style={font=\sffamily\scriptsize},
+  col/.style    = {align=center, rounded corners=2pt, inner sep=2pt, minimum height=0.56cm, minimum width=6.7cm},
+  io/.style     = {col, draw=blue!55!black,   fill=blue!8},
+  convbn/.style = {col, draw=orange!65!black, fill=orange!12},
+  blk/.style    = {col, draw=brown!70!black,  fill=brown!12},
+  norm/.style   = {col, draw=teal!60!black,   fill=teal!10},
+  gap/.style    = {col, draw=purple!60!black, fill=purple!8},
+  head/.style   = {col, draw=red!60!black,    fill=red!8},
+  logits/.style = {col, draw=green!50!black,  fill=green!14, very thick},
+  arr/.style    = {->, thick, gray!60, shorten >=1pt, shorten <=1pt},
+  stage/.style  = {font=\sffamily\scriptsize\itshape, gray!55!black, anchor=west},
+]
+  \node[io]                          (input){Input \;\; $224\times224\times3$};
+  \node[norm, below=0.16cm of input] (stem) {\textbf{Conv $+$ LN} patchify $3\to96$, $4\times4$, /4 \;\; $56{\times}56$};
+  \node[blk, below=0.16cm of stem]   (c1)   {$3\times$ \textbf{ConvNeXt} block @\,96 \;\; $56{\times}56$};
+  \node[norm, below=0.16cm of c1]    (n1)   {downsample $96\to192$ (LN $+$ $2\times2$/2) \;\; $28{\times}28$};
+  \node[blk, below=0.16cm of n1]     (c2)   {$3\times$ \textbf{ConvNeXt} block @\,192 \;\; $28{\times}28$};
+  \node[norm, below=0.16cm of c2]    (n2)   {downsample $192\to384$ \;\; $14{\times}14$};
+  \node[blk, below=0.16cm of n2]     (c3)   {$9\times$ \textbf{ConvNeXt} block @\,384 \;\; $14{\times}14$};
+  \node[norm, below=0.16cm of c3]    (n3)   {downsample $384\to768$ \;\; $7{\times}7$};
+  \node[blk, below=0.16cm of n3]     (c4)   {$3\times$ \textbf{ConvNeXt} block @\,768 \;\; $7{\times}7$};
+  \node[gap, below=0.16cm of c4]     (g)    {global avg pool \;\; $7\times7\times768 \to 768$};
+  \node[norm, below=0.16cm of g]     (hl)   {LN $768$};
+  \node[head, below=0.16cm of hl]    (d)    {\textbf{Dense} $768\to10$ \;(identity)};
+  \node[logits, below=0.16cm of d]   (out)  {Logits \;\; 10 classes, softmax-CE};
+  \foreach \a/\b in {input/stem,stem/c1,c1/n1,n1/c2,c2/n2,n2/c3,c3/n3,n3/c4,c4/g,g/hl,hl/d,d/out}
+     \draw[arr](\a)--(\b);
+  \foreach \n/\k in {c1/1,c2/2,c3/3,c4/4}\node[stage] at ($(\n.east)+(0.30,0)$){stage \k};
+\end{tikzpicture}
+
+\vspace{0.45cm}
+
+\begin{tikzpicture}[
+  >={Stealth[length=1.6mm]},
+  every node/.style={font=\sffamily\scriptsize},
+  box/.style  = {align=center, rounded corners=2pt, inner sep=2.5pt, minimum height=0.58cm, draw=brown!70!black, fill=brown!12},
+  dot/.style  = {circle, draw=brown!70!black, fill=brown!16, inner sep=0pt, minimum size=0.42cm},
+  term/.style = {font=\sffamily\scriptsize\itshape, inner sep=1pt},
+  arr/.style  = {->, thick, gray!65, shorten >=1pt, shorten <=1pt},
+  skip/.style = {->, thick, brown!70!black, shorten >=1pt},
+]
+  \node[term] (x){$x$};
+  \node[box, right=0.4cm of x]  (dw){DW $7\!\times\!7$};
+  \node[box, right=0.32cm of dw](ln){LN};
+  \node[box, right=0.32cm of ln](ex){$1\!\times\!1$\\$\uparrow4\times$};
+  \node[box, right=0.32cm of ex](ge){GELU};
+  \node[box, right=0.32cm of ge](pr){$1\!\times\!1$\\proj};
+  \node[box, right=0.32cm of pr](ls){LayerScale\\$\gamma$};
+  \node[dot, right=0.4cm of ls] (sum){$+$};
+  \node[term, right=0.4cm of sum](y){$y$};
+  \foreach \a/\b in {x/dw,dw/ln,ln/ex,ex/ge,ge/pr,pr/ls,ls/sum,sum/y}\draw[arr](\a)--(\b);
+  \draw[skip] (x.north) .. controls +(0,0.95) and +(0,0.95) .. (sum.north)
+        node[midway, above, term, brown!70!black]{residual};
+  \node[term, below=0.16cm of ge, gray!55!black]{one ConvNeXt block: inverted bottleneck, one norm $+$ one activation};
+\end{tikzpicture}
+\caption{ConvNeXt-T: a patchify stem, four stages of ConvNeXt blocks joined by downsampling layers, and a pooled head. The inset is one ConvNeXt block.}
+\label{fig:convnext_t_arch}
+\end{figure}
+
+\prosesection{The verified trainer}
+
+The pattern is \S\ref{sec:verified_trainer_pattern}'s, minus
+\texttt{bnChannels}: there is no BatchNorm.
+
+\begin{verbatim}
+import LeanMlir.Verified.NetsCore
+import LeanMlir.Verified.Train
+
+-- 1. The network. `slug` names the committed render. No `bnChannels`:
+--    LayerNorm keeps no running statistics, so nothing has to be
+--    threaded from training into evaluation.
+def convnextVerified : VerifiedNetSpec where
+  name     := "ConvNeXt-T"
+  slug     := "convnext"
+  inC      := 3
+  imageH   := 224
+  imageW   := 224
+  data     := .imagenette
+  layers   := [
+    .conv 3 96 4 4, .layerNorm 96,       -- patchify 4x4/s4 + stem LN
+    .convNextBlockCh 96,  .convNextBlockCh 96,  .convNextBlockCh 96,
+    .layerNorm 96,  .conv 96 192 2 2,    -- downsample  96->192, 56->28
+    .convNextBlockCh 192, .convNextBlockCh 192, .convNextBlockCh 192,
+    .layerNorm 192, .conv 192 384 2 2,   -- downsample 192->384, 28->14
+    .convNextBlockCh 384, .convNextBlockCh 384, .convNextBlockCh 384,
+    .convNextBlockCh 384, .convNextBlockCh 384, .convNextBlockCh 384,
+    .convNextBlockCh 384, .convNextBlockCh 384, .convNextBlockCh 384,
+    .layerNorm 384, .conv 384 768 2 2,   -- downsample 384->768, 14->7
+    .convNextBlockCh 768, .convNextBlockCh 768, .convNextBlockCh 768,
+    .globalAvgPool, .layerNorm 768, .dense 768 10 ]   -- head: GAP -> LN -> dense
+  -- Stochastic depth, read only by the `*drop` variants: one global
+  -- block index over the eighteen blocks, keep_i = 1 - 0.1*i/17.
+  dropSites := Array.range 18
+  dropDenom := 17
+  dropRate  := 0.1
+-- 2. The schedule. ResNet-34's, MobileNetV2's and B0's, unchanged.
+def convnextAdamConfig : VerifiedConfig where
+  epochs    := 80
+  batchSize := 32
+-- 3. The entry point: AdamW, cosine with a 3-epoch warmup, baseLR 1e-3.
+--    The EMA decay, the drop rate and the micro-batch are env knobs.
+def runConvNeXtAdam (argv : List String) : IO Unit := do
+  let variant := (← IO.getEnv "LEAN_MLIR_VARIANT").getD "adam"
+  let bs := ((← IO.getEnv "LEAN_MLIR_BATCH").bind (·.toNat?)).getD
+              convnextAdamConfig.batchSize
+  let emaDecay := match (← IO.getEnv "LEAN_MLIR_EMA_DECAY_U").bind (·.toNat?) with
+    | some u => u.toFloat * 1e-6
+    | none   => 0.9999
+  let dropNet := match (← IO.getEnv "LEAN_MLIR_DROP_RATE_U").bind (·.toNat?) with
+    | some u => { convnextVerified.toNet with
+                  dropKeeps := convnextVerified.dropKeepsAt (u.toFloat * 1e-6) }
+    | none   => convnextVerified.toNet
+  dropNet.trainAdamSched { convnextAdamConfig with batchSize := bs }
+    (argv.head?.getD "data") 0.001 0.9 0.999 3 variant 0.0 1.0 emaDecay
+def main (argv : List String) : IO Unit := runConvNeXtAdam argv
+\end{verbatim}
+
+\noindent The structure follows the paper's macro-design prescription:
+4 stages with block counts $(3, 3, 9, 3)$ and channels doubling on
+every downsample $(96 \to 192 \to 384 \to 768)$, with the heavy
+9-block stage at the $14 \times 14$ / 384-channel resolution. The stem
+is a $4 \times 4$ stride-4 conv (mirrored from ViT's patch-embed), not
+the $7 \times 7$ stride-2 stem of a ResNet, and that is one of the nine
+modernization items listed at the top of the chapter. The base recipe --- AdamW at $10^{-3}$, cosine with a three-epoch warmup,
+weight decay $10^{-4}$, label smoothing $0.1$ --- is Chapter~\ref{chap:residual}'s
+(\S\ref{sec:r34_ablation} measures each knob), so the comparison across
+architectures is of the architecture.
+
+\textbf{\texttt{.convNextBlockCh c} is one block per line, eighteen of
+them.} \texttt{Ch} names the norm: the LayerNorm inside the block reduces over
+the \texttt{c} channels at each spatial position, which is ConvNeXt's
+real normalization rather than the scalar reduction the bare name
+suggests.
+
+\textbf{The arm, and the one tensor with no partner.}
+
+\begin{verbatim}
+  | layerNorm d      => #[(#[d],1),(#[d],2)]           -- gamma, beta
+  | convNextBlockCh c =>
+    #[(#[c,1,7,7],0),(#[c],2),(#[c],1),(#[c],2),       -- dw 7x7 + LN(gamma,beta)
+      (#[4*c,c,1,1],0),(#[4*c],2),                     -- expand 1x1 (4x)
+      (#[c,4*c,1,1],0),(#[c],2),                       -- project 1x1
+      (#[c],3)]                                        -- layer scale, init 1e-6
+\end{verbatim}
+
+\noindent Eight of those nine tensors pair off into weight-and-bias or
+$\gamma$-and-$\beta$. The ninth, the trailing \texttt{(\#[c],3)}, has no
+partner: layer scale is a single learned per-channel multiplier with
+nothing added after it, and kind 3 is its own initializer, the paper's
+$10^{-6}$, so a fresh block starts near the identity on its residual
+branch. It is the smallest parameter in the chapter and the one whose
+backward is a pure diagonal.
+
+\textbf{The paper's init is built for a longer schedule than this one.}
+With $\gamma$ at $10^{-6}$ every residual branch's gradient is scaled by
+$\gamma$, so the branches train late, and 9,469 images over 80 epochs do not
+make the time up. The init belongs to the recipe it was designed for, 300
+epochs on 1.28M images, where a late start costs nothing, and
+\S\ref{sec:convnext_imagenet} is that regime. The book keeps the paper's
+value because it is the paper's and the JAX reference's, and
+\S\ref{sec:convnext_results} counts it among the reasons this run lands where
+it does.
+
+\textbf{The stem and the downsamples are spelled out, not packaged.} A
+\texttt{.convNextDownsample 96 192} is two entries here, a
+\texttt{.layerNorm 96} and a \texttt{.conv 96 192 2 2}, and the patchify
+stem is likewise a \texttt{.conv} followed by a \texttt{.layerNorm}. The
+spec's job is the parameter layout, so it names weights.
+
+\textbf{182 parameter tensors, 27,827,818 scalars.}
+\texttt{convnextVerified.toSpecs} is kernel-\texttt{\#guard}ed against
+\texttt{ConvNeXtLayout.specs}, an independently audited hand-list, and
+the ImageNet spec of \S\ref{sec:convnext_imagenet} is pinned to this one
+at everything but its head. At 1000 classes the count is 28,589,128,
+which is \texttt{timm}'s figure for \texttt{convnext\_tiny} exactly.
+
+\textbf{Twenty-three LayerNorms are the entire hypothesis budget.} One in
+the stem, one per block, one per downsample, and one on the head between
+the pool and the classifier.
+Theorems~\ref{thm:chanLNTensor3HasVJP} and \ref{thm:layerNormVecHasVJP}
+want $\varepsilon > 0$ at each, and
+those 23 positivities are the only assumptions anywhere in the chain.
+
+\section{The new layer and its VJP}
+\label{sec:convnext_vjp}
+
 \prosesection{Two new primitives}
 
 ConvNeXt requires two activations / normalizations that the
@@ -12009,16 +12327,15 @@ the GELU smoothness.
 
 With a modernized convnet backbone, the dominant axis of
 variation between runs becomes the training recipe, not
-the architecture. The example section below makes that
+the architecture. \S\ref{sec:convnext_results} makes that
 concrete. \S\ref{sec:convnext_imagenet}
 puts the full recipe side-by-side with the 2018
 ResNet-34 recipe of
 Chapter~\ref{chap:residual}, knob by knob: the four-year jump in
 how convnets are trained, on one page.
 
-\section{The theorems}
 
-Figure~\ref{fig:depgraph_layernorm} is the dependency graph of this section.
+Figure~\ref{fig:depgraph_layernorm} is the dependency graph of the chapter's statements, these and the train step's.
 
 \begin{figure}[H]
 \centering
@@ -12179,6 +12496,17 @@ derivative the fundamental theorem of calculus supplies. \Qed{}
 \end{enumerate}
 \end{proof}
 
+\noindent In Lean it is BatchNorm's record, because the forward is BatchNorm's by
+definition:
+
+\begin{verbatim}
+noncomputable def layerNormHasVJP (n : Nat) (ε γ β : ℝ) (hε : 0 < ε) :
+    HasVJP (layerNormForward n ε γ β) := by
+  -- layerNormForward is definitionally bnForward, so the BN VJP works as-is.
+  show HasVJP (bnForward n ε γ β)
+  exact bnHasVJP n ε γ β hε
+\end{verbatim}
+
 \begin{theorem}[Channel-LayerNorm VJP]
   \label{thm:chanLNTensor3HasVJP}
   \lean{Proofs.chanLNTensor3HasVJP}
@@ -12233,6 +12561,16 @@ back, reassociate back; see \leandocref{Proofs.chanLNTensor3HasVJP}.
     Swish, h-swish: diagonal Jacobian \(\Rightarrow\) one-step VJP.}
 \end{enumerate}
 \end{proof}
+
+\noindent In Lean, one record for both forms:
+
+\begin{verbatim}
+noncomputable def hasVJP (gf : GeluForm) (n : Nat) : HasVJP (gf.map n) where
+  backward := fun x dy i => dy i * gf.scalarDeriv (x i)
+  correct := by
+    intro x dy i
+    simp [pdiv_map, mul_comm]
+\end{verbatim}
 
 \begin{theorem}[The exact GELU as computed]
   \label{thm:geluErf_as_computed}
@@ -12365,6 +12703,63 @@ $5\times5$ and $3\times3$ (\texttt{padOdd}), which computes the same forward
 writes for a strided backward.
 \end{proof}
 
+\section{MLIR: Layer scale}
+
+Layer scale is a per-channel learnable diagonal,
+$\mathrm{layerScale}(\gamma, x) = \gamma \odot x$, and it is the simplest
+operator in this series. Its Jacobian is diagonal, so it is its own adjoint:
+\texttt{layerScaleHasVJP} proves $\mathrm{back}(x, dy) = \gamma \odot dy$,
+the backward multiplying by the same $\gamma$ the forward did. There is
+nothing to bridge past that identity, so the emitted graph is two
+\texttt{multiply}s against one tensor. Here they are in
+\texttt{verified\_mlir/convnext\_adam\_train\_step.mlir}, at the last
+block of the fourth stage (\texttt{s3b2}, stages counted from zero: 768 channels at $7\times7$,
+batch 32; SSA names the artifact's, lines wrapped):
+
+\begin{verbatim}
+%v1445 = stablehlo.broadcast_in_dim %s3b2lg, dims = [1]
+      : (tensor<768xf32>) -> tensor<32x768x7x7xf32>
+%v1446 = stablehlo.multiply %v1444, %v1445 : tensor<32x768x7x7xf32>
+// ...
+%v1450 = stablehlo.add %v1448, %v1449 : tensor<32x768x7x7xf32>
+// ...
+%v1561 = stablehlo.broadcast_in_dim %s3b2lg, dims = [1]
+      : (tensor<768xf32>) -> tensor<32x768x7x7xf32>
+%v1562 = stablehlo.multiply %v1560, %v1561 : tensor<32x768x7x7xf32>
+\end{verbatim}
+
+\noindent The forward broadcasts $\gamma$ (\texttt{\%s3b2lg}) along the
+channel axis and multiplies it into the projection's output
+\texttt{\%v1444} (\texttt{\%v1446}); \texttt{\%v1450} is the identity
+skip, the residual fan-in of Theorem~\ref{thm:residualHasVJP}. The
+backward broadcasts the same $\gamma$ again and multiplies it into the
+block's output cotangent \texttt{\%v1560} (\texttt{\%v1562}): a diagonal
+map is its own transpose, so its VJP is itself, and the two
+\texttt{multiply}s are the same operation against the same tensor.
+\texttt{cnxBlockCotInB\_eq\_vjp} is the theorem that the block's
+backward, this multiply and the GELU, LayerNorm and convolution backwards
+below it, denotes the certified block VJP, and
+Theorem~\ref{thm:convnext_step_tie} threads it through the eighteen
+blocks. One note on \texttt{\%v1560}: this is the last block, so
+its output cotangent comes down from the head, and the
+global-average-pool backward there is the one hand-written region of the
+file, declared in the file's own header comment.
+\texttt{cnxHeadDyB\_eq\_vjp} states the value that region must compute;
+that its text does is trusted, as the printer's text is. The GELU,
+LayerNorm, and convolution backwards around the multiply reuse their
+bridges. Every one holds at every input (the only hypothesis anywhere is
+LayerNorm's $\epsilon > 0$): ConvNeXt has no operator with a corner, and neither
+do EfficientNet-B0 and the Vision Transformer, the two other chapter nets
+whose whole-network VJP needs only $\epsilon > 0$. The full block is
+$\mathrm{residual}(\mathrm{layerScale} \circ \mathrm{project} \circ
+\mathrm{gelu} \circ \mathrm{expand} \circ \mathrm{LN} \circ
+\mathrm{depthwise})$, composed by \texttt{convNextBlockHasVJP}.
+
+\section{The train step}
+\label{sec:convnext_step}
+
+The remaining statements of Chapter~\ref{chap:residual}'s ladder, for ConvNeXt-T.
+
 \begin{theorem}[Emitted train step is the certified step]
   \label{thm:convnext_step_tie}
   \lean{Proofs.CnxTieGB.cnx_net_tiedGB, Proofs.CnxTieGB.cnxBlockCotInB_eq_vjp,
@@ -12451,209 +12846,7 @@ backwards (Theorem~\ref{thm:hasGradAt_comp}, once per stage); see
 \leandocref{Proofs.CnxTieGB.cnx\_net\_lossGrad}.
 \end{proof}
 
-\section{Example: ConvNeXt-T on Imagenette}
-\label{sec:convnext_example}
-
-\subsection*{The architecture}
-
-ConvNeXt-T replaces the convolutional stages with
-\texttt{.convNextBlockCh} blocks at four widths ($96, 192, 384, 768$)
-and depths ($3, 3, 9, 3$), glued by downsample transitions
-(a \texttt{.layerNorm} $+$ a $2 \times 2$ stride-2 \texttt{.conv}). A $4 \times 4$ stride-4
-patchify stem and a global-average-pool head bracket the stack.
-Figure~\ref{fig:convnext_t_arch} is the network, and its inset shows one
-ConvNeXt block: an inverted bottleneck with a single
-LayerNorm and GELU, scaled by a learnable $\gamma$ before the residual
-add.
-
-\begin{figure}[H]
-\centering
-\begin{tikzpicture}[
-  >={Stealth[length=1.8mm]},
-  every node/.style={font=\sffamily\scriptsize},
-  col/.style    = {align=center, rounded corners=2pt, inner sep=2pt, minimum height=0.56cm, minimum width=6.7cm},
-  io/.style     = {col, draw=blue!55!black,   fill=blue!8},
-  convbn/.style = {col, draw=orange!65!black, fill=orange!12},
-  blk/.style    = {col, draw=brown!70!black,  fill=brown!12},
-  norm/.style   = {col, draw=teal!60!black,   fill=teal!10},
-  gap/.style    = {col, draw=purple!60!black, fill=purple!8},
-  head/.style   = {col, draw=red!60!black,    fill=red!8},
-  logits/.style = {col, draw=green!50!black,  fill=green!14, very thick},
-  arr/.style    = {->, thick, gray!60, shorten >=1pt, shorten <=1pt},
-  stage/.style  = {font=\sffamily\scriptsize\itshape, gray!55!black, anchor=west},
-]
-  \node[io]                          (input){Input \;\; $224\times224\times3$};
-  \node[norm, below=0.16cm of input] (stem) {\textbf{Conv $+$ LN} patchify $3\to96$, $4\times4$, /4 \;\; $56{\times}56$};
-  \node[blk, below=0.16cm of stem]   (c1)   {$3\times$ \textbf{ConvNeXt} block @\,96 \;\; $56{\times}56$};
-  \node[norm, below=0.16cm of c1]    (n1)   {downsample $96\to192$ (LN $+$ $2\times2$/2) \;\; $28{\times}28$};
-  \node[blk, below=0.16cm of n1]     (c2)   {$3\times$ \textbf{ConvNeXt} block @\,192 \;\; $28{\times}28$};
-  \node[norm, below=0.16cm of c2]    (n2)   {downsample $192\to384$ \;\; $14{\times}14$};
-  \node[blk, below=0.16cm of n2]     (c3)   {$9\times$ \textbf{ConvNeXt} block @\,384 \;\; $14{\times}14$};
-  \node[norm, below=0.16cm of c3]    (n3)   {downsample $384\to768$ \;\; $7{\times}7$};
-  \node[blk, below=0.16cm of n3]     (c4)   {$3\times$ \textbf{ConvNeXt} block @\,768 \;\; $7{\times}7$};
-  \node[gap, below=0.16cm of c4]     (g)    {global avg pool \;\; $7\times7\times768 \to 768$};
-  \node[norm, below=0.16cm of g]     (hl)   {LN $768$};
-  \node[head, below=0.16cm of hl]    (d)    {\textbf{Dense} $768\to10$ \;(identity)};
-  \node[logits, below=0.16cm of d]   (out)  {Logits \;\; 10 classes, softmax-CE};
-  \foreach \a/\b in {input/stem,stem/c1,c1/n1,n1/c2,c2/n2,n2/c3,c3/n3,n3/c4,c4/g,g/hl,hl/d,d/out}
-     \draw[arr](\a)--(\b);
-  \foreach \n/\k in {c1/1,c2/2,c3/3,c4/4}\node[stage] at ($(\n.east)+(0.30,0)$){stage \k};
-\end{tikzpicture}
-
-\vspace{0.45cm}
-
-\begin{tikzpicture}[
-  >={Stealth[length=1.6mm]},
-  every node/.style={font=\sffamily\scriptsize},
-  box/.style  = {align=center, rounded corners=2pt, inner sep=2.5pt, minimum height=0.58cm, draw=brown!70!black, fill=brown!12},
-  dot/.style  = {circle, draw=brown!70!black, fill=brown!16, inner sep=0pt, minimum size=0.42cm},
-  term/.style = {font=\sffamily\scriptsize\itshape, inner sep=1pt},
-  arr/.style  = {->, thick, gray!65, shorten >=1pt, shorten <=1pt},
-  skip/.style = {->, thick, brown!70!black, shorten >=1pt},
-]
-  \node[term] (x){$x$};
-  \node[box, right=0.4cm of x]  (dw){DW $7\!\times\!7$};
-  \node[box, right=0.32cm of dw](ln){LN};
-  \node[box, right=0.32cm of ln](ex){$1\!\times\!1$\\$\uparrow4\times$};
-  \node[box, right=0.32cm of ex](ge){GELU};
-  \node[box, right=0.32cm of ge](pr){$1\!\times\!1$\\proj};
-  \node[box, right=0.32cm of pr](ls){LayerScale\\$\gamma$};
-  \node[dot, right=0.4cm of ls] (sum){$+$};
-  \node[term, right=0.4cm of sum](y){$y$};
-  \foreach \a/\b in {x/dw,dw/ln,ln/ex,ex/ge,ge/pr,pr/ls,ls/sum,sum/y}\draw[arr](\a)--(\b);
-  \draw[skip] (x.north) .. controls +(0,0.95) and +(0,0.95) .. (sum.north)
-        node[midway, above, term, brown!70!black]{residual};
-  \node[term, below=0.16cm of ge, gray!55!black]{one ConvNeXt block: inverted bottleneck, one norm $+$ one activation};
-\end{tikzpicture}
-\caption{ConvNeXt-T: a patchify stem, four stages of ConvNeXt blocks joined by downsampling layers, and a pooled head. The inset is one ConvNeXt block.}
-\label{fig:convnext_t_arch}
-\end{figure}
-
-\subsection*{The verified trainer}
-
-The pattern is \S\ref{sec:verified_trainer_pattern}'s, minus
-\texttt{bnChannels}: there is no BatchNorm.
-
-\begin{verbatim}
-import LeanMlir.Verified.NetsCore
-import LeanMlir.Verified.Train
-
--- 1. The network. `slug` names the committed render. No `bnChannels`:
---    LayerNorm keeps no running statistics, so nothing has to be
---    threaded from training into evaluation.
-def convnextVerified : VerifiedNetSpec where
-  name     := "ConvNeXt-T"
-  slug     := "convnext"
-  inC      := 3
-  imageH   := 224
-  imageW   := 224
-  data     := .imagenette
-  layers   := [
-    .conv 3 96 4 4, .layerNorm 96,       -- patchify 4x4/s4 + stem LN
-    .convNextBlockCh 96,  .convNextBlockCh 96,  .convNextBlockCh 96,
-    .layerNorm 96,  .conv 96 192 2 2,    -- downsample  96->192, 56->28
-    .convNextBlockCh 192, .convNextBlockCh 192, .convNextBlockCh 192,
-    .layerNorm 192, .conv 192 384 2 2,   -- downsample 192->384, 28->14
-    .convNextBlockCh 384, .convNextBlockCh 384, .convNextBlockCh 384,
-    .convNextBlockCh 384, .convNextBlockCh 384, .convNextBlockCh 384,
-    .convNextBlockCh 384, .convNextBlockCh 384, .convNextBlockCh 384,
-    .layerNorm 384, .conv 384 768 2 2,   -- downsample 384->768, 14->7
-    .convNextBlockCh 768, .convNextBlockCh 768, .convNextBlockCh 768,
-    .globalAvgPool, .layerNorm 768, .dense 768 10 ]   -- head: GAP -> LN -> dense
-  -- Stochastic depth, read only by the `*drop` variants: one global
-  -- block index over the eighteen blocks, keep_i = 1 - 0.1*i/17.
-  dropSites := Array.range 18
-  dropDenom := 17
-  dropRate  := 0.1
--- 2. The schedule. ResNet-34's, MobileNetV2's and B0's, unchanged.
-def convnextAdamConfig : VerifiedConfig where
-  epochs    := 80
-  batchSize := 32
--- 3. The entry point: AdamW, cosine with a 3-epoch warmup, baseLR 1e-3.
---    The EMA decay, the drop rate and the micro-batch are env knobs.
-def runConvNeXtAdam (argv : List String) : IO Unit := do
-  let variant := (← IO.getEnv "LEAN_MLIR_VARIANT").getD "adam"
-  let bs := ((← IO.getEnv "LEAN_MLIR_BATCH").bind (·.toNat?)).getD
-              convnextAdamConfig.batchSize
-  let emaDecay := match (← IO.getEnv "LEAN_MLIR_EMA_DECAY_U").bind (·.toNat?) with
-    | some u => u.toFloat * 1e-6
-    | none   => 0.9999
-  let dropNet := match (← IO.getEnv "LEAN_MLIR_DROP_RATE_U").bind (·.toNat?) with
-    | some u => { convnextVerified.toNet with
-                  dropKeeps := convnextVerified.dropKeepsAt (u.toFloat * 1e-6) }
-    | none   => convnextVerified.toNet
-  dropNet.trainAdamSched { convnextAdamConfig with batchSize := bs }
-    (argv.head?.getD "data") 0.001 0.9 0.999 3 variant 0.0 1.0 emaDecay
-def main (argv : List String) : IO Unit := runConvNeXtAdam argv
-\end{verbatim}
-
-\noindent The structure follows the paper's macro-design prescription:
-4 stages with block counts $(3, 3, 9, 3)$ and channels doubling on
-every downsample $(96 \to 192 \to 384 \to 768)$, with the heavy
-9-block stage at the $14 \times 14$ / 384-channel resolution. The stem
-is a $4 \times 4$ stride-4 conv (mirrored from ViT's patch-embed), not
-the $7 \times 7$ stride-2 stem of a ResNet, and that is one of the nine
-modernization items listed at the top of the chapter. The base recipe --- AdamW at $10^{-3}$, cosine with a three-epoch warmup,
-weight decay $10^{-4}$, label smoothing $0.1$ --- is Chapter~\ref{chap:residual}'s
-(\S\ref{sec:r34_ablation} measures each knob), so the comparison across
-architectures is of the architecture.
-
-\textbf{\texttt{.convNextBlockCh c} is one block per line, eighteen of
-them.} \texttt{Ch} names the norm: the LayerNorm inside the block reduces over
-the \texttt{c} channels at each spatial position, which is ConvNeXt's
-real normalization rather than the scalar reduction the bare name
-suggests.
-
-\textbf{The arm, and the one tensor with no partner.}
-
-\begin{verbatim}
-  | layerNorm d      => #[(#[d],1),(#[d],2)]           -- gamma, beta
-  | convNextBlockCh c =>
-    #[(#[c,1,7,7],0),(#[c],2),(#[c],1),(#[c],2),       -- dw 7x7 + LN(gamma,beta)
-      (#[4*c,c,1,1],0),(#[4*c],2),                     -- expand 1x1 (4x)
-      (#[c,4*c,1,1],0),(#[c],2),                       -- project 1x1
-      (#[c],3)]                                        -- layer scale, init 1e-6
-\end{verbatim}
-
-\noindent Eight of those nine tensors pair off into weight-and-bias or
-$\gamma$-and-$\beta$. The ninth, the trailing \texttt{(\#[c],3)}, has no
-partner: layer scale is a single learned per-channel multiplier with
-nothing added after it, and kind 3 is its own initializer, the paper's
-$10^{-6}$, so a fresh block starts near the identity on its residual
-branch. It is the smallest parameter in the chapter and the one whose
-backward is a pure diagonal.
-
-\textbf{The paper's init is built for a longer schedule than this one.}
-With $\gamma$ at $10^{-6}$ every residual branch's gradient is scaled by
-$\gamma$, so the branches train late, and 9,469 images over 80 epochs do not
-make the time up. The init belongs to the recipe it was designed for, 300
-epochs on 1.28M images, where a late start costs nothing, and
-\S\ref{sec:convnext_imagenet} is that regime. The book keeps the paper's
-value because it is the paper's and the JAX reference's, and
-\S\ref{sec:convnext_results} counts it among the reasons this run lands where
-it does.
-
-\textbf{The stem and the downsamples are spelled out, not packaged.} A
-\texttt{.convNextDownsample 96 192} is two entries here, a
-\texttt{.layerNorm 96} and a \texttt{.conv 96 192 2 2}, and the patchify
-stem is likewise a \texttt{.conv} followed by a \texttt{.layerNorm}. The
-spec's job is the parameter layout, so it names weights.
-
-\textbf{182 parameter tensors, 27,827,818 scalars.}
-\texttt{convnextVerified.toSpecs} is kernel-\texttt{\#guard}ed against
-\texttt{ConvNeXtLayout.specs}, an independently audited hand-list, and
-the ImageNet spec of \S\ref{sec:convnext_imagenet} is pinned to this one
-at everything but its head. At 1000 classes the count is 28,589,128,
-which is \texttt{timm}'s figure for \texttt{convnext\_tiny} exactly.
-
-\textbf{Twenty-three LayerNorms are the entire hypothesis budget.} One in
-the stem, one per block, one per downsample, and one on the head between
-the pool and the classifier.
-Theorems~\ref{thm:chanLNTensor3HasVJP} and \ref{thm:layerNormVecHasVJP}
-want $\varepsilon > 0$ at each, and
-those 23 positivities are the only assumptions anywhere in the chain.
-
-\subsection*{Results}
+\section{Results}
 \label{sec:convnext_results}
 
 The largest convnet in the column is last among them, and by a clear
@@ -12691,58 +12884,6 @@ BatchNorms, and an MBConv adds the squeeze-excitation pair on top. One
 normalization per block instead of one per layer was item seven on the
 modernization list, and it is visible in the file size.
 
-
-\section{MLIR: Layer scale}
-
-Layer scale is a per-channel learnable diagonal,
-$\mathrm{layerScale}(\gamma, x) = \gamma \odot x$, and it is the simplest
-operator in this series. Its Jacobian is diagonal, so it is its own adjoint:
-\texttt{layerScaleHasVJP} proves $\mathrm{back}(x, dy) = \gamma \odot dy$,
-the backward multiplying by the same $\gamma$ the forward did. There is
-nothing to bridge past that identity, so the emitted graph is two
-\texttt{multiply}s against one tensor. Here they are in
-\texttt{verified\_mlir/convnext\_adam\_train\_step.mlir}, at the last
-block of the fourth stage (\texttt{s3b2}, stages counted from zero: 768 channels at $7\times7$,
-batch 32; SSA names the artifact's, lines wrapped):
-
-\begin{verbatim}
-%v1445 = stablehlo.broadcast_in_dim %s3b2lg, dims = [1]
-      : (tensor<768xf32>) -> tensor<32x768x7x7xf32>
-%v1446 = stablehlo.multiply %v1444, %v1445 : tensor<32x768x7x7xf32>
-// ...
-%v1450 = stablehlo.add %v1448, %v1449 : tensor<32x768x7x7xf32>
-// ...
-%v1561 = stablehlo.broadcast_in_dim %s3b2lg, dims = [1]
-      : (tensor<768xf32>) -> tensor<32x768x7x7xf32>
-%v1562 = stablehlo.multiply %v1560, %v1561 : tensor<32x768x7x7xf32>
-\end{verbatim}
-
-\noindent The forward broadcasts $\gamma$ (\texttt{\%s3b2lg}) along the
-channel axis and multiplies it into the projection's output
-\texttt{\%v1444} (\texttt{\%v1446}); \texttt{\%v1450} is the identity
-skip, the residual fan-in of Theorem~\ref{thm:residualHasVJP}. The
-backward broadcasts the same $\gamma$ again and multiplies it into the
-block's output cotangent \texttt{\%v1560} (\texttt{\%v1562}): a diagonal
-map is its own transpose, so its VJP is itself, and the two
-\texttt{multiply}s are the same operation against the same tensor.
-\texttt{cnxBlockCotInB\_eq\_vjp} is the theorem that the block's
-backward, this multiply and the GELU, LayerNorm and convolution backwards
-below it, denotes the certified block VJP, and
-Theorem~\ref{thm:convnext_step_tie} threads it through the eighteen
-blocks. One note on \texttt{\%v1560}: this is the last block, so
-its output cotangent comes down from the head, and the
-global-average-pool backward there is the one hand-written region of the
-file, declared in the file's own header comment.
-\texttt{cnxHeadDyB\_eq\_vjp} states the value that region must compute;
-that its text does is trusted, as the printer's text is. The GELU,
-LayerNorm, and convolution backwards around the multiply reuse their
-bridges. Every one holds at every input (the only hypothesis anywhere is
-LayerNorm's $\epsilon > 0$): ConvNeXt has no operator with a corner, and neither
-do EfficientNet-B0 and the Vision Transformer, the two other chapter nets
-whose whole-network VJP needs only $\epsilon > 0$. The full block is
-$\mathrm{residual}(\mathrm{layerScale} \circ \mathrm{project} \circ
-\mathrm{gelu} \circ \mathrm{expand} \circ \mathrm{LN} \circ
-\mathrm{depthwise})$, composed by \texttt{convNextBlockHasVJP}.
 
 \section{ImageNet recipe}
 
