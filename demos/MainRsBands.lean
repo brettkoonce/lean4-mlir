@@ -12,7 +12,7 @@ public import LeanMlir.SmallClassifier
     EuroSAT is 27,000 64 × 64 Sentinel-2 L1C chips over 34 European countries, ten
     land-cover classes, all 13 bands (443–2190 nm); `scripts/datasets/preprocess_rs_eurosat.py`
     writes them as f32 `[N, 13, 64, 64]` records, per-band standardised. The net is
-    chapter 4's CIFAR-CNN8-wide-BN (`cifar8w`, the GW demo's) with a `C`-channel stem,
+    chapter 5's CIFAR-CNN8-wide-BN (`cifar8w`, the GW demo's) with a `C`-channel stem,
     where `C` and which planes feed it are the ARM: `rgb` (B04 B03 B02), `rgbn` (+ B08),
     `ms10` (the ten 10 m / 20 m bands), `all` (13), `ir` (red edge, NIR and SWIR — no
     visible light). Every arm gathers its planes out of the same 13-plane records by
@@ -60,7 +60,7 @@ def planesOf (arm : String) : Option (Array Nat) :=
   | "ir"   => some #[4, 5, 6, 7, 12, 10, 11]
   | _ => none
 
-/-- Chapter 4's CIFAR-CNN8-wide-BN verbatim: eight convolutions in four conv-conv-pool
+/-- Chapter 5's CIFAR-CNN8-wide-BN verbatim: eight convolutions in four conv-conv-pool
     stages at 16, 16, 32, 32 channels into the 2 × 512 head; only the stem's input
     channels and the output width change (flatten = 32 × 4 × 4 = 512). -/
 def cifar8w (arm : String) (C nOut : Nat) : NetSpec :=

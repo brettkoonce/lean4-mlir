@@ -7,13 +7,13 @@ public import LeanMlir.Verified.Train
 
 /-! # `cifar8wb-bn-ablation` — wide head, BATCHED render, BatchNorm, f32 and bf16
 
-Chapter 4's **Lever 3 on the normalized net**. The 27 bf16 ops are batched-only, and
+Chapter 5's **Lever 3 on the normalized net**. The 27 bf16 ops are batched-only, and
 `cifar8BnTrainStepBText` renders the BN net in the batched family, so bf16 reaches all 23
 convolutions — forward, input-VJP and weight gradients.
 
 **Six arms, three optimizers × two precisions**, from ONE renderer: precision is the only thing
 that moves inside a pair. BatchNorm itself stays f32 and per-example in both arms — that is
-mixed precision as every ImageNet net in this repo practises it, and it is the recipe Chapter 5
+mixed precision as every ImageNet net in this repo practises it, and it is the recipe Chapter 6
 actually uses.
 
 Same hyperparameters as `cifar8w-bn-ablation`: SGD lr 0.1, Nesterov μ0.9 lr 0.02, AdamW lr 1e-3,

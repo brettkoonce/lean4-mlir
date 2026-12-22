@@ -5,7 +5,7 @@ import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 
 @[expose] public section
 
-/-! # The chapter-net graphs and their printers (chapters 1–4)
+/-! # The chapter-net graphs and their printers (chapters 2–5)
 
 The whole-net forward (and, for the MLP and the MNIST CNN, backward) `SHlo` graphs of the
 book's small nets, and the `renderModule` printers that write the committed
@@ -13,12 +13,12 @@ book's small nets, and the `renderModule` printers that write the committed
 
 | net | graph | printer |
 |---|---|---|
-| linear (ch 1) | `fwdGraph`, `lossCotGraph` (in `StableHLO`) | `linearFwdModuleV`, `linearTrainStepModuleV` |
-| MLP (ch 2) | `mlpFwdGraph`, `mlpBackGraph` | `mlpFwdModuleV` |
-| MNIST CNN (ch 3) | `cnnFwdGraph`, `cnnBackGraph` | `cnnFwdModuleV` |
-| CIFAR CNN (ch 4) | `cifarFwdGraph`, `cifar8FwdGraph`, `cifar8BnFwdGraph` | `cifarFwdModuleV`, `cifar8FwdModuleV`, `cifar8BnFwdModuleV` |
+| linear (ch 2) | `fwdGraph`, `lossCotGraph` (in `StableHLO`) | `linearFwdModuleV`, `linearTrainStepModuleV` |
+| MLP (ch 3) | `mlpFwdGraph`, `mlpBackGraph` | `mlpFwdModuleV` |
+| MNIST CNN (ch 4) | `cnnFwdGraph`, `cnnBackGraph` | `cnnFwdModuleV` |
+| CIFAR CNN (ch 5) | `cifarFwdGraph`, `cifar8FwdGraph`, `cifar8BnFwdGraph` | `cifarFwdModuleV`, `cifar8FwdModuleV`, `cifar8BnFwdModuleV` |
 
-The MLP graphs' faithfulness theorems are here; that the chapter 3–4 graphs denote their nets is
+The MLP graphs' faithfulness theorems are here; that the chapter 4–5 graphs denote their nets is
 `ChapterGraphTies`, since the IR imports no net. The op vocabulary, `den`, `pretty`
 and `renderModule` are `StableHLO` / `StableHLO.Pretty`, which the batched ImageNet nets share,
 so an edit to a chapter net stays out of their rebuild.
@@ -30,7 +30,7 @@ namespace StableHLO
 variable {e₀ e₁ e₂ e₃ : Nat}
 
 -- ════════════════════════════════════════════════════════════════
--- § Chapter 2 — the MLP
+-- § Chapter 3 — the MLP
 -- ════════════════════════════════════════════════════════════════
 
 /-- Whole-MLP **forward** graph `dense W₂ ∘ relu ∘ dense W₁ ∘ relu ∘ dense W₀`. -/
@@ -68,7 +68,7 @@ theorem mlpBackGraph_faithful (W₀ : Mat e₀ e₁) (b₀ : Vec e₁) (W₁ : M
   rfl
 
 -- ════════════════════════════════════════════════════════════════
--- § Chapters 3–4 — the MNIST and CIFAR CNNs
+-- § Chapters 4–5 — the MNIST and CIFAR CNNs
 -- ════════════════════════════════════════════════════════════════
 
 /-- Whole MNIST-CNN **forward** graph:
@@ -86,9 +86,9 @@ def cnnFwdGraph {ic c h w d1 nClasses kH kW : Nat}
             (.reluF (.flatConvF (h := 2*h) (w := 2*w) "%W1" "%b1" W₁ b₁
               (.operand "%x" x))))))))))
 
-/-- Whole **CIFAR-CNN forward** graph (Chapter 4): two conv→relu→conv→relu→maxPool
+/-- Whole **CIFAR-CNN forward** graph (Chapter 5): two conv→relu→conv→relu→maxPool
     stages (channels `ic→c1→c1`, then `c1→c2→c2`) then `dense→relu→dense→relu→dense`.
-    The Chapter-4 peer of `cnnFwdGraph`. -/
+    The Chapter-5 peer of `cnnFwdGraph`. -/
 def cifarFwdGraph {ic c1 c2 h w d1 nClasses kH kW : Nat}
     (W₁ : Kernel4 c1 ic kH kW) (b₁ : Vec c1) (W₂ : Kernel4 c1 c1 kH kW) (b₂ : Vec c1)
     (W₃ : Kernel4 c2 c1 kH kW) (b₃ : Vec c2) (W₄ : Kernel4 c2 c2 kH kW) (b₄ : Vec c2)

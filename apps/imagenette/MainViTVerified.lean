@@ -7,7 +7,7 @@ public import LeanMlir.Verified.Train
 
 /-! # `vit-verified` — train ViT-Tiny on the VERIFIED-rendered codegen
 
-Chapter 10: the Vision Transformer (Dosovitskiy et al. 2021) on IMAGENETTE 224×224, patch-16:
+Chapter 11: the Vision Transformer (Dosovitskiy et al. 2021) on IMAGENETTE 224×224, patch-16:
 
   16×16-s16 conv patch embed (3→192) → flatten 196 patches → prepend CLS → +positional embed
   (197 tokens) → 12× pre-norm transformer block (dim 192, 3 heads, MLP 768) → final LayerNorm

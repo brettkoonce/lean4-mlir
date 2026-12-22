@@ -514,10 +514,10 @@ open Proofs
 -- ch6-ResNet-34 fully folded (full [3,4,6,3], 146 params)
 #audit_axioms SgdNode.convStridedW_den
 #audit_axioms SgdNode.convStridedB_den
--- ch7-MobileNetV2 fold (depthwise half)
+-- ch8-MobileNetV2 fold (depthwise half)
 #audit_axioms SgdNode.depthwiseW_den
 #audit_axioms SgdNode.depthwiseB_den
--- ch8-EfficientNet-B0 fold (den)
+-- ch9-EfficientNet-B0 fold (den)
 #audit_axioms EnetFold.convWB_den
 #audit_axioms EnetFold.convStridedWB_den
 #audit_axioms EnetFold.denseWB_den
@@ -526,7 +526,7 @@ open Proofs
 #audit_axioms EnetFold.bnBetaB_den
 #audit_axioms EnetFold.depthwiseWB_den
 #audit_axioms EnetFold.depthwiseStridedXlaWB_den
--- ch8-EfficientNet-B0 TIE
+-- ch9-EfficientNet-B0 TIE
 #audit_axioms EnetTie.enet_exp_tied
 #audit_axioms EnetTie.enet_strided_tied
 #audit_axioms EnetTie.enet_noexp_tied
@@ -665,7 +665,7 @@ open Proofs
 #audit_axioms bnPerChannelTensor3HasVJP_correct
 -- Per-channel BN on the network's Tensor3 (cont.)
 #audit_axioms bnPerChannelTensor3GradInput_correct
--- ch8 EfficientNet BATCH-norm
+-- ch9 EfficientNet BATCH-norm
 #audit_axioms bnBatchTensor4GradInput_correct
 -- sync-BN kit
 -- the identity that lets replicas exchange the SECOND MOMENT and each recover the variance
@@ -773,7 +773,7 @@ open Proofs
 #audit_axioms Proofs.cnx_render_chlnbeta_certified
 #audit_axioms Proofs.CnxFold.chanLnGammaSgd_den
 #audit_axioms Proofs.CnxFold.chanLnBetaSgd_den
--- ch9-ConvNeXt-T FULL [3,3,9,3] TIE
+-- ch10-ConvNeXt-T FULL [3,3,9,3] TIE
 #audit_axioms Proofs.CnxTie.cnx_block_ch_tied
 #audit_axioms Proofs.CnxTie.cnx_down_ch_tied
 #audit_axioms Proofs.CnxTie.cnx_stem_ch_tied

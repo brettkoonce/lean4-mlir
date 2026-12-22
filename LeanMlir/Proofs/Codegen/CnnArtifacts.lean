@@ -5,7 +5,7 @@ meta import LeanMlir.Proofs.Codegen.CnnBbnRender -- shake: keep
 
 @[expose] public section
 
-/-! # The chapter 3–4 artifact writers
+/-! # The chapter 4–5 artifact writers
 
 Each `#eval` below writes one committed `verified_mlir/` file (the MNIST CNN, the CIFAR CNN and
 the cifar8 family) from `CnnRender.lean`'s faithful renderers, when this module is elaborated.
@@ -339,7 +339,7 @@ private def c8wBnPacked (opt : Proofs.StableHLO.CifarOpt) (from_ entry : String)
   (c8wBnPacked .sgd "cifar8_bn_sgd_train_step" "cifar8w_bn_sgd_train_step")
 
 -- ── the cifar8-WIDE BN family on the BATCHED op family, with the bf16 switch ────────────────
--- The peer of `c8wbPacked` for the NORMALIZED net, and what Chapter 4's precision lever
+-- The peer of `c8wbPacked` for the NORMALIZED net, and what Chapter 5's precision lever
 -- trains on. Six artifacts from ONE renderer: three optimizers ×
 -- {f32, bf16}, so precision is the only thing that moves inside a pair and the comparison is
 -- controlled by construction rather than by two nets agreeing to be similar.

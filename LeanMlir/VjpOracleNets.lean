@@ -246,14 +246,14 @@ def cfg : TrainConfig where
   warmupEpochs := 0
   augment      := false
 
-/-- Chapter 1: `linearVerified` (784 → 10), `verified_mlir/linear_train_step.mlir`. -/
+/-- Chapter 2: `linearVerified` (784 → 10), `verified_mlir/linear_train_step.mlir`. -/
 def linearNet : NetSpec where
   name   := "verified-oracle-linear"
   imageH := 28
   imageW := 28
   layers := [ .dense 784 10 .identity ]
 
-/-- Chapter 2: `mlpVerified` (784 → 512 → 512 → 10), `verified_mlir/mlp_train_step.mlir`. -/
+/-- Chapter 3: `mlpVerified` (784 → 512 → 512 → 10), `verified_mlir/mlp_train_step.mlir`. -/
 def mlpNet : NetSpec where
   name   := "verified-oracle-mlp"
   imageH := 28
@@ -264,7 +264,7 @@ def mlpNet : NetSpec where
     .dense 512  10 .identity
   ]
 
-/-- Chapter 3: `cnnVerified` (conv 1→32, conv 32→32, both 3×3 SAME + ReLU, max-pool 2, flatten
+/-- Chapter 4: `cnnVerified` (conv 1→32, conv 32→32, both 3×3 SAME + ReLU, max-pool 2, flatten
     6272, dense 512 → 512 → 10), `verified_mlir/cnn_train_step.mlir`. -/
 def cnnNet : NetSpec where
   name   := "verified-oracle-cnn"

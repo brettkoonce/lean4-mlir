@@ -3,7 +3,7 @@ import tests.ViTRender
 import LeanMlir.GradcheckHelpers
 import LeanMlir.Types
 
-/-! # ch10 V4 — transformer block renderer (pre-norm) + Lean gradcheck
+/-! # ch11 V4 — transformer block renderer (pre-norm) + Lean gradcheck
 
 One ViT encoder block: `x → LN1 → MHSA → +x → LN2 → MLP(fc1→GELU→fc2) → +`. Uses
 the shared `ViTRender` fragments (validated MHSA from TestMHSA + per-channel `[D]`

@@ -14,7 +14,7 @@ the full recipe except the one component it names, so its delta measures that co
 contribution *given everything else is present* — not the order-dependent story an additive
 ladder gives.
 
-**One arm per invocation, deliberately.** The Chapter 4 ablation binaries run their arms in
+**One arm per invocation, deliberately.** The Chapter 5 ablation binaries run their arms in
 sequence, which is right at 40 epochs on CIFAR; here an arm is long enough that eight of them in
 series is a working day, and in parallel across four cards they finish in an afternoon
 (`runs/2026-09-01-r34-ablation/`).
@@ -67,7 +67,7 @@ def main (argv : List String) : IO Unit := do
   -- `noadam` by the schedule alone. Read it as "what the modern recipe buys in total", never as
   -- a leave-one-out row.
   | "bare"    => resnet34Verified.toNet.trainAdamSched cfg d 0.01 0.9 0.999 0 s!"mom{p}" 1.0 1.0
-  -- `bare02` — Chapter 4's momentum settings, transplanted VERBATIM: μ 0.9, lr **0.02**,
+  -- `bare02` — Chapter 5's momentum settings, transplanted VERBATIM: μ 0.9, lr **0.02**,
   -- no warmup, constant rate (`MainCifar8WideBnAblation.lean`'s middle arm, argument for
   -- argument). It differs from `bare` in the learning rate ALONE, which is what makes the pair a
   -- measurement of the rate rather than of the recipe — and what says whether `bare`'s result

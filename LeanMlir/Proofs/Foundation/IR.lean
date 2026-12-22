@@ -19,7 +19,7 @@ proving each emitted graph denotes the proven `HasVJP.backward`:
 * `relu_back_bridge` — `compare(x > 0)` + `select`; off the kink it denotes the canonical
   `pdiv`-derived ReLU backward (via `relu_codegen_matches_canonical`), which is exactly the
   codegen trust boundary.
-* the conv / maxpool / loss-cotangent bridges the Chapter 2–4 folds use (`MlpTrainStep`,
+* the conv / maxpool / loss-cotangent bridges the Chapter 3–5 folds use (`MlpTrainStep`,
   `CnnChainClose`, `CifarFold`), and `emitLossCot`, which `StableHLO`'s linear cotangent
   graph is proved against.
 

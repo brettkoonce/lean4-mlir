@@ -7,7 +7,7 @@ public import LeanMlir.Proofs.Training.SgdDescent.Mlp -- shake: keep
 /-! # Descent on the dense biases — the MLP rungs' bias columns
 
 `SgdDescent.Linear` and `SgdDescent.Mlp` state one-step descent for each dense WEIGHT matrix of the
-Chapter-2 MLP (`dense → relu → dense → relu → dense`). This file states it for each dense BIAS:
+Chapter-3 MLP (`dense → relu → dense → relu → dense`). This file states it for each dense BIAS:
 
 * **output bias `b₂`** — `linear_bias_sgd_descends`, constant `2/(1 − 2D)`;
 * **hidden bias `b₁`** — `mlp_hidden_bias_sgd_descends`, one frozen mask, constant
@@ -21,7 +21,7 @@ pre-activation by exactly the step (`dense_bias_drift`, no input bound `a`), so 
 `MlpSlot.loss_grad_lipschitz` at a bias map (`σ = ρ = 1` for the hidden layer, `σ = w₁`,
 `ρ = d₂·w₁` for the input layer), the gradient's row the channel indicator (`pdiv_dense_b`).
 
-The rungs are generic in the layer's input, so the Chapter-3 CNN's dense-head biases are literal
+The rungs are generic in the layer's input, so the Chapter-4 CNN's dense-head biases are literal
 instances at the pooled activation, as its head weights are of the weight rungs
 (`SgdDescent.Cnn`). The oracle accuracy, the margins, the small-step and the two dominance
 conditions remain hypotheses; no binary32 twin is stated for the biases.

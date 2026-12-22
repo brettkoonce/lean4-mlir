@@ -9,7 +9,7 @@ import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 
 /-! # Descent at TRAINED weights — the MLP's input layer
 
-The net is `MlpWitness`'s: Chapter 2's architecture at width 8 on the 28×28 image,
+The net is `MlpWitness`'s: Chapter 3's architecture at width 8 on the 28×28 image,
 `dense 784→8 → relu → dense 8→8 → relu → dense 8→10`, bias-free, trained on MNIST and
 rationalized to `k/128` (`TrainedMlp.W0V`, `W1V`, `W2V`, imported, not re-emitted). The
 example is MNIST test image #63, all 784 pixels, `k/255`: a 3 the net reads as a 2.

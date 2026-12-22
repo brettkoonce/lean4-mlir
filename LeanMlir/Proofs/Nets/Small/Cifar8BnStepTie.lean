@@ -8,7 +8,7 @@ import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 
 @[expose] public section
 
-/-! # The cifar8-bn (Chapter 4 deeper, 8-conv per-channel BN) TIE
+/-! # The cifar8-bn (Chapter 5 deeper, 8-conv per-channel BN) TIE
 
 cifar8's tie (`Cifar8Tie.cifar8_train_step_tied`) + a BN-back at every conv. The backward
 chain alternates **BN-output cotangent** `dyBnᵢ` (relu-masked — fed to the γ/β ops) and **conv-output

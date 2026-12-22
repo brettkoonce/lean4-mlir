@@ -70,7 +70,7 @@ def enetRmsSchedule : RmsSchedule := { lr := 0.016, decayRate := 0.97, decayEpoc
     step with the 5-epoch warmup overriding it while it runs. -/
 def enetImagenetRmsSchedule : RmsSchedule := { enetRmsSchedule with staircase := true }
 
-/-- The Chapter-1 linear classifier: a single dense 784→10. Trained by
+/-- The Chapter-2 linear classifier: a single dense 784→10. Trained by
     `MainMnistLinearVerified`; its math VJP is proven in [`Proofs/SpecVJP.lean`](https://github.com/brettkoonce/lean4-mlir/blob/main/LeanMlir/Proofs/SpecVJP.lean)
     (`linearVerifiedHasVJP`) — both over *this* object. Its denotation is `mnistLinear`
     (`linearVerified_denote_eq`); the rendered forward denotes it (`linearVerified_fwd_faithful`)
@@ -89,7 +89,7 @@ def linearVerified : VerifiedNetSpec where
 -- Shape tie: the derived param layout is W:[784,10] (He) + b:[10] (zeros).
 #guard linearVerified.toSpecs == #[(#[784, 10], 0), (#[10], 2)]
 
-/-- The Chapter-2 MLP: dense 784→512 → relu → dense 512→512 → relu → dense 512→10.
+/-- The Chapter-3 MLP: dense 784→512 → relu → dense 512→512 → relu → dense 512→10.
     Trained by `MainMnistMlpVerified`; its folded VJP is `mlpVerifiedHasVJPAt` in
     [`Proofs/SpecVJP.lean`](https://github.com/brettkoonce/lean4-mlir/blob/main/LeanMlir/Proofs/SpecVJP.lean),
     at an input where both ReLU pre-activations are nonzero — both over *this* object. The
@@ -103,7 +103,7 @@ def mlpVerified : VerifiedNetSpec where
   data     := .mnist
   layers   := [.dense 784 512, .relu, .dense 512 512, .relu, .dense 512 10]
   blurb    := "MNIST-MLP via the VERIFIED renderer (784→512→512→10) → %LOWERER% → GPU"
-  -- The chapter-2/3 loss carve-out: this render returns a trailing report-only `%loss`.
+  -- The chapter-3/4 loss carve-out: this render returns a trailing report-only `%loss`.
   lossSlot := true
 
 -- Shape tie: W₀:[784,512] b₀:[512] | W₁:[512,512] b₁:[512] | W₂:[512,10] b₂:[10].
@@ -140,7 +140,7 @@ def mlpG (d₁ d₂ : Nat) : VerifiedNetSpec where
 -- `mlpG 512 512` is exactly the canonical `mlpVerified` architecture.
 #guard (mlpG 512 512).toSpecs == mlpVerified.toSpecs
 
-/-- The Chapter-3 MNIST CNN (no BN): conv 1→32 → relu → conv 32→32 → relu → maxpool
+/-- The Chapter-4 MNIST CNN (no BN): conv 1→32 → relu → conv 32→32 → relu → maxpool
     28→14 → flatten(6272) → dense 6272→512 → relu → dense 512→512 → relu → dense 512→10.
     Trained by `MainMnistCnnVerified`; [`Proofs/SpecVJP.lean`](https://github.com/brettkoonce/lean4-mlir/blob/main/LeanMlir/Proofs/SpecVJP.lean)
     ties it to `Proofs.mnistCnnNoBnForward` (`cnnVerified_denote_eq`), whose VJP folded through
@@ -156,7 +156,7 @@ def cnnVerified : VerifiedNetSpec where
   layers   := [.conv 1 32 3 1, .relu, .conv 32 32 3 1, .relu, .maxPool 2 2, .flatten,
                .dense 6272 512, .relu, .dense 512 512, .relu, .dense 512 10]
   blurb    := "MNIST-CNN via the VERIFIED renderer (conv→conv→pool→512→512→10) → %LOWERER% → GPU"
-  -- The chapter-2/3 loss carve-out: this render returns a trailing report-only `%loss`.
+  -- The chapter-3/4 loss carve-out: this render returns a trailing report-only `%loss`.
   lossSlot := true
 
 -- Shape tie: conv0[32,1,3,3]+b | conv1[32,32,3,3]+b | dense 6272→512→512→10 (+biases).
@@ -164,7 +164,7 @@ def cnnVerified : VerifiedNetSpec where
   #[(#[32, 1, 3, 3], 0), (#[32], 2), (#[32, 32, 3, 3], 0), (#[32], 2),
     (#[6272, 512], 0), (#[512], 2), (#[512, 512], 0), (#[512], 2), (#[512, 10], 0), (#[10], 2)]
 
-/-- **FC-width-parametric MNIST CNN** — the Chapter-3 CNN with the two convs held at 32
+/-- **FC-width-parametric MNIST CNN** — the Chapter-4 CNN with the two convs held at 32
     channels (so the feature extractor is fixed) and the **dense classifier head** swept:
     `…maxpool → flatten(6272) → dense 6272→d → relu → dense d→d → relu → dense d→10`. The
     canonical `cnnVerified` is `cnnG 512`. The faithful CNN renderer (`cnnTrainStepText`)
@@ -195,7 +195,7 @@ def cnnG (d : Nat) : VerifiedNetSpec where
 -- `cnnG 512` is exactly the canonical `cnnVerified` architecture.
 #guard (cnnG 512).toSpecs == cnnVerified.toSpecs
 
-/-- The Chapter-4 CIFAR-10 CNN (no BN): conv 3→32 → relu → conv 32→32 → relu → maxpool
+/-- The Chapter-5 CIFAR-10 CNN (no BN): conv 3→32 → relu → conv 32→32 → relu → maxpool
     → conv 32→64 → relu → conv 64→64 → relu → maxpool → flatten(4096) → dense 4096→512
     → relu → dense 512→512 → relu → dense 512→10. VJP: `Proofs.cifarCnnHasVJPAt` (at a smooth
     point), tied to this spec by `cifarVerified_denote_eq` in `SpecVJP`; the rendered forward
@@ -240,7 +240,7 @@ def cifar8Verified : VerifiedNetSpec where
 -- `cifar8b{,_bf16,_fp8}_adam_train_step.mlir` have no spec here: they are pure-Lean `#eval`
 -- renders from `Proofs/Codegen/CnnRender.lean`, gated by .github/workflows/proofs.yml, and they
 -- carry the batched-op-family and precision provenance. The wide-head peers
--- (`cifar8wVerified`, `cifar8wbVerified`, `cifar8w{,b}BnVerified`, below) are what Chapter 4 trains.
+-- (`cifar8wVerified`, `cifar8wbVerified`, `cifar8w{,b}BnVerified`, below) are what Chapter 5 trains.
 
 #guard cifar8Verified.toSpecs ==
   #[(#[16, 3, 3, 3], 0), (#[16], 2), (#[16, 16, 3, 3], 0), (#[16], 2),
@@ -330,7 +330,7 @@ def cifar8wVerified : VerifiedNetSpec where
   blurb    := "Deeper CIFAR-10 CNN, MNIST-style wide head (8 convs, [16,16,32,32], 4 pools 32→2 → 128→512→512→10) via the VERIFIED renderer → %LOWERER% → GPU"
 
 
-/-- **Wide head (d1=512) on the batched op family** — the net chapter 4's "Lever 3: the
+/-- **Wide head (d1=512) on the batched op family** — the net chapter 5's "Lever 3: the
     arithmetic" trains. Same net as `cifar8wVerified` (the one Levers 1–2 measure); only the
     slug differs, so it loads `verified_mlir/cifar8wb_<variant>_train_step.mlir`.
 
@@ -395,7 +395,7 @@ def cifar8wbBnVerified : VerifiedNetSpec :=
     its own statistics (reduce over `[2,3]`: per image, per channel, over the 32×32 cells —
     InstanceNorm with affine, train = eval, no running statistics). This spec is the same 38
     parameters and the same layer list with every BN reducing over `[0,2,3]` — Ioffe & Szegedy's
-    layer, the one Chapter 5's ResNet-34 trains — so `runningBN := true`: the derived `bnChannels`
+    layer, the one Chapter 6's ResNet-34 trains — so `runningBN := true`: the derived `bnChannels`
     is the 8 per-layer widths `[16,16,16,16,32,32,32,32]`, the train step hands back each BN's batch
     μ/var, `trainAdamSched` EMAs them (`bnMomentum`), and eval scores through
     `@cifar8wb_bbn_fwd_eval` with the frozen statistics. Renders:
@@ -443,7 +443,7 @@ def cifar8wbBbnG (d : Nat) : VerifiedNetSpec :=
 #guard (cifar8wbBbnG 512).toSpecs == cifar8wbBbnVerified.toSpecs
 #guard (cifar8wbBbnG 8).bnChannels == cifar8wbBbnVerified.bnChannels
 
-/-- Chapter 5 **ResNet-34** on Imagenette 224²: 7×7-s2 stem → BN → relu → maxpool →
+/-- Chapter 6 **ResNet-34** on Imagenette 224²: 7×7-s2 stem → BN → relu → maxpool →
     [3,4,6,3] basic-block stages (per-channel BN, strided downsample at the first block of
     stages 2–4) → GAP → dense. **110 param tensors** (no conv biases: every conv is BN-followed).
     Tied at the full spec in [`Proofs/SpecVJP.lean`](https://github.com/brettkoonce/lean4-mlir/blob/main/LeanMlir/Proofs/SpecVJP.lean)
@@ -524,7 +524,7 @@ def resnet34ImagenetVerified : VerifiedNetSpec where
     capstone `Proofs.ResNet50TieB.r50_net_tiedB`; `SpecVJP` has no ResNet-50 tie, so these specs
     are pinned to the reference by the parameter-count `#guard`s below. -/
 
-/-- Chapter 5 **ResNet-50 on Imagenette 224²** — the bottleneck sibling of `resnet34Verified`:
+/-- Chapter 6 **ResNet-50 on Imagenette 224²** — the bottleneck sibling of `resnet34Verified`:
     7×7-s2 stem → BN → relu → pool → `[3,4,6,3]` bottleneck stages → GAP → dense.
 
     The stem pool is He et al.'s 3×3/s2 (`Proofs.StableHLO.SHlo.maxPool3s2F` / the `Proofs.StableHLO.BatchableOp.maxPool3s2`
@@ -751,7 +751,7 @@ def resnet50ImagenetA2Verified : VerifiedNetSpec :=
 -- The cross-net form of this invariant needs every `.imagenet` spec in scope, so it lives at the
 -- END of this file (search "trainPix := net.d0").
 
-/-- Chapter 6 **MobileNetV2** on Imagenette 224²: 3×3-s2 stem → BN → relu6 → 17 inverted-residual
+/-- Chapter 8 **MobileNetV2** on Imagenette 224²: 3×3-s2 stem → BN → relu6 → 17 inverted-residual
     blocks (full-paper `[t,c,n,s]` config, strided depthwise downsamples, per-channel BN,
     relu6, linear bottleneck) → 1×1 head conv (320→1280) → BN → relu6 → GAP → dense.
     Tied at the full paper spec in [`Proofs/SpecVJP.lean`](https://github.com/brettkoonce/lean4-mlir/blob/main/LeanMlir/Proofs/SpecVJP.lean): `mobilenetv2VerifiedB_denote_eq`
@@ -845,7 +845,7 @@ def mobilenetv2ImagenetVerified : VerifiedNetSpec where
 #guard mobilenetv2ImagenetVerified.toSpecs.back! == (#[1000], 2)
 #guard mobilenetv2ImagenetVerified.bnChannels == mobilenetv2Verified.bnChannels
 
-/-- Chapter 7 **EfficientNet-B0** on Imagenette 224²: 3×3-s2 stem → 16 MBConv blocks (`[t,c,n,s,k]`
+/-- Chapter 9 **EfficientNet-B0** on Imagenette 224²: 3×3-s2 stem → 16 MBConv blocks (`[t,c,n,s,k]`
     B0 config; expand 1×1 [skip when t=1] → depthwise k×k → squeeze-excite → project 1×1, all
     BN + swish) → 1×1 head (320→1280) → GAP → dense. 213 param tensors, 4,020,358 scalars (the
     1000-class peer below is 5,288,548, i.e. B0's canonical 5.29M). The 16 `mbConvSE ic mid oc r k`
@@ -990,7 +990,7 @@ def efficientnetImagenetVerified : VerifiedNetSpec where
 -- two ARRAYS, not either one against a number.
 #guard efficientnetVerified.toSpecs == EfficientNetLayout.specs
 
-/-- Chapter 8 **ConvNeXt-T** on Imagenette 224²: 4×4-s4 patchify → [3,3,9,3] ConvNeXt blocks @
+/-- Chapter 10 **ConvNeXt-T** on Imagenette 224²: 4×4-s4 patchify → [3,3,9,3] ConvNeXt blocks @
     [96,192,384,768] (depthwise 7×7 → channel-LN → 1×1 expand → GELU → 1×1 project → layerScale)
     with 3 between-stage (LN + 2×2-s2) downsamples (56→28→14→7) → GAP → LN → dense.
     **182 param tensors, 27,827,818 scalars** (28,589,128 at K = 1000 —
@@ -1235,7 +1235,7 @@ def convnextBImagenetVerified : VerifiedNetSpec where
 -- Derived layout (182 params, head LN included) == the audited hand-list.
 #guard convnextVerified.toSpecs == ConvNeXtLayout.specs
 
-/-- Chapter 9 **ViT-Tiny** on Imagenette 224² (patch-16): 16×16-s16 conv patch embed (3→192,
+/-- Chapter 11 **ViT-Tiny** on Imagenette 224² (patch-16): 16×16-s16 conv patch embed (3→192,
     →196 patches), learned CLS token + positional embed (→197 tokens), 12 pre-norm transformer
     blocks (dim 192, 3 heads, MLP 768), final per-channel LayerNorm, CLS-slice dense head 192→10.
     200 params. Tied at the full spec in [`Proofs/SpecVJP.lean`](https://github.com/brettkoonce/lean4-mlir/blob/main/LeanMlir/Proofs/SpecVJP.lean) (`vitVerified_denote_eq` →
@@ -1465,7 +1465,7 @@ def vitBImagenetVerified : VerifiedNetSpec where
 
 /-! ### MobileNetV4-Conv-M — the Universal Inverted Bottleneck -/
 
-/-- **MobileNetV4-Conv-M on Imagenette 224²** (the book's MobileNetV4 side quest, chapter 6) —
+/-- **MobileNetV4-Conv-M on Imagenette 224²** (the book's MobileNetV4 side quest, chapter 8) —
     a trunk built from one parameterised block. `uib`'s `k = 0` omits a depthwise, so the same
     constructor renders all four MNv4 families — ExtraDW (both DWs), IB / MBConv (post only),
     ConvNeXt-like (pre only) and FFN (neither) — and the fused stage is the only other block form

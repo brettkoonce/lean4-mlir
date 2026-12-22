@@ -10,12 +10,12 @@ theorems about what a term *means* are stated about `den`, mostly in `Nets/`.
 |---|---|
 | `StableHLO/Basic.lean` | the `SHlo` AST, `den` (its ℝ semantics), the per-op `*_faithful` lemmas. A module that only states `den` facts imports this alone. Header has a table of contents |
 | `StableHLO/Pretty.lean` | the printer (`skel` → `Tok` → `emitTok` → `pretty`). Every renderer imports it |
-| `ChapterGraphs.lean` | the chapter 1–4 nets' whole-net graphs and the `*ModuleV` printers that write their committed forwards |
+| `ChapterGraphs.lean` | the chapter 2–5 nets' whole-net graphs and the `*ModuleV` printers that write their committed forwards |
 | `FwdGraphTextTies.lean` | `#guard`s that each net's rendered forward blocks print exactly `pretty` of its T2 block graphs (ResNet-34/50, MobileNetV2/V4, EfficientNet-B0; ConvNeXt and ViT have per-example T2 graphs) |
 | `StableHLO/Parse.lean` | the token round trip `parse (toToks (skel g)) = some (skel g)`; no lexer is built, so the text ↔ token step is trusted |
 | `SyncBnSites.lean` | the one writer of the sync-BatchNorm text, shared by every net's data-parallel render |
 | `RenderKit.lean` | the renderers' shared optimizer stage — `PGrad`, the recipe type `OptRecipe`, the per-parameter step `optOne`, `optAllParams` and `optConstsB` — plus the packed train-step interface, the bf16-switched constructors and the report-only `%loss` blocks |
-| `MlpRender`, `CnnRender` | chapter 2–4 train steps (MLP, MNIST CNN, CIFAR, the cifar8 family) |
+| `MlpRender`, `CnnRender` | chapter 3–5 train steps (MLP, MNIST CNN, CIFAR, the cifar8 family) |
 | `ChapterArtifacts`, `MlpArtifacts`, `CnnArtifacts` | their `#eval` artifact writers — leaf modules, imported by nothing, so building a proof never rewrites `verified_mlir/` |
 | `ResNet34RenderB`, `ResNet50RenderB`, `MobileNetV2RenderB`, `MobileNetV4RenderB`, `EfficientNetRender/Basic`, `ConvNeXtRender(B)`, `ViTRender(B)` | per-net ImageNet/Imagenette train steps (batched index, batch BN) |
 | `IRPrint.lean` | a scratch-only execution oracle for the small-net `IR`, not an artifact writer |

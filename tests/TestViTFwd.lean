@@ -2,7 +2,7 @@ import LeanMlir.Proofs.Codegen.ViTRender
 import tests.ViTRender
 import LeanMlir.Types
 
-/-! # ch10 V6b — ViT-Tiny forward (eval): iree-compile smoke on the COMMITTED render
+/-! # ch11 V6b — ViT-Tiny forward (eval): iree-compile smoke on the COMMITTED render
 
 **This file does not write `verified_mlir/vit_fwd.mlir`.** Its only writer is the `#eval` in
 `LeanMlir/Proofs/Codegen/ViTRender.lean`, which renders `Proofs.StableHLO.vitFwdRenderV "vit_fwd"`

@@ -55,7 +55,7 @@ pins and how far up the ladder each has run are [PLATFORMS.md](PLATFORMS.md).)
 | `lake run imagenette` | seven nets on Imagenette at 224², 80 epochs AdamW, book order (~6.5 h) | R34 89.78 · R50 89.63 · MNv2 88.87 · MNv4-Conv-M 85.96 · B0 89.96 · ConvNeXt-T 83.75 · ViT-Tiny 68.61 % — medians of five seeds, one RTX 3060 per job | [5](https://lean.brettkoonce.com/blueprint/chap-residual.html) · [6](https://lean.brettkoonce.com/blueprint/chap-depthwise.html) · [7](https://lean.brettkoonce.com/blueprint/chap-se.html) · [8](https://lean.brettkoonce.com/blueprint/chap-layernorm.html) · [9](https://lean.brettkoonce.com/blueprint/chap-attention.html) |
 | `lake run imagenet` | the same nets on ImageNet-1k at the paper recipes, 4× 3060 / 4060 Ti, weeks of wall-clock; bare it prints the plan and every row's estimate, `start` runs it | R34 74.14 · R50 77.99 on RSB-A3 and 76.99 on the 2018 recipe · MNv2 71.69 · MNv4-Conv-M 80.05 (side quest) · B0 77.21 · ConvNeXt-T 82.15 · ViT-Tiny 71.61 % on the verified path, none of the seven chapter pairs more than two tenths from its JAX reference, the MobileNetV4 side quest a quarter of a point ahead of its own, a tie on the paired test | [Appendix C](https://lean.brettkoonce.com/blueprint/app-imagenet_tier.html) |
 
-The demos ride on the chapter nets, in the order the bestiary (Chapters 11–13) meets them — recognition, then
+The demos ride on the chapter nets, in the order the bestiary (Chapters 13–15) meets them — recognition, then
 beyond it, then the games; [demos/README.md](demos/README.md) has the command, the figure and the reasoning for
 each.
 
@@ -124,7 +124,7 @@ Each directory has a README that says what is in it and where to start.
 
 - [`LeanMlir/`](LeanMlir/) — the library; [`LeanMlir/Proofs/`](LeanMlir/Proofs/) — the proofs,
   chapter by chapter; [`verified_mlir/`](verified_mlir/) — the committed renders the tiers train on
-- [`apps/`](apps/) — one `Main` per exe, by tier; [`demos/`](demos/) — the demos of Chapters 11–13,
+- [`apps/`](apps/) — one `Main` per exe, by tier; [`demos/`](demos/) — the demos of Chapters 13–15,
   in the book's order; [`Bestiary/`](Bestiary/) — 46 read-only `NetSpec` catalogue entries, Part 2 of
   the book
 - [`jax/`](jax/) — the JAX reference implementations the ImageNet path is ported from, and the

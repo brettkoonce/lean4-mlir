@@ -9,7 +9,7 @@ meta import LeanMlir.Proofs.Codegen.RenderKit -- shake: keep
 
 /-! # EfficientNet-B0 train step rendered ENTIRELY from the verified AST (batched)
 
-The Chapter-7 peer of `MobileNetV2RenderB`, for the committed full-16-MBConv EfficientNet-B0
+The Chapter-9 peer of `MobileNetV2RenderB`, for the committed full-16-MBConv EfficientNet-B0
 (262 params, the real `[t,c,n,s,k]` B0 spec). EfficientNet emits **true batch-norm**, which
 couples the batch — so the whole net lives at the **batched index** `N·(c·h·w)`
 (`StableHLO.batchOp`/`bnBatchF`/the batched backward + param-SGD ops).

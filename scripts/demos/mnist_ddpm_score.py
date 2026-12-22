@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Score the unconditional MNIST DDPM with Chapter 3's verified CNN.
+"""Score the unconditional MNIST DDPM with Chapter 4's verified CNN.
 
 ⭐ The image demos' metric problem, fixed the way planning/archive/diffusion_2d_demo.md
 §4 fixed it for 2-D: stop asking whether the grid looks like digits and push the
@@ -66,7 +66,7 @@ rpred = real_l.argmax(1)
 # ⚠ Read this line FIRST. The classifier is the instrument; if it did not load
 # correctly it scores at chance and every number below is measuring nothing.
 acc = float((rpred == real_y).mean())
-print(f"instrument: Chapter-3 cnnVerified on {len(real_y)} real test images "
+print(f"instrument: Chapter-4 cnnVerified on {len(real_y)} real test images "
       f"= {acc*100:.2f}% accuracy")
 if acc < 0.9:
     sys.exit("  => the classifier is not working; every number below would be noise")

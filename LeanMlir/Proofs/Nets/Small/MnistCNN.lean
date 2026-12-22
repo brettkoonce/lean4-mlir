@@ -4,9 +4,9 @@ public import LeanMlir.Proofs.Architectures.CNN
 
 @[expose] public section
 
-/-! # Chapter 3: MNIST 2D CNN (no BatchNorm) — whole-network VJP
+/-! # Chapter 4: MNIST 2D CNN (no BatchNorm) — whole-network VJP
 
-The Chapter-3 demo model `mnistCnnNoBn`:
+The Chapter-4 demo model `mnistCnnNoBn`:
 
   conv2d 1→c (relu) → conv2d c→c (relu) → maxPool 2×2 → flatten
     → dense (relu) → dense (relu) → dense (identity)
@@ -14,7 +14,7 @@ The Chapter-3 demo model `mnistCnnNoBn`:
 `mnistCnnNoBnHasVJPAt` is the **structural** whole-network VJP: the
 composed backward equals the `pdiv`-Jacobian VJP of the full forward
 pass, *conditional* on smoothness hypotheses (no ReLU kink / MaxPool
-tie at the running activations). The Chapter-3 sibling of
+tie at the running activations). The Chapter-4 sibling of
 `cnnHasVJPAt`, minus BN and residual blocks.
 `TrainedCnn.trainedCnnHasVJPAt` discharges every hypothesis on a reduced
 instance of this forward — input a 24×24 MNIST crop 4×4-average-pooled to
@@ -70,10 +70,10 @@ theorem denseRelu_differentiableAt {m n : Nat}
   (relu_differentiableAt_of_smooth n _ h_smooth).comp v ((dense_differentiable W b) v)
 
 -- ════════════════════════════════════════════════════════════════
--- § Chapter-3 forward pass (BN-free)
+-- § Chapter-4 forward pass (BN-free)
 -- ════════════════════════════════════════════════════════════════
 
-/-- The Chapter-3 `mnistCnnNoBn` forward, in flattened `Vec` space.
+/-- The Chapter-4 `mnistCnnNoBn` forward, in flattened `Vec` space.
     Conv stage runs at spatial `(2*h, 2*w)`; the `maxPool` halves it to
     `(h, w)`; then three dense layers (two with ReLU). -/
 noncomputable def mnistCnnNoBnForward
@@ -92,17 +92,17 @@ noncomputable def mnistCnnNoBnForward
   ∘ (relu (c * (2*h) * (2*w)) ∘ flatConv (h := 2*h) (w := 2*w) W₁ b₁)
 
 -- ════════════════════════════════════════════════════════════════
--- § Structural whole-network VJP (Chapter-3 capstone, conditional)
+-- § Structural whole-network VJP (Chapter-4 capstone, conditional)
 -- ════════════════════════════════════════════════════════════════
 
 /-- **MNIST 2D CNN (no BN) whole-network VJP at a smooth point.**
 
-    The composed backward of the full Chapter-3 forward equals the
+    The composed backward of the full Chapter-4 forward equals the
     `pdiv`-contracted Jacobian (Jacobian-transpose applied to the
     cotangent), conditional on smoothness at the four ReLU kinks and
     the one MaxPool. Built by `vjpCompAt` through
     `convRelu → convRelu → maxPool → denseRelu → denseRelu → dense`.
-    The Chapter-3 sibling of `cnnHasVJPAt` (BN-free, no resblocks). -/
+    The Chapter-4 sibling of `cnnHasVJPAt` (BN-free, no resblocks). -/
 noncomputable def mnistCnnNoBnHasVJPAt
     {ic c h w d1 nClasses kH kW : Nat}
     (W₁ : Kernel4 c ic kH kW) (b₁ : Vec c)
@@ -159,7 +159,7 @@ noncomputable def mnistCnnNoBnHasVJPAt
     ((denseHasVJP W₅ b₅).toHasVJPAt _)
 
 /-- **Public correctness theorem for `mnistCnnNoBnHasVJPAt`** — the
-    Chapter-3 CNN's backward equals the `pdiv`-contracted Jacobian. -/
+    Chapter-4 CNN's backward equals the `pdiv`-contracted Jacobian. -/
 theorem mnistCnnNoBnHasVJPAt_correct
     {ic c h w d1 nClasses kH kW : Nat}
     (W₁ : Kernel4 c ic kH kW) (b₁ : Vec c)
@@ -271,7 +271,7 @@ theorem conv2d_1x1 {ic oc h w : Nat} (W : Kernel4 oc ic 1 1) (b : Vec oc)
       refine ⟨?_, ?_, ?_, ?_⟩ <;> simp only [Fin.val_zero] <;> omega) hcond
 
 -- ════════════════════════════════════════════════════════════════
--- Chapter-2 MLP: a concrete whole-network instance with every ReLU
+-- Chapter-3 MLP: a concrete whole-network instance with every ReLU
 -- smoothness hypothesis discharged (the simplest kinked capstone — one
 -- non-smooth op, `relu`, two sites): `mlpHasVJPAt` instantiated.
 -- ════════════════════════════════════════════════════════════════

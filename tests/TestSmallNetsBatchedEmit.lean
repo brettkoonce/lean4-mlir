@@ -22,7 +22,7 @@ open Proofs Proofs.StableHLO
 
 namespace SmallNetsB
 
-/-- Chapter 1: linear train step from batched nodes. -/
+/-- Chapter 2: linear train step from batched nodes. -/
 def linTrainStepTextB (B m n : Nat) (lrStr : String) (W : Mat m n) (b : Vec n) : String :=
   let xB : Vec (B*m) := fun _ => 0
   let ohB : Vec (B*n) := fun _ => 0
@@ -43,7 +43,7 @@ def linTrainStepTextB (B m n : Nat) (lrStr : String) (W : Mat m n) (b : Vec n) :
   s!"    return {wRes}, {bRes} : {ty [m,n]}, {ty [n]}\n" ++
   "  }\n}\n"
 
-/-- Chapter 2: MLP train step from batched nodes (same `pretty` call order as `mlpTrainStepText`). -/
+/-- Chapter 3: MLP train step from batched nodes (same `pretty` call order as `mlpTrainStepText`). -/
 def mlpTrainStepTextB (B d₀ d₁ d₂ d₃ : Nat) (lrStr : String)
     (W₀ : Mat d₀ d₁) (b₀ : Vec d₁) (W₁ : Mat d₁ d₂) (b₁ : Vec d₂)
     (W₂ : Mat d₂ d₃) (b₂ : Vec d₃) : String :=
@@ -80,7 +80,7 @@ def mlpTrainStepTextB (B d₀ d₁ d₂ d₃ : Nat) (lrStr : String)
   s!"    return {nW0}, {nb0}, {nW1}, {nb1}, {nW2}, {nb2}, %loss : {ty [d₀,d₁]}, {ty [d₁]}, {ty [d₁,d₂]}, {ty [d₂]}, {ty [d₂,d₃]}, {ty [d₃]}, tensor<f32>\n" ++
   "  }\n}\n"
 
-/-- Chapter 3: MNIST-CNN train step from batched nodes (same `pretty` order as `cnnTrainStepText`). -/
+/-- Chapter 4: MNIST-CNN train step from batched nodes (same `pretty` order as `cnnTrainStepText`). -/
 def cnnTrainStepTextB (B ic c h w d1 nClasses kH kW : Nat) (lrStr : String)
     (W₁ : Kernel4 c ic kH kW) (b₁ : Vec c) (W₂ : Kernel4 c c kH kW) (b₂ : Vec c)
     (W₃ : Mat (c*h*w) d1) (b₃ : Vec d1) (W₄ : Mat d1 d1) (b₄ : Vec d1)

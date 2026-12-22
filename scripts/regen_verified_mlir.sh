@@ -430,7 +430,7 @@ import sys
 # ConvNeXt has no _fwd_eval and must not grow one: LayerNorm ⇒ train == eval.
 # ⭐ ResNet-34's partner is `resnet34_sgd_train_step` since 2026-09-06 (4c leg 1): the SGD-inline
 # per-example `resnet34_train_step.mlir` is retired with its renderer, and the batched SGD step is
-# what chapter 5's optimizer ladder runs. Both this pairing and `check_adam_prefix`'s now hold,
+# what chapter 6's optimizer ladder runs. Both this pairing and `check_adam_prefix`'s now hold,
 # which is exactly what "one chain per net" buys — the same forward is a prefix of BOTH.
 PAIRS = [("resnet34_fwd.mlir",     "resnet34_sgd_train_step.mlir"),
          # The cifar8 BN net at BATCH statistics (2026-10-19, planning/cifar-batch-bn-rerender.md):

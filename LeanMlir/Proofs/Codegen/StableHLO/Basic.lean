@@ -49,7 +49,7 @@ Layout, in file order:
 | `BatchableOp` — the per-example ops `SHlo.batchOp` lifts by `batchMap` | top |
 | `inductive SHlo` (≈215 constructors; suffixes: `F` forward/optimizer op, `B`/`Batched` batched index, `Grad`/`GradB` raw gradient node, `Sgd`/`SgdB` fused `θ − lr·g`, `Bf16`/`F8` reduced precision) | § StableHLO-subset AST |
 | `den`, the `denStep`/`denStepApp` dsimprocs, the per-op `*_faithful` lemmas | after the AST |
-| chapter graphs and their faithfulness (linear, MLP, CNN, CIFAR) and the optimizer/clip ops | § Chapter 1–3, § Param gradients, § Global-norm clipping |
+| chapter graphs and their faithfulness (linear, MLP, CNN, CIFAR) and the optimizer/clip ops | § Chapter 2–4, § Param gradients, § Global-norm clipping |
 
 **Trusted residue.** `den` is over ℝ, so the ℝ→Float32 gap stays trusted. Everything here closes
 under `[propext, Classical.choice, Quot.sound]`
@@ -281,7 +281,7 @@ inductive BatchableOp : Nat → Nat → Type where
   --    activation and carries only `W`/`b`: batch-INVARIANT data, the descriptor precondition.
   --    `den` is `batchMap N` of the certified conv input-VJP, the same function `convBackBatched`
   --    denotes; what differs is the EMIT. `convBackBatched` writes `reverse` then `transpose` on the
-  --    kernel; the per-example `.convBack` the Chapter-3 renderer prints writes `transpose` then
+  --    kernel; the per-example `.convBack` the Chapter-4 renderer prints writes `transpose` then
   --    `reverse`, and `cnn_train_step.mlir` (the artifact the MNIST-CNN run trained on) has that
   --    spelling. This descriptor emits byte-for-byte `.convBack`'s text, so the batched reading of
   --    that artifact (`CnnFoldB`) is of the committed bytes and not of a re-rendered twin.
@@ -368,7 +368,7 @@ inductive SHlo : Nat → Type where
   | expe       {n : Nat}                                        : SHlo n → SHlo n
   | softmaxDiv {n : Nat}                                        : SHlo n → SHlo n
   | sub        {n : Nat}                                        : SHlo n → SHlo n → SHlo n
-  -- Chapter-1 SGD tail (the linear train step, folded into the AST): the two
+  -- Chapter-2 SGD tail (the linear train step, folded into the AST): the two
   -- fused parameter-update ops that take the loss cotangent and emit the
   -- weight/bias SGD step. `weightSgd`: `W − lr·(x⊗dy)` (`dot_general` batch-
   -- contract → const → multiply → subtract), `den` = the certified `sgdW` step
@@ -376,11 +376,11 @@ inductive SHlo : Nat → Type where
   -- LinearFold proves both `den`s = the certified loss-descent step.
   | weightSgd  {m n : Nat} (xName wName lrStr : String) (x : Vec m) (W : Mat m n) (lr : ℝ) : SHlo n → SHlo (m*n)
   | biasSgd    {n : Nat} (bName lrStr : String) (b : Vec n) (lr : ℝ)                        : SHlo n → SHlo n
-  -- Chapter 2 (MLP): ReLU forward (`maximum(·,0)`) and its backward mask
+  -- Chapter 3 (MLP): ReLU forward (`maximum(·,0)`) and its backward mask
   -- (`select(x>0,·,0)`); `xName`/`x` is the saved pre-activation.
   | reluF      {n : Nat}                                        : SHlo n → SHlo n
   | selectPos  {n : Nat} (xName : String) (x : Vec n)           : SHlo n → SHlo n
-  -- Chapter 6 (MobileNetV2): ReLU6 forward (`clamp(·,0,6) = min(max(·,0),6)`) and
+  -- Chapter 8 (MobileNetV2): ReLU6 forward (`clamp(·,0,6) = min(max(·,0),6)`) and
   -- its backward mask (`select(0<x<6,·,0)` — the TWO-SIDED kink, smooth iff
   -- `x≠0 ∧ x≠6`). `selectMid`'s `xName`/`x` is the saved pre-activation.
   | relu6F     {n : Nat}                                        : SHlo n → SHlo n
@@ -397,7 +397,7 @@ inductive SHlo : Nat → Type where
   -- bf16-typed `dot_general` directly is a separate op, because that one changes the TYPE of the
   -- value and so cannot be a `SHlo n → SHlo n` node.
   | convertF   {n : Nat} (rnd : ℝ → ℝ)                          : SHlo n → SHlo n
-  -- Chapter 3 (CNN): flattened conv forward (`stablehlo.convolution`) and
+  -- Chapter 4 (CNN): flattened conv forward (`stablehlo.convolution`) and
   -- 2×2 max-pool forward (`reduce_window`). Vec-indexed via the proofs'
   -- flattened forms `flatConv`/`maxPoolFlat`.
   | flatConvF  {ic oc h w kH kW : Nat} (wName bName : String)
@@ -441,7 +441,7 @@ inductive SHlo : Nat → Type where
   -- overlapping windows — but nine strided slices, a first-max mask and nine interior pads summed
   -- (`maxPool3s2BackText`); the same function, and this `den` is what both spellings denote.
   | maxPool3s2Back {c h w : Nat} (xName : String) (x : Vec (c*(2*h)*(2*w))) : SHlo (c*h*w) → SHlo (c*(2*h)*(2*w))
-  -- Chapter 3 (CNN) param-SGD tail (the conv train step, folded into the AST):
+  -- Chapter 4 (CNN) param-SGD tail (the conv train step, folded into the AST):
   -- the fused conv kernel/bias update ops — the conv analogue of `weightSgd`/`biasSgd`.
   -- `convWeightSgd`: `W − lr·(conv2dWeightGrad(b,x)·dy)` via the transpose-trick conv
   -- (transpose→transpose→convolution→transpose, then const→multiply→subtract), `den`
@@ -455,7 +455,7 @@ inductive SHlo : Nat → Type where
   | convBiasSgd   {ic oc h w kH kW : Nat} (bName lrStr : String)
       (W : Kernel4 oc ic kH kW) (x : Tensor3 ic h w) (b : Vec oc) (lr : ℝ)
                                                            : SHlo (oc*h*w) → SHlo oc
-  -- Chapter 4 (per-channel BatchNorm) param-SGD tail (the BN train step, folded into
+  -- Chapter 5 (per-channel BatchNorm) param-SGD tail (the BN train step, folded into
   -- the AST): the fused per-channel γ/β update ops. `bnGammaSgd`: `γ − lr·dγ`,
   -- `dγ_c = Σ_{b,h,w} dy·x̂` (x̂ recomputed from the saved BN input `v` = conv output,
   -- `den` = `bnPerChannel_gamma_sgd_certified` via `reassocFwd`); `bnBetaSgd`: `β − lr·dβ`,
@@ -465,7 +465,7 @@ inductive SHlo : Nat → Type where
       (v : Vec (oc*h*w)) (lr : ℝ)                          : SHlo (oc*h*w) → SHlo oc
   | bnBetaSgd  {oc h w : Nat} (bName lrStr : String) (β : Vec oc) (lr : ℝ)
                                                            : SHlo (oc*h*w) → SHlo oc
-  -- Chapter 4 (BatchNorm): per-example normalization over the whole feature
+  -- Chapter 5 (BatchNorm): per-example normalization over the whole feature
   -- vec (reduce mean/var over axis [1], scalar γ/β). `gName,bName` are the γ,β
   -- scalar SSA inputs, `epsStr` the rendered ε literal; ε,γ,β carry the den.
   | bnF        {n : Nat} (gName bName epsStr : String) (ε γ β : ℝ)   : SHlo n → SHlo n
@@ -473,7 +473,7 @@ inductive SHlo : Nat → Type where
   -- recomputing x̂/istd from the saved BN input `x` (`xName`). Total in `x`;
   -- faithful (= pdiv-Jacobian) under `0 < ε` (`bn_input_grad_correct`).
   | bnBack     {n : Nat} (gName xName epsStr : String) (ε γ : ℝ) (x : Vec n) : SHlo n → SHlo n
-  -- Chapter 5 (ResNet): residual add (`stablehlo.add`) and global-average-pool.
+  -- Chapter 6 (ResNet): residual add (`stablehlo.add`) and global-average-pool.
   -- `addV` is binary (mirrors `.sub`); the residual skip reuses the block-input
   -- subtree in BOTH operands, so the graph stays a tree. `gapF` reduces the
   -- spatial axes (`reduce add over [2,3]`, ÷h·w), `Vec (c*h*w) → Vec c`.
@@ -489,7 +489,7 @@ inductive SHlo : Nat → Type where
   | gapBack    {c h w : Nat}                                    : SHlo c → SHlo (c*h*w)
   -- Broadcast backward (VJP = sum-over-spatial): the adjoint of `broadcastFlat`.
   | broadcastBack {c h w : Nat}                                 : SHlo (c*h*w) → SHlo c
-  -- Chapter 5 (ResNet-34 downsampling): stride-2 SAME conv forward
+  -- Chapter 6 (ResNet-34 downsampling): stride-2 SAME conv forward
   -- (`stablehlo.convolution` with `window_strides=[2,2]`) and its input-VJP
   -- (zero-upsample the cotangent — `lhs_dilation` — then the reversed-kernel
   -- conv). `den` via the proven `flatConvStride2` / `flatConvStride2HasVJP`.
@@ -500,7 +500,7 @@ inductive SHlo : Nat → Type where
       (W : Kernel4 oc ic kH kW) (b : Vec oc)              : SHlo (ic*(2*h)*(2*w)) → SHlo (oc*h*w)
   | convStridedBack  {ic oc h w kH kW : Nat} (wName : String)
       (W : Kernel4 oc ic kH kW) (b : Vec oc) (v : Vec (ic*(2*h)*(2*w))) : SHlo (oc*h*w) → SHlo (ic*(2*h)*(2*w))
-  -- Chapter 5 (ResNet-34 downsampling) param-SGD tail: the strided conv
+  -- Chapter 6 (ResNet-34 downsampling) param-SGD tail: the strided conv
   -- kernel/bias update ops — the stride-2 analogues of `convWeightSgd`/`convBiasSgd`.
   -- `convStridedWeightSgd`: `W − lr·(flatConvStride2_weight_grad(b,x)·dy)` — zero-upsample
   -- the cotangent (the decimate-backward) then the SAME transpose-trick stride-1 weight-grad
@@ -560,7 +560,7 @@ inductive SHlo : Nat → Type where
   | depthwiseStridedXlaBiasSgd   {c h w kH kW : Nat} (bName lrStr : String)
       (W : DepthwiseKernel c kH kW) (x : Vec (c*(2*h)*(2*w))) (b : Vec c) (lr : ℝ)
                                                            : SHlo (c*h*w) → SHlo c
-  -- Chapter 8 (ConvNeXt-T) param-SGD tail. `layerScaleChGammaSgd`: the PER-CHANNEL layer-scale γ
+  -- Chapter 10 (ConvNeXt-T) param-SGD tail. `layerScaleChGammaSgd`: the PER-CHANNEL layer-scale γ
   -- update `γ_c − lr·dγ_c`, `dγ_c = Σ_{b,h,w} x⊙dy` (the saved layer input `x` ⊙ the cotangent,
   -- reduced over batch+spatial per channel — `lsGradCh`). `γ : Vec c`, broadcast over spatial via
   -- `chanIdx` by the `layerScaleChF` forward; `den` = ConvNeXtFold's `cnx_render_lsgammaCh`.
@@ -574,7 +574,7 @@ inductive SHlo : Nat → Type where
                                                            : SHlo n → SHlo 1
   | lnBetaSgd  {n : Nat} (bName lrStr : String) (β : Vec 1) (lr : ℝ)
                                                            : SHlo n → SHlo 1
-  -- `veclnGammaSgd`: the Chapter-9 ViT VECTOR-[D] LayerNorm γ update. Per-token normalize over the
+  -- `veclnGammaSgd`: the Chapter-11 ViT VECTOR-[D] LayerNorm γ update. Per-token normalize over the
   -- `D` feature axis (x̂ = `layerNormForward D ε 1 0`), then per-channel affine `γ⊙x̂+β`; the γ grad
   -- `dγ_k = Σ_rows dy·x̂` reduces over the N=tokens row axis but KEEPS `D` (output `SHlo D` ≅
   -- `tensor<Dxf32>`, vs `lnGammaSgd`'s scalar `SHlo 1`). `den` = the per-channel certified grad
@@ -582,7 +582,7 @@ inductive SHlo : Nat → Type where
   -- `denseWeightSgdB`/`denseBiasSgdB` (their N-axis sum = vit's `rowDense_*_grad`).
   | veclnGammaSgd {N D : Nat} (gName xName epsStr lrStr : String) (ε : ℝ) (x : Vec (N*D)) (γ : Vec D) (lr : ℝ)
                                                            : SHlo (N*D) → SHlo D
-  -- `patchEmbedWeightSgd`: the Chapter-9 ViT patch-embed (16×16/s16 non-overlapping patchify) conv
+  -- `patchEmbedWeightSgd`: the Chapter-11 ViT patch-embed (16×16/s16 non-overlapping patchify) conv
   -- WEIGHT update. The embed-output cotangent `SHlo ((N+1)*D)` (CLS token at row 0, excluded) drives
   -- the strided patchifyWGrad (dilate the patch-token grad interior P-1, valid conv with the saved
   -- image) → `dW : Kernel4 D ic P P`. `den` = the certified patch-weight grad
@@ -601,12 +601,12 @@ inductive SHlo : Nat → Type where
   -- flat `denseBiasSgd` would mismatch the `%pos: tensor<197x192xf32>` arg. `den` = `posEmbed_sgd_certified`.
   | posEmbedSgd {N D : Nat} (pName lrStr : String) (pos : Mat (N+1) D) (lr : ℝ)
                                                            : SHlo ((N+1)*D) → SHlo ((N+1)*D)
-  -- Chapter 8 (full ConvNeXt-T): stride-4 SAME conv forward — the 4×4/s4 patchify stem
+  -- Chapter 10 (full ConvNeXt-T): stride-4 SAME conv forward — the 4×4/s4 patchify stem
   -- (`stablehlo.convolution` with `window_strides=[4,4]`).
   -- `den` via the proven `flatConvStride4` (= decimate ∘ decimate ∘ stride-1 conv).
   | flatConvStride4F {ic oc h w kH kW : Nat} (wName bName : String)
       (W : Kernel4 oc ic kH kW) (b : Vec oc) : SHlo (ic*(2*(2*h))*(2*(2*w))) → SHlo (oc*h*w)
-  -- Chapter 5 (real-ResNet PER-CHANNEL BatchNorm): normalize each
+  -- Chapter 6 (real-ResNet PER-CHANNEL BatchNorm): normalize each
   -- channel-slice over its h·w spatial cells with its OWN `(γ_c, β_c)`, γ/β : `Vec oc`
   -- (rank-1, `broadcast dims=[1]` — vs `bnF`'s rank-0 scalars). `den` via the proven
   -- `bnPerChannelTensor3` (the Mat-split block-diagonal BN bridged into the `(oc*h)*w`
@@ -622,7 +622,7 @@ inductive SHlo : Nat → Type where
   -- backward, so there is deliberately no `bnPerChannelEvalBack`.
   | bnPerChannelEvalF {oc h w : Nat} (gName bName muName varName epsStr : String) (ε : ℝ)
       (γ β μ var : Vec oc)                                 : SHlo (oc*h*w) → SHlo (oc*h*w)
-  -- Chapter 6 (MobileNetV2): depthwise conv forward (`stablehlo.convolution` with
+  -- Chapter 8 (MobileNetV2): depthwise conv forward (`stablehlo.convolution` with
   -- `feature_group_count = c` and a `[c, 1, kH, kW]` kernel — one filter per channel,
   -- no cross-channel mixing) and its input-VJP (the SAME-pad reversed-kernel depthwise
   -- conv — spatial flip only, since the per-channel groups are 1×1; same
@@ -631,7 +631,7 @@ inductive SHlo : Nat → Type where
       (W : DepthwiseKernel c kH kW) (b : Vec c)            : SHlo (c*h*w) → SHlo (c*h*w)
   | depthwiseBack {c h w kH kW : Nat} (wName : String)
       (W : DepthwiseKernel c kH kW) (b : Vec c) (v : Vec (c*h*w)) : SHlo (c*h*w) → SHlo (c*h*w)
-  -- Chapter 6: STRIDE-2 depthwise conv forward (`window_strides=[2,2]`,
+  -- Chapter 8: STRIDE-2 depthwise conv forward (`window_strides=[2,2]`,
   -- `feature_group_count = c`, `[c,1,kH,kW]` kernel — halves spatial, the MNv2
   -- downsampling op) and its input-VJP (zero-upsample the cotangent via
   -- `stablehlo.pad` interior=1 then the reversed-kernel stride-1 depthwise — the
@@ -649,14 +649,14 @@ inductive SHlo : Nat → Type where
   -- `scripts/gates/xla_pad_op_check.py` checks both. `den` is `depthwiseStride2FlatXlaHasVJP`.
   | depthwiseStridedXlaBack {c h w kH kW : Nat} (wName : String)
       (W : DepthwiseKernel c kH kW) (b : Vec c) (v : Vec (c*(2*h)*(2*w))) : SHlo (c*h*w) → SHlo (c*(2*h)*(2*w))
-  -- Chapter 7 (EfficientNet): swish forward (`x · σ(x)`, σ = `stablehlo.logistic`)
+  -- Chapter 9 (EfficientNet): swish forward (`x · σ(x)`, σ = `stablehlo.logistic`)
   -- and its input-VJP (`dy · swish'(x)`, closed form `σ(x)·(1 + x·(1−σ(x)))`).
   -- Swish is SMOOTH everywhere (no kink, NO smoothness hyp — unlike relu6); the
   -- VJP is the GLOBAL `swishHasVJP` (no `_at`). `swishBack`'s `xName`/`x` is the
   -- saved pre-activation. `den` via the proven `swish` / `swishHasVJP` (Activations.lean).
   | swishF     {n : Nat}                                        : SHlo n → SHlo n
   | swishBack  {n : Nat} (xName : String) (x : Vec n)           : SHlo n → SHlo n
-  -- Chapter 7 (EfficientNet): sigmoid forward (`σ(x) = stablehlo.logistic`, the SE
+  -- Chapter 9 (EfficientNet): sigmoid forward (`σ(x) = stablehlo.logistic`, the SE
   -- gate's output nonlinearity) and its input-VJP (`dy · σ(x)·(1−σ(x))`). Like swish,
   -- SMOOTH everywhere (no kink, NO smoothness hyp — GLOBAL `sigmoidHasVJP`, not `_at`).
   -- `sigmoidBack`'s `xName`/`x` is the saved pre-activation. `den` via the proven
@@ -865,7 +865,7 @@ inductive SHlo : Nat → Type where
   -- summed all `tk+1` rows would fold the CLS token's cotangent into the patch bias — it compiles,
   -- trains and descends, and the emitted `slice [.., 1:tk+1, ..]` is the only place it shows.
   | patchEmbedBiasGradB {N tk c : Nat}          : SHlo (N*((tk+1)*c)) → SHlo c
-  -- Chapter 8 (ConvNeXt): GELU forward and its input-VJP `dy · gelu'(x)`, at either form
+  -- Chapter 10 (ConvNeXt): GELU forward and its input-VJP `dy · gelu'(x)`, at either form
   -- (`GeluForm`). `.tanh` is the approximation `0.5·x·(1 + tanh(√(2/π)·(x + 0.044715·x³)))`, via
   -- `stablehlo.tanh`; `.erf` is the exact `x · Φ(x)`, emitted `(0.5·x) · erfc(−x·√½)` via
   -- `chlo.erfc`, with input-VJP `dy · (Φ(x) + x·φ(x))`. Like swish/sigmoid, SMOOTH everywhere
@@ -875,14 +875,14 @@ inductive SHlo : Nat → Type where
   -- `geluErf` / `geluErfHasVJP` at `.erf`.
   | geluF      {n : Nat} (gf : GeluForm)                        : SHlo n → SHlo n
   | geluBack   {n : Nat} (gf : GeluForm) (xName : String) (x : Vec n) : SHlo n → SHlo n
-  -- Chapter 8 (ConvNeXt): per-element layer-scale `γ ⊙ x` (diagonal linear, `γ : Vec n`
+  -- Chapter 10 (ConvNeXt): per-element layer-scale `γ ⊙ x` (diagonal linear, `γ : Vec n`
   -- over the flattened `c·h·w` map). `den` via the proven `layerScale` (LayerNorm.lean).
   | layerScaleF {n : Nat} (γName : String) (γ : Vec n)          : SHlo n → SHlo n
   -- Per-CHANNEL layer-scale (the paper's form, the committed full-T render's
   -- `tensor<c>` γ): `den` = the proven `layerScale` at the channel-expanded
   -- vector `γ ∘ chanIdx` (a constant reindex of the parameter).
   | layerScaleChF {c h w : Nat} (γName : String) (γ : Vec c)    : SHlo (c*h*w) → SHlo (c*h*w)
-  -- Chapter 9 (ViT): ROW-softmax forward — each of the `m` rows of an `[m,n]`
+  -- Chapter 11 (ViT): ROW-softmax forward — each of the `m` rows of an `[m,n]`
   -- matrix (flattened to `Vec (m*n)`, row-major) gets the 1-D `softmax` over its
   -- `n` columns (`reduce add` over the LAST axis, broadcast, divide — NO max-shift,
   -- matching the proven plain exp/sum `softmax`). `den` via `rowSoftmaxFlat` (=
@@ -893,7 +893,7 @@ inductive SHlo : Nat → Type where
   -- (`xName`/`preAct`). SMOOTH everywhere (softmax has no kink). `den` via
   -- `rowSoftmaxBackFlat` (= `Mat.flatten ∘ rowSoftmaxHasVJPMat.backward ∘ Mat.unflatten`).
   | softmaxRowBack {m n : Nat} (xName : String) (preAct : Vec (m*n)) : SHlo (m*n) → SHlo (m*n)
-  -- Chapter 9 (ViT): matrix multiply `C = A·B` on row-major flattened operands
+  -- Chapter 11 (ViT): matrix multiply `C = A·B` on row-major flattened operands
   -- (reshape both to rank-3, `stablehlo.dot_general` batching dim 0, contract A's
   -- last axis with B's middle, reshape back). Binary like `.sub`/`.addV`. `den` via
   -- `matMulFlat` (= flatten ∘ `Mat.mul` ∘ unflatten). The attention BACKWARDS reuse
@@ -951,7 +951,7 @@ inductive SHlo : Nat → Type where
   -- `high = [0, N, 0]`). `den` via `clsPadFlat` (= the proven
   -- `clsTokenFlatHasVJP.backward`). Linear — global VJP.
   | clsPadF    {N D : Nat}                                      : SHlo D → SHlo ((N+1)*D)
-  -- Multi-head (ch10 scaling pass): per-head column slice — head `h`'s `[N,d]`
+  -- Multi-head (ch11 scaling pass): per-head column slice — head `h`'s `[N,d]`
   -- block of the `[N,heads·d]` flat (columns `[h·d,(h+1)·d)` are contiguous in the
   -- row-major layout: `stablehlo.slice` on the feature axis after reshape).
   -- `den` via `headSliceFlat` (= `mhsaLayer`'s `finProdFinEquiv (h, ·)` column
@@ -963,7 +963,7 @@ inductive SHlo : Nat → Type where
   -- column hits exactly one head, and the sum stays at the ONE index `N·(heads·d)`,
   -- dodging the `(N·a)+(N·b)` Nat-cast trap a binary concat token would hit). Linear.
   | headPadF   {N heads d : Nat} (h : Fin heads)                : SHlo (N*d) → SHlo (N*(heads*d))
-  -- ViT vector-LN affine (the ch10 scaling pass): per-token broadcast scale — every
+  -- ViT vector-LN affine (the ch11 scaling pass): per-token broadcast scale — every
   -- row of an `[m,n]` flat elementwise-scaled by the SHARED `γ : [n]` (broadcast over
   -- the row axis; contrast `layerScaleF`, which has a distinct γ per position).
   -- Diagonal-linear, so it is its own input-VJP (the layer-scale trick, row-lifted).
@@ -972,12 +972,12 @@ inductive SHlo : Nat → Type where
   -- Per-token broadcast bias `+ β` (`β : [n]` shared across rows). Translation —
   -- the input-VJP is the identity (cotangent passthrough). `den` via `rowBiasFlat`.
   | rowBiasF   {m n : Nat} (bName : String) (β : Vec n)         : SHlo (m*n) → SHlo (m*n)
-  -- Chapter 7 (EfficientNet, BATCHED): a batch-separable op (conv/depthwise/dense/
+  -- Chapter 9 (EfficientNet, BATCHED): a batch-separable op (conv/depthwise/dense/
   -- GAP/SE) lifted to `N` examples by `batchMap`; `den` is `batchMap N (denOp op)`.
   -- The whole EfficientNet forward graph lives at the batched index `N·(c·h·w)`;
   -- pointwise swish/sigmoid/relu/addV reuse their existing tokens at that index.
   | batchOp {N a b : Nat} (op : BatchableOp a b)               : SHlo (N * a) → SHlo (N * b)
-  -- Chapter 7 (EfficientNet, BATCHED): TRUE batch-norm — reduce μ/var over the
+  -- Chapter 9 (EfficientNet, BATCHED): TRUE batch-norm — reduce μ/var over the
   -- batch+spatial axes [0,2,3] per channel (NOT per-example). The one op that
   -- couples the batch; `den` is `bnBatchLA` (= the proven `bnBatchTensor4`,
   -- conjugated to the network's left-assoc `N·(oc·h·w)` flat index).
@@ -1083,7 +1083,7 @@ inductive SHlo : Nat → Type where
   -- lifted by `batchMap N`. The head's GAP backward (`gapBack` is per-example, not a
   -- `BatchableOp`, so it needs its own batched ctor). `den` = `batchMap N (gap-adjoint)`.
   | gapBackBatched {N c h w : Nat} : SHlo (N * c) → SHlo (N * (c * h * w))
-  -- Chapter 7 (EfficientNet, BATCHED) param-SGD tail: the fused per-channel BN
+  -- Chapter 9 (EfficientNet, BATCHED) param-SGD tail: the fused per-channel BN
   -- γ/β updates over the network layout `N·(oc·(h·w))`. `den` is the per-channel BN
   -- grad at the merged batch+spatial axis `m = N·(h·w)` (via `bnchwFwd`, the
   -- network→oc-major reindex), so it is *exactly* `enet_render_bn{gamma,beta}_certified`'s
@@ -1592,7 +1592,7 @@ theorem rowSoftmaxBackShiftFlat_eq (m n : Nat) :
   funext a dy
   simp only [rowSoftmaxBackShiftFlat, rowSoftmaxBackFlat, softmax_sub_const]
 
--- ── Chapter 9 (ViT) den helpers — flattened matrix/row-wise forms (the `rfl` ties
+-- ── Chapter 11 (ViT) den helpers — flattened matrix/row-wise forms (the `rfl` ties
 --    to the Attention.lean forms live in ViTFwdGraph). ──
 
 /-- **Flattened matrix multiply** `C = A·B` on row-major flat operands.
@@ -2886,7 +2886,7 @@ theorem den_posEmbedGradB_at_one {tk D : Nat} (e : SHlo (1*((tk+1)*D))) (i : Fin
     den (.bnBatchF gN bN es ε γ β e) = bnBatchLA N oc h w ε γ β (den e) := rfl
 
 -- ════════════════════════════════════════════════════════════════
--- § `emit`: the linear (Chapter-1) train-step graphs
+-- § `emit`: the linear (Chapter-2) train-step graphs
 -- ════════════════════════════════════════════════════════════════
 
 variable {m n : Nat} (W : Mat m n) (b : Vec n) (x : Vec m)
@@ -2986,7 +2986,7 @@ theorem sgdB_isCertifiedGradStep (lr : ℝ) (label : Fin n) (j : Fin n) :
   rw [bGrad_isBiasJacobian W b x (den (lossCotGraph W b x (oneHot n label))) j]
 
 -- ════════════════════════════════════════════════════════════════
--- § Chapter 2 — MLP: ReLU + multi-layer composition (semantic)
+-- § Chapter 3 — MLP: ReLU + multi-layer composition (semantic)
 --
 -- The forward adds ReLU (`maximum(·,0)`); the backward chains the proven
 -- per-layer VJPs through `select(x>0,·,0)` ReLU masks. ReLU has a kink, so the
@@ -3107,7 +3107,7 @@ theorem denseF_faithful {a c : Nat} (wN bN : String) (W : Mat a c) (bias : Vec c
   funext j; simp only [denseF, denStepApp, dense]
 
 -- ════════════════════════════════════════════════════════════════
--- § Chapter 3 — CNN: conv + maxpool (forward, semantic)
+-- § Chapter 4 — CNN: conv + maxpool (forward, semantic)
 --
 -- The conv/maxpool *forward* ops, denoted by the proofs' flattened forms
 -- `flatConv`/`maxPoolFlat`. The whole MNIST-CNN forward graph denotes the

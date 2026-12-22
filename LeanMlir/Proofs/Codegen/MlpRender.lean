@@ -64,7 +64,7 @@ def mlpTrainStepText (B d₀ d₁ d₂ d₃ : Nat) (lrStr : String)
   -- `%loss` IS REPORT-ONLY, AND IT IS A DECLARED CARVE-OUT. Every other line of
   -- this module is `pretty` of a `den`-certified AST node; the block below is
   -- hand-written text, exactly as ConvNeXt/EfficientNet/R50 emit theirs.
-  -- It gives the demo loops a loss slot, so chapters 2 and 3 plot their loss curves
+  -- It gives the demo loops a loss slot, so chapters 3 and 4 plot their loss curves
   -- from the same program the theorems are about.
   --
   -- It is APPENDED, never woven in. It reads only the logits and `%onehot` and

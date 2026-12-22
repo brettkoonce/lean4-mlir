@@ -8,16 +8,16 @@
 #     SWEEP_DIR=runs/2026-08-31-imagenette-n3 scripts/...   # pin the dir (resume a crashed sweep)
 #
 # SUITE=imagenette (default) — the seven 80-epoch Imagenette trainers.
-# SUITE=small — the book's chapter 1-4 trainers: MNIST at 12 epochs, CIFAR at 40 (the ladder
+# SUITE=small — the book's chapter 2-5 trainers: MNIST at 12 epochs, CIFAR at 40 (the ladder
 #   12 -> 40 -> 80 standardised 2026-08-31).
-# SUITE=bnprec — Chapter 4's Lever 3 on the normalized net: `cifar8wb-bn-ablation`, six arms
+# SUITE=bnprec — Chapter 5's Lever 3 on the normalized net: `cifar8wb-bn-ablation`, six arms
 #   (SGD/Nesterov/AdamW x f32/bf16) at 40 epochs. planning/archive/bf16_batchnorm.md.
 # SUITE=nobnprec — the same lever on the UN-normalized wide net: `cifar8wb{,-bf16}-ablation`.
 # SUITE=bbn — the same six arms on the BATCH-statistics BN net (`cifar8wb-bbn-ablation`, slug
 #   `cifar8wb_bbn`, running-stat eval). planning/cifar-batch-bn-rerender.md.
 #
 # ⭐ CIFAR is the WIDE head (`cifar8w-{,bn-}ablation`, d1=512), not the narrow `cifar-{,bn-}verified`
-#   this suite first pointed at. Chapter 4 quotes the wide net — §4.1's 75.94% listing
+#   this suite first pointed at. Chapter 5 quotes the wide net — §5.1's 75.94% listing
 #   (`runs/2026-09-01-cifar8w-bn-xla-cuda/`) and §4.2's `runs/2026-09-01-cifar8w-6arm-constlr/`
 #   medians are both `cifar8w-bn-ablation`, at the constant lr the binaries have run since
 #   2026-09-01 — so the narrow pair produced seed statistics for a net the chapter never reports.
@@ -96,7 +96,7 @@ case "$SUITE" in
           [mnist_mlp]=mnist-mlp-verified [mnist_linear]=mnist-linear-verified )
     EPOCHS=( [cifar8w_bn]=40 [cifar8w]=40 [mnist_cnn]=12 [mnist_mlp]=12 [mnist_linear]=12 ) ;;
   bnprec)
-    # Chapter 4's Lever 3 on the NORMALIZED net (planning/archive/bf16_batchnorm.md). ONE binary, SIX arms:
+    # Chapter 5's Lever 3 on the NORMALIZED net (planning/archive/bf16_batchnorm.md). ONE binary, SIX arms:
     # three optimizers x {f32, bf16} on the BN net rendered from the batched op family, so
     # precision is the only thing that moves inside a pair. ~20 min/seed (6 arms x 40 ep).
     # ⚠ Six final-epoch lines per log, not three — the OK line's awk already collects all of them.
@@ -104,7 +104,7 @@ case "$SUITE" in
     EXE=( [cifar8wb_bn]=cifar8wb-bn-ablation )
     EPOCHS=( [cifar8wb_bn]=40 ) ;;
   nobnprec)
-    # Chapter 4's Lever 3 on the UN-normalized wide net: `cifar8wb-ablation` (f32) and
+    # Chapter 5's Lever 3 on the UN-normalized wide net: `cifar8wb-ablation` (f32) and
     # `cifar8wb-bf16-ablation`, three optimizer arms each, ~6 min a seed. The pair
     # `runs/2026-09-01-cifar8w-6arm-constlr/` ran by hand as `fp32b_s*` / `bf16_s*`;
     # planning/runs_queue_2026-10-29.md §1b puts it through this driver.

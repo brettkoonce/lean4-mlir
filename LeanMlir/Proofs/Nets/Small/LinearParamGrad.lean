@@ -10,7 +10,7 @@ import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 
 /-! # The linear classifier — both parameter gradient nodes ARE the loss's derivative
 
-`LinearFold` ties the Chapter-1 train step's two SGD updates to the certified per-layer Jacobian
+`LinearFold` ties the Chapter-2 train step's two SGD updates to the certified per-layer Jacobian
 contracted with the emitted loss cotangent. Here that contraction, as the un-fused `weightGrad` /
 `biasGrad` node, is the gradient of the loss in the parameter: `linear_net_lossGrad` for any loss
 `L` of the logits with gradient `g` there, `linear_net_lossGrad_CE` at the softmax cross-entropy

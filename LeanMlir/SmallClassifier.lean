@@ -7,7 +7,7 @@ public import LeanMlir.IreeRuntime
 
 /-! # The small-classifier demos' shared kit
 
-The Chapter 10 image-classification demos (`MainAraslSigns`, `MainPlantLeaf`, `MainGwDetect`,
+The Chapter 12 image-classification demos (`MainAraslSigns`, `MainPlantLeaf`, `MainGwDetect`,
 `MainRsBands`) each train one `NetSpec` on an int32-labelled f32 set with the same host loop:
 a seeded Fisher–Yates order per epoch, a gathered batch per step, and a scoring pass over a
 held-out part. This is that loop's pieces, one copy. -/

@@ -1,7 +1,7 @@
 #!/bin/bash
 # FC-head width sweep of the verified cifar8 CNN at BATCH-statistics BN (AdamW) on the XLA/PJRT
 # path — the batch-BN peer of run_cifar8bn_grid_sweep.sh (same widths, epochs, schedule and
-# result columns), for the chapter-4 head-width figure on the layer the chapter names.
+# result columns), for the chapter-5 head-width figure on the layer the chapter names.
 # planning/cifar-batch-bn-rerender.md.
 #
 #   scripts/sweeps/run_cifar8wb_bbn_grid_sweep.sh [EPOCHS=25] [OUT=runs/<date>-cifar8wb-bbn-grid-xla]

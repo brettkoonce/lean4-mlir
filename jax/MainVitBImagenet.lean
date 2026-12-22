@@ -32,7 +32,7 @@ def vitBImagenet : NetSpec where
     batch 1024 at lr 1e-3, no gradient clip, the scheduler stepped once an epoch from
     1e-6, Mixup or CutMix drawn per batch, RandAugment's fill at the image mean, the 3
     repeated-aug copies adjacent, the EMA decay constant from step 0, the eval forward in
-    f32 (ch 9's marker). ⚠ The clip-off decision (D2) was probed at Ti; DeiT-B is the size
+    f32 (ch 11's marker). ⚠ The clip-off decision (D2) was probed at Ti; DeiT-B is the size
     whose warmup is known to be touchy, and DeiT itself ran it unclipped — a collapse here
     is a finding about the recipe at this width, not a reason to clip. -/
 def vitBImagenetConfig : TrainConfig where

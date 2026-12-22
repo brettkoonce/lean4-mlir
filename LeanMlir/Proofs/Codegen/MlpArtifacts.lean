@@ -5,7 +5,7 @@ meta import LeanMlir.Proofs.Codegen.MlpRender -- shake: keep
 
 @[expose] public section
 
-/-! # The chapter 2 artifact writer
+/-! # The chapter 3 artifact writer
 
 The `#eval` below writes the committed `verified_mlir/mlp_train_step.mlir` from `MlpRender.lean`'s
 faithful renderer when this module is elaborated. Nothing imports this file: the proofs import

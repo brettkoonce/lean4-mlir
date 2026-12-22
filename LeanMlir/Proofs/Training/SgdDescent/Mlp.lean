@@ -9,7 +9,7 @@ import LeanMlir.Proofs.Float.MlpFloatBridge
 /-! # Lipschitz constants for the MLP softmax-CE loss — descent through the ReLU kinks
 
 `SgdDescent.Linear` discharged `sgd_descends`' smoothness hypothesis for the
-Chapter-1 linear net. This file extends the discharge through the Chapter-2
+Chapter-2 linear net. This file extends the discharge through the Chapter-3
 MLP (`dense → relu → dense → relu → dense`), layer by layer:
 
 * **Output layer `W₂` — free.** The top dense layer sees the loss with no

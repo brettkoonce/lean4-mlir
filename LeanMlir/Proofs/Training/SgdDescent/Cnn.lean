@@ -10,7 +10,7 @@ public import LeanMlir.Proofs.Nets.Small.MnistCNN -- shake: keep
 /-! # Lipschitz constants for the CNN softmax-CE loss — descent through the pool
 
 `SgdDescent.Mlp` discharged `sgd_descends`' smoothness hypothesis for every
-MLP weight layer; this file extends the program to the Chapter-3 MNIST CNN
+MLP weight layer; this file extends the program to the Chapter-4 MNIST CNN
 (`conv → relu → conv → relu → maxpool → dense → relu → dense → relu →
 dense`). What's genuinely new versus the MLP:
 
@@ -38,7 +38,7 @@ dense`). What's genuinely new versus the MLP:
   (`Conv2Slot.gather_grad_lipschitz`) and transfers back
   (`Conv2Slot.sgd_descends`). The probe
   scripts/probes/mnist_pool_twin_probe.py evaluates the condition on the
-  MNIST test set at the trained Chapter-3 weights.
+  MNIST test set at the trained Chapter-4 weights.
 
 * **Conv layers are dense layers with weight sharing.** The conv output is
   affine in the kernel; each output entry reads one kernel slab against
@@ -69,7 +69,7 @@ drift chain, margins, segment-Lipschitz gradient and descent step are stated onc
 parameter map with per-entry drift `ρ·‖e‖₁` (`Conv2Slot`, `Conv1Slot`): the
 kernel rungs are `ρ = a`, the bias rungs `ρ = 1` — the bare `D` radii and
 `a² ↦ 1` in the constants. Both conv kernels, both conv biases and the
-dense-head weights and biases of the Chapter-3 CNN (the latter via the MLP
+dense-head weights and biases of the Chapter-4 CNN (the latter via the MLP
 rungs, `SgdDescent.Mlp` and `SgdDescent.MlpBias`) each have a single-layer, single-example descent
 statement, conditional on the margins above and the oracle-accuracy,
 small-step and dominance hypotheses. The rungs that replace the oracle accuracy by
@@ -1436,7 +1436,7 @@ noncomputable def cnnConv2KernelLoss {c h w d₃ d₄ nC kH kW : Nat} (b₂ : Ve
     the margin up to twins `MaxPool2MarginQUpTo` on the pre-activation `conv2d W₂ b₂ x₁`, twins
     being cells whose zero-padded input patches are identical (`hT`, `ConvPatchEq`): those are
     equal for every kernel, so a window of them stays tied along the step and costs nothing.
-    That is the condition real MNIST meets at the trained Chapter-3 weights, where a constant
+    That is the condition real MNIST meets at the trained Chapter-4 weights, where a constant
     background patch ties a window's cells (scripts/probes/mnist_pool_twin_probe.py). The
     remaining hypotheses: the oracle accuracy `η`, the relu₂/relu₃/relu₄ margins at the step
     radius `D = lr·(‖∇L‖₁ + |kernel|·η)`, the small-step condition and the two dominance
@@ -3038,7 +3038,7 @@ noncomputable def cnnConv1BiasLoss {ic c h w d₃ d₄ nC kH kW : Nat} (W₁ : K
     indicator), the pool's taken up to two-layer twins (`ConvPatchEq2`), and the parameter
     needs no flatten/unflatten plumbing. With this theorem both conv kernels,
     both conv biases and the three dense layers' weights and biases (via the
-    MLP rungs, `SgdDescent.Mlp` and `SgdDescent.MlpBias`) of the Chapter-3 CNN
+    MLP rungs, `SgdDescent.Mlp` and `SgdDescent.MlpBias`) of the Chapter-4 CNN
     each have a single-layer, single-example descent statement. -/
 theorem cnn_conv1_bias_sgd_descends {ic c h w d₃ d₄ nC kH kW : Nat}
     (W₁ : Kernel4 c ic kH kW) (b₁ : Vec c) (x₀ : Tensor3 ic (2*h) (2*w))

@@ -12,7 +12,7 @@ public import LeanMlir.SmallClassifier
     Two-channel (H1, L1) 64 × 128 constant-Q spectrograms of 2-s windows, half of the
     training windows and a third of the validation windows carrying an injected
     binary-black-hole chirp, from `scripts/datasets/preprocess_gw.py`. The
-    net is chapter 4's CIFAR-CNN8-wide-BN (`cifar8w`) with a 2-channel stem and a two-class head,
+    net is chapter 5's CIFAR-CNN8-wide-BN (`cifar8w`) with a 2-channel stem and a two-class head,
     and the ordinary cross-entropy train step with int32 labels — the 2-D demo's pattern of a
     host loop around the standard step, no `DatasetKind`, no new codegen. The score is not the accuracy printed here but the
     logits this writes for both val sets, which `scripts/demos/gw_metrics.py` thresholds at a
@@ -55,7 +55,7 @@ def cnn : NetSpec where
     .dense 128 2 .identity
   ]
 
-/-- Chapter 4's CIFAR-10-BN on this input: two conv-conv-pool stacks, flatten, 512, 512,
+/-- Chapter 5's CIFAR-10-BN on this input: two conv-conv-pool stacks, flatten, 512, 512,
     out — the diffs from the CIFAR-10 net are the 2-channel
     stem, the flatten width and the 2-way output. The flatten fan-in is C·H·W after the
     two pools (64 × 16 × 32 = 32768), which `NetSpec.validate` does not check, so it is
@@ -123,7 +123,7 @@ def cifarbn4 : NetSpec where
     .dense 512 2 .identity
   ]
 
-/-- Chapter 4's CIFAR-CNN8-wide-BN verbatim: eight convolutions in four conv-conv-pool
+/-- Chapter 5's CIFAR-CNN8-wide-BN verbatim: eight convolutions in four conv-conv-pool
     stages at 16, 16, 32, 32 channels into the 2 × 512 head; only the stem's input
     channels and the output width change (flatten = 32 × 4 × 8 = 1024). -/
 def cifar8w : NetSpec := ReferenceNets.cifar8wOf "gw cifar8w" C H W 2

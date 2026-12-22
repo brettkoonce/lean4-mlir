@@ -3,9 +3,9 @@ import LeanMlir.Types
 import LeanMlir.GradcheckHelpers
 import tests.ViTRender
 
-/-! # ch10 V3 — multi-head self-attention renderer (fwd + full backward)
+/-! # ch11 V3 — multi-head self-attention renderer (fwd + full backward)
 
-The big new ViT combinator (the analogue of ch8's SE module): MHSA = QKV proj →
+The big new ViT combinator (the analogue of ch9's SE module): MHSA = QKV proj →
 reshape/transpose to H heads → BATCHED per-head SDPA (V1 row-softmax + V2 SDPA, now
 with `batching_dims=[0,1]` over (batch, heads)) → concat heads → out-proj. De-risked
 STANDALONE on `[B,N,D]`, `iree-compile`d, AND numerically gradchecked (adjoint test,

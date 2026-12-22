@@ -55,7 +55,7 @@ lean_exe «vit-tiny» where
   root := `MainVit
 
 -- ImageNet (full 1000-class) — tfds streaming. See blueprint Ch 6
--- §"What 90-epoch ImageNet would look like".
+-- §"ImageNet recipe".
 lean_exe «resnet34-imagenet» where
   root := `MainResnetImagenet
 
@@ -91,7 +91,7 @@ lean_exe «mobilenet-v4-imagenet» where
 lean_exe «efficientnet-b0-imagenet» where
   root := `MainEfficientNetImagenet
 
--- ConvNeXt-Tiny on Imagenette: Chapter 8's JAX reference on the shared
+-- ConvNeXt-Tiny on Imagenette: Chapter 10's JAX reference on the shared
 -- Imagenette recipe (the layer-scale init control).
 lean_exe «convnext-tiny» where
   root := `MainConvNeXt

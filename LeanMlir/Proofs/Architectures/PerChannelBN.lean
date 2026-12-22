@@ -6,7 +6,7 @@ public import LeanMlir.Proofs.Architectures.BatchNorm
 
 /-! # Per-channel BatchNorm — the block-diagonal VJP
 
-Chapters 4–5 used a per-example **global** BatchNorm: one scalar `(γ, β)` over the
+Chapters 5–6 used a per-example **global** BatchNorm: one scalar `(γ, β)` over the
 whole `oc·h·w` activation (LayerNorm-shaped). Real ResNet wants **per-channel** BN:
 normalize each channel-slice independently with its *own* `(γ_c, β_c)`, `γ/β : Vec oc`.
 
@@ -19,7 +19,7 @@ activation as `Mat oc (h·w)` (row = channel), per-channel BN is exactly
 `bnHasVJP` on that channel's cotangent slice; the cross-channel blocks vanish.
 
 The file also holds inference BN (frozen statistics), batch BN on the `[N,C,H,W]` layout
-(`bnBatchTensor4`, chapter 7) and the sync-BN op at supplied statistics (`bnSyncTensor4`, its
+(`bnBatchTensor4`, chapter 9) and the sync-BN op at supplied statistics (`bnSyncTensor4`, its
 γ and input gradients) — the forms `StableHLO`'s `den` reads. Sharding that layout across
 replicas (`batchShard` and the shard = global identities) is `DataParallel.Sync`'s.
 
@@ -384,7 +384,7 @@ theorem bnPerChannelTensor3GradInput_correct (oc h w : Nat) (ε : ℝ) (hε : 0 
       bnPerChannelFlatHasVJP_correct oc (h * w) ε hε γ β]
 
 -- ════════════════════════════════════════════════════════════════
--- § Chapter 7 (EfficientNet) — BATCH norm per channel on the [N,C,H,W] layout
+-- § Chapter 9 (EfficientNet) — BATCH norm per channel on the [N,C,H,W] layout
 --
 -- EfficientNet uses batch-norm, not the per-example instance-norm above. The KEY
 -- observation: batch-norm normalizes each channel over its `N·H·W` (batch+spatial)

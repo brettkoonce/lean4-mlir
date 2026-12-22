@@ -3,7 +3,7 @@
 #
 # The 2-D demo found the reverse SDE beating DDIM at every evaluation budget and
 # saturating by NFE 50. That was one target, 2 dimensions, an 18K-param MLP. This
-# runs the same arms against the 50-epoch MNIST model, scored by Chapter 3's
+# runs the same arms against the 50-epoch MNIST model, scored by Chapter 4's
 # verified CNN — a completely different metric family on a 784-dimensional target.
 #
 # ⚠ All arms share a uniform-in-t grid, which the toy measured as the SDE's best

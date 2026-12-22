@@ -1,7 +1,7 @@
 import Jax
 import LeanMlir.VjpOracleNets
 
--- Verified-path VJP oracle, JAX side: `VerifiedOracle.linearNet`, the Chapter-1 net as the verified
+-- Verified-path VJP oracle, JAX side: `VerifiedOracle.linearNet`, the Chapter-2 net as the verified
 -- trainer runs it. The Lean side is the committed artifact itself (`apps/mnist/MainMnistLinearVerified`);
 -- see tests/vjp_oracle/run_verified.sh.
 

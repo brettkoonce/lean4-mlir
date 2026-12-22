@@ -2,7 +2,7 @@
 
 Trainers and inference exes that ride on the chapter nets. The trainers under `apps/` are the
 chapters themselves (linear, MLP, CNN, CIFAR-BN, ResNet, MobileNet, EfficientNet, ConvNeXt, ViT).
-These take the same codegen path into the domains Chapters 11–13 of the book walk: recognition
+These take the same codegen path into the domains Chapters 13–15 of the book walk: recognition
 (detection, industrial inspection, people, agriculture, remote sensing, segmentation), then beyond
 it (language, diffusion, image synthesis, physics, signal processing, a quantum ground state, a
 protein's shape), and last the games (Pong, Leduc poker, tic-tac-toe). The sections below follow
@@ -156,7 +156,7 @@ row), `runs/2026-10-27-neudet-seeds/`, `planning/neu_det_fpn_demo.md`.
 **The question.** What is the literature's 96–99.6% on ArASL measuring? ArASL is 54,049 gray 64×64
 crops of hands spelling the 32 letters of the Arabic alphabet (Latif et al. 2019, CC BY 4.0). The
 images are video bursts: 73.5% of consecutive files differ by under 6 gray levels, and the release
-records no signer. So Chapter 4's `CIFAR-CNN8-wide-BN`, with a one-channel stem and a 32-way head,
+records no signer. So Chapter 5's `CIFAR-CNN8-wide-BN`, with a one-channel stem and a 32-way head,
 is trained twice on the same images: under the literature's random split, and under a blocked
 split that keeps each class's capture order together. A leak audit finds, for every test image,
 its nearest training image.
@@ -207,9 +207,9 @@ Detail: `runs/2026-09-17-arasl/README.md`, `planning/arasl_people_watching_demo.
 
 ---
 
-## Agriculture — chapter 5's ResNet-34 from lab leaves to field leaves
+## Agriculture — chapter 6's ResNet-34 from lab leaves to field leaves
 
-**The question.** Does a 99% plant-disease classifier work on a plant in a field? Chapter 5's
+**The question.** Does a 99% plant-disease classifier work on a plant in a field? Chapter 6's
 ResNet-34, from the ImageNet prefix with a 38-way head, trains on PlantVillage: 54,305 lab
 photographs of single picked leaves on a gray background (Mohanty et al. 2016, CC BY-SA 3.0). The
 same weights are then scored on PlantDoc: 2,578 field photographs of the same crops, whose 28
@@ -275,7 +275,7 @@ Detail: `runs/2026-09-17-plant/README.md`, `planning/plant_lab_to_field_demo.md`
 
 ## Remote sensing — the chapter-4 CNN on thirteen Sentinel-2 bands, from Europe to Brazil
 
-**The question.** Which wavelengths travel? Chapter 4's CIFAR-CNN8-wide-BN trains on EuroSAT:
+**The question.** Which wavelengths travel? Chapter 5's CIFAR-CNN8-wide-BN trains on EuroSAT:
 27,000 Sentinel-2 chips over 34 European countries, 64×64 at 10 m, all 13 bands from 443 to
 2190 nm, ten land-cover classes (Helber et al. 2019, MIT). It trains five times with a different
 part of the spectrum at the stem: `rgb`, `rgbn` (+ NIR), `ms10` (the 10 m and 20 m bands), `all`,
@@ -335,7 +335,7 @@ made), `runs/2026-09-29-rs-phase3/`, `planning/remote_sensing_wavelengths_demo.m
 ## Semantic segmentation — a ResNet-34 UNet on BraTS
 
 **The question.** What do the skip connections buy, and what does an ImageNet backbone buy, on a
-medical dataset of ordinary size? Chapter 5's ResNet-34 is reused verbatim as the contracting path
+medical dataset of ordinary size? Chapter 6's ResNet-34 is reused verbatim as the contracting path
 under a UNet decoder, on MSD Task01_BrainTumour: 224×224 axial slices, four co-registered MRI
 modalities, four tumor classes. 24.5M parameters, plain per-pixel cross-entropy, 10 epochs.
 
@@ -479,7 +479,7 @@ Top: the forward process on a real training digit. Bottom, read right to left: t
 from fresh noise, which condenses into a different digit. The two rows are aligned by noise level,
 so a column compares a real digit that corrupted with what the model recovers from that much noise.
 
-**The bracket.** Chapter 3's verified CNN (98.66% on the real test split) classifies 1024 samples.
+**The bracket.** Chapter 4's verified CNN (98.66% on the real test split) classifies 1024 samples.
 They are scored on class coverage, classifier confidence, and energy distance to 1024 real images
 as a multiple of the real-against-real floor. Real MNIST scored as if generated is the ceiling and
 unstructured pixels with MNIST's moments are the floor.
@@ -668,7 +668,7 @@ point-cloud targets of `planning/archive/diffusion_2d_demo.md`.
 **The question.** Can a chapter CNN compete with the detector its field already has? A
 binary-black-hole merger is a chirp sweeping from 25 Hz to a few hundred in under a second. The
 detector to beat is the matched filter, whose detection probability in stationary Gaussian noise
-is a closed form. The net is Chapter 4's `CIFAR-CNN8-wide-BN` with a two-channel stem and a
+is a closed form. The net is Chapter 5's `CIFAR-CNN8-wide-BN` with a two-channel stem and a
 two-way head, 0.83M parameters, on one constant-Q spectrogram per detector of a whitened 2 s
 window. Six epochs take under two minutes on one card.
 
@@ -843,7 +843,7 @@ ablation table, §11 the review, §11a the parked MSA route).
 
 ## Reinforcement learning — DQN from pixels on Pong, Deep CFR on Leduc poker, AlphaZero and MuZero on tic-tac-toe
 
-Three games written in Lean, each with its own exact instrument: Chapter 13 of the book. Four
+Three games written in Lean, each with its own exact instrument: Chapter 15 of the book. Four
 rungs: DQN from pixels on Pong, regret minimization under hidden information on Leduc hold'em,
 self-play and tree search on tic-tac-toe, and the same game without its rules. MuZero is the one
 rung with a codegen piece of its own, a VJP module that returns the input cotangent. Every other
@@ -855,7 +855,7 @@ rung goes through the stack's rank-2 MSE block with a host-built target.
 `LeanMlir/Pong.lean` is Pong in about 200 lines: 84×84 render, frame skip 4, a scripted opponent,
 deterministic from a seed. `MainPongDqn.lean` is Mnih et al.'s loop on it: replay 100k, ε from 1
 to 0.1 over 100k agent steps, a target copy every 1,000 updates, batch 32, Adam 1e-4, 500k agent
-steps. `mode=pixels k=4` is Chapter 3's CNN kit on a stack of four frames. `mode=state` is the
+steps. `mode=pixels k=4` is Chapter 4's CNN kit on a stack of four frames. `mode=state` is the
 six-number twin, a 6→64→64→3 MLP.
 
 ```bash
@@ -1062,12 +1062,12 @@ demos/
 ├── figures/                               # rendered outputs for the README
 ├── visdrone/                              # the PyTorch references for the VisDrone detector (its own README)
 │
-│   # ── the demos, in Chapters 11–13's order ──
+│   # ── the demos, in Chapters 13–15's order ──
 ├── MainYolov1VisdroneFpn.lean             # R34+FPN detector on VisDrone, train + infer
 ├── MainYolov1NeuDetFpn.lean               # the same detector on NEU-DET steel defects
 ├── MainYolov1NeuDet448.lean               #   and the single-grid arm beside it
 ├── MainAraslSigns.lean                    # chapter-4 CNN on ArASL sign-language letters, random vs blocked split
-├── MainPlantLeaf.lean                     # chapter-5 R34 on PlantVillage → PlantDoc, CAM + Shapley
+├── MainPlantLeaf.lean                     # chapter-6 R34 on PlantVillage → PlantDoc, CAM + Shapley
 ├── MainRsBands.lean                       # chapter-4 CNN on EuroSAT's 13 bands under five stems, scored on Brazil
 ├── MainUnetBratsR34.lean                  # R34-UNet on BraTS
 ├── MainUnetBratsTrain.lean                # from-scratch UNet on BraTS

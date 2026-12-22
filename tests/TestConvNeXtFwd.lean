@@ -1,7 +1,7 @@
 import LeanMlir.Proofs.Codegen.StableHLO.Basic
 import LeanMlir.Types
 
-/-! # ch9 N5 — ConvNeXt-T forward: the `iree-compile` smoke over the COMMITTED bytes
+/-! # ch10 N5 — ConvNeXt-T forward: the `iree-compile` smoke over the COMMITTED bytes
 
 `verified_mlir/convnext_fwd.mlir` is written by `LeanMlir/Proofs/Codegen/ConvNeXtRender.lean`'s
 `convNextFwdText` — `pretty(provenGraph)`, sharing `convNextFwdChain` with both train steps —

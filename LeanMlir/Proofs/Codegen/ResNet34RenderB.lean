@@ -867,7 +867,7 @@ end Proofs.StableHLO
 -- construction, and `check_adam_prefix` needs no `KNOWN_SPLIT` entry for this net.
 --
 -- There is no per-example SGD-inline `resnet34_train_step.mlir`: the batched SGD step
--- (`resnet34_sgd_train_step.mlir`, rendered above at `OptRecipe.sgd`) is what chapter 5's optimizer
+-- (`resnet34_sgd_train_step.mlir`, rendered above at `OptRecipe.sgd`) is what chapter 6's optimizer
 -- ladder runs.
 #eval IO.FS.writeFile "verified_mlir/resnet34_fwd.mlir"
   (Proofs.StableHLO.resnet34FwdText 32 10 "1.0e-05")
@@ -893,7 +893,7 @@ end Proofs.StableHLO
 -- ── The bf16 half of §5.6, so every arm has a precision peer. ──────────────────────────────────
 -- The point is NOT that bf16 is faster here — at batch 32 on Imagenette it is barely that. It is
 -- that the recipe deltas should be the SAME SIZE in both precisions: an ablation that only holds in
--- fp32 is measuring the arithmetic, not the recipe. Chapter 4's Lever 3 makes the same argument on
+-- fp32 is measuring the arithmetic, not the recipe. Chapter 5's Lever 3 makes the same argument on
 -- the normalized CIFAR net, and this is its ResNet-scale peer.
 -- `bf16` is LAST in the spelling, after even the decay and smoothing marks, which is what keeps
 -- every fp32 name above unchanged.

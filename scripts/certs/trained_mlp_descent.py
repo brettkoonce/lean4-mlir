@@ -209,7 +209,7 @@ A_(module_header(["LeanMlir.Proofs.Training.SgdDescent.Mlp", "LeanMlir.Proofs.Tr
 A_("")
 A_("/-! # Descent at TRAINED weights — the MLP's input layer")
 A_("")
-A_("The net is `MlpWitness`'s: Chapter 2's architecture at width 8 on the 28×28 image,")
+A_("The net is `MlpWitness`'s: Chapter 3's architecture at width 8 on the 28×28 image,")
 A_("`dense 784→8 → relu → dense 8→8 → relu → dense 8→10`, bias-free, trained on MNIST and")
 A_("rationalized to `k/128` (`TrainedMlp.W0V`, `W1V`, `W2V`, imported, not re-emitted). The")
 A_(f"example is MNIST test image #{IDX}, all 784 pixels, `k/255`: a {LBL} the net reads as a {PRED}.")

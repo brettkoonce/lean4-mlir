@@ -1,6 +1,6 @@
 """Trained-weight whole-net VJP witness, CNN rung (post-audit gap #3).
 
-Emits LeanMlir/Proofs/Training/Trained/CnnWitness.lean: the Chapter-3 mnistCnnNoBn
+Emits LeanMlir/Proofs/Training/Trained/CnnWitness.lean: the Chapter-4 mnistCnnNoBn
 conditional whole-network VJP (`mnistCnnNoBnHasVJPAt`) instantiated at
 TRAINED, /128-rationalized weights and a REAL test input, with every
 smoothness hypothesis discharged from exact rational arithmetic:
@@ -420,7 +420,7 @@ hdr = f'''import LeanMlir.Proofs.Nets.Small.MnistCNN
 /-! # Trained-weight whole-network VJP witness — CNN rung
 
 The `Trained.MlpWitness` program extended to a CONVOLUTIONAL net: the
-Chapter-3 `mnistCnnNoBn` conditional whole-net VJP
+Chapter-4 `mnistCnnNoBn` conditional whole-net VJP
 (`mnistCnnNoBnHasVJPAt`) instantiated at TRAINED, /128-rationalized
 weights and a REAL test input, with every smoothness hypothesis discharged
 by exact in-kernel rational arithmetic — inherited from training, not

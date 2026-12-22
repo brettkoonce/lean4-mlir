@@ -5,9 +5,9 @@ import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 
 @[expose] public section
 
-/-! # The cifar8 (Chapter 4 deeper, 8-conv no-BN) TIE — tied through the real forward
+/-! # The cifar8 (Chapter 5 deeper, 8-conv no-BN) TIE — tied through the real forward
 
-The 4-stage peer of `CifarFold`'s tie (`cifar_train_step_tied`). cifar8 is cifar (ch4)
+The 4-stage peer of `CifarFold`'s tie (`cifar_train_step_tied`). cifar8 is cifar (ch5)
 with **four** conv→conv→pool stages instead of two, so its conv backward chain is the cifar chain
 repeated: within each stage the second conv is the maxpool-back layer (`cnnChainCotW2` for the very
 last, then `cifarChainCotW2`'s cross-pool move) and the first conv is the conv-back layer

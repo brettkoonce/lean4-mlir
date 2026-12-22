@@ -1,6 +1,6 @@
 import Jax
 
-/-! ConvNeXt-T on Imagenette — the JAX reference for Chapter 8's Imagenette run.
+/-! ConvNeXt-T on Imagenette — the JAX reference for Chapter 10's Imagenette run.
 
     Same body as `MainConvNeXtImagenet.lean` (patchify stem, (3,3,9,3) blocks at
     (96,192,384,768), depthwise-7×7 + channel-LN + inverted bottleneck + GELU +
@@ -34,7 +34,7 @@ def convNeXtTiny : NetSpec where
     .dense 768 10 .identity            -- 10-class head
   ]
 
-/-- The shared Imagenette recipe (Chapters 5–9's Run-it-first), nothing else. -/
+/-- The shared Imagenette recipe (Chapters 6–11's Run-it-first), nothing else. -/
 def convNeXtTinyConfig : TrainConfig where
   learningRate   := 0.001
   batchSize      := 32

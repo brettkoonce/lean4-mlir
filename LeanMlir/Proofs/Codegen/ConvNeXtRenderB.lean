@@ -1439,7 +1439,7 @@ end Proofs.StableHLO
 -- § THE OFFICIAL RECIPE'S BATCH — 4096 as 16 ACCUMULATED micro-batches of 4 × 64 (2026-10-12)
 -- ════════════════════════════════════════════════════════════════════════════════════════
 --
--- The pair renders of `planning/recipe_prep.md` §4 (ch 8's `[TODO: …]` marker): ConvNeXt's official
+-- The pair renders of `planning/recipe_prep.md` §4 (ch 10's `[TODO: …]` marker): ConvNeXt's official
 -- recipe trains at batch 4096 (`--batch_size 128 --update_freq 4` on 8 cards, lr 4e-3), and the
 -- renders above at 4 × 64 = 256 paired against a reference at 256 with the rate scaled down. This
 -- block is the same net at the paper's batch: `acc := 16` — 4 × 64 × 16 = 4096 — through

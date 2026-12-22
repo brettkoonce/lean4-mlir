@@ -28,7 +28,7 @@ MAPPING: dict[tuple[str, str], str | None] = {
     ("bestiary-xception", "Xception"): "xception",
 
     # ConvNeXt left the bestiary in 65f770f — promoted to the primary
-    # sequence (Ch 9), where it has its own verified track. No bestiary-convnext
+    # sequence (Ch 11), where it has its own verified track. No bestiary-convnext
     # binary exists, so there is nothing here to cross-check.
 
     # VGG — matches torchvision/timm exactly on sight; these rows pin that.

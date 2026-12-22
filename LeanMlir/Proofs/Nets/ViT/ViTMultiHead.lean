@@ -19,7 +19,7 @@ supplies the RENDERING + faithfulness at heads > 1:
    receives exactly one head's value, and the sum stays at the single index
    `N·(heads·d)` (no `(N·a)+(N·b)` Nat-cast trouble a binary concat would hit).
 
-2. **`vitBlockGraphMHV`** over the two new ch10 tokens
+2. **`vitBlockGraphMHV`** over the two new ch11 tokens
    `headSliceF`/`headPadF` (+ `headsSumG`, a left-assoc `addV` fold), with
    the block denotation `vitBlockGraphMHV_den_aux` that `ViTDepthK`'s
    `vitFwdGraphKMHV_faithful` chains per block at `heads := hm1 + 1` — faithfulness
@@ -69,7 +69,7 @@ lemma sum_headPadMat_apply {N heads d : Nat} (G : Fin heads → Mat N d)
 
 /-- **MHSA at general `heads` is per-head slice → matmul-spelled SDPA →
     pad-scatter, summed over heads.** The tie the multi-head graph faithfulness
-    rests on: each head's SDPA is exactly the ch10 token spelling
+    rests on: each head's SDPA is exactly the ch11 token spelling
     (`Q_h·K_hᵀ` → `·1/√d` → row-softmax → `P_h·V_h`) on the sliced Q/K/V, and
     the concat is the pad-sum (`sum_headPadMat_apply`). -/
 lemma mhsaLayer_spelled (Np1 heads d : Nat)

@@ -18,7 +18,7 @@ with the toolchain must accept each solution as well: `leanchecker-paranoid`
 ## Three challenge files
 
 `Challenge.lean` **imports Mathlib and nothing else.** It holds the 13
-architecture-free theorems — chapter 1's `pdiv` calculus rules and chapter 9's
+architecture-free theorems — chapter 1's `pdiv` calculus rules and chapter 11's
 matrix-level rules — with the handful of definitions they need (`Vec`, `Mat`,
 `basisVec`, `pdiv`, `pdivMat`, `Mat.{mul,transpose,flatten,unflatten}`) copied
 inline. Every one is a one-liner over Mathlib's `fderiv`, and
@@ -71,14 +71,14 @@ the next nine `ChallengeArch.lean`, the bold rows `ChallengeTier.lean`:
 |---|---|
 | Foundation calculus rules | `pdiv_is_fderiv`, `pdiv_comp`, `pdiv_add`, `pdiv_mul`, `pdiv_id`, `pdiv_const`, `pdiv_reindex`, `pdiv_finset_sum`, `pdivMat_rowIndep` |
 | Mat-level structural rules | `pdivMat_comp`, `pdivMat_matmul_left_const`, `pdivMat_scalarScale`, `pdivMat_transpose` |
-| Ch 2 MLP | `pdiv_dense`, `pdiv_dense_W`, `pdiv_dense_b`, `denseWeightGrad_correct`, `denseBiasGrad_correct`, `reluHasVJP_correct`, `mlpHasVJP_correct`, `reluHasVJPAt_correct`, `mlpHasVJPAt_correct` |
-| Ch 3 CNN | `maxPool2HasVJP3_correct`, `maxPool2HasVJPAt3_correct`, `conv2dHasVJP3_correct`, `globalAvgPoolFlatHasVJP_correct` |
-| Ch 4 BN | `pdiv_bnAffine`, `pdiv_bnCentered`, `pdiv_bnIstdBroadcast`, `pdiv_bnNormalize` (the famous 3-term cancellation) |
-| Ch 5 Residual | `residualHasVJP_correct`, `residualProjHasVJP_correct` |
-| Ch 6 Depthwise | `depthwiseHasVJP3_correct` |
-| Ch 7 SE | `seBlockHasVJP_correct` |
-| Ch 8 LN+GELU | `pdiv_gelu`, `geluHasVJP_correct`, `layerNormHasVJP_correct` |
-| Ch 9 Attention | `pdiv_softmax`, `softmaxCE_grad`, `sdpaBackQ/K/V_correct`, `mhsaHasVJPMat_correct`, `transformerBlockHasVJPMat_correct` |
+| Ch 3 MLP | `pdiv_dense`, `pdiv_dense_W`, `pdiv_dense_b`, `denseWeightGrad_correct`, `denseBiasGrad_correct`, `reluHasVJP_correct`, `mlpHasVJP_correct`, `reluHasVJPAt_correct`, `mlpHasVJPAt_correct` |
+| Ch 4 CNN | `maxPool2HasVJP3_correct`, `maxPool2HasVJPAt3_correct`, `conv2dHasVJP3_correct`, `globalAvgPoolFlatHasVJP_correct` |
+| Ch 5 BN | `pdiv_bnAffine`, `pdiv_bnCentered`, `pdiv_bnIstdBroadcast`, `pdiv_bnNormalize` (the famous 3-term cancellation) |
+| Ch 6 Residual | `residualHasVJP_correct`, `residualProjHasVJP_correct` |
+| Ch 8 Depthwise | `depthwiseHasVJP3_correct` |
+| Ch 9 SE | `seBlockHasVJP_correct` |
+| Ch 10 LN+GELU | `pdiv_gelu`, `geluHasVJP_correct`, `layerNormHasVJP_correct` |
+| Ch 11 Attention | `pdiv_softmax`, `softmaxCE_grad`, `sdpaBackQ/K/V_correct`, `mhsaHasVJPMat_correct`, `transformerBlockHasVJPMat_correct` |
 | Whole-network VJPs | `mnistLinearHasVJP_correct`, `vitFullHasVJP_correct`, `cnnHasVJPAt_correct`, `mobilenetv2HasVJPAt_correct`, `convnextHasVJP{,_at}_correct`, `efficientnetHasVJP{,_at}_correct` |
 | **Tier: step ties** | `r50_net_tiedB`, `vit_net_tied`, `cnx_net_tiedGB`, `{lin,mlp,cnn}_train_step_tiedB` |
 | **Tier: loss gradients** | `{r34,r50,mnv2,mnv4,enet,cnx,vit}_net_lossGrad`, `{linear,mlp,cnn}_net_lossGrad`, `{cifar,cifar8,cifar8Bn}_net_lossGrad` |

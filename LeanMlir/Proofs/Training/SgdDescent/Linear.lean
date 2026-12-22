@@ -9,7 +9,7 @@ import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 
 /-! # Lipschitz constants for the linear softmax-CE loss
 
-The missing hypothesis of `sgd_descends`, discharged for the Chapter-1 net:
+The missing hypothesis of `sgd_descends`, discharged for the Chapter-2 net:
 the gradient of `v ↦ crossEntropy(dense(unflatten v, b, x), label)` is
 segment-Lipschitz with the **explicit** constant `2a²/(1 − 2aD)` (pixels
 bounded by `a`, step `ℓ1`-radius `D`, small-step condition `2aD < 1`).
@@ -229,7 +229,7 @@ noncomputable def linearLoss {m n : Nat} (b : Vec n) (x : Vec m) (label : Fin n)
     cross-entropy loss.** Stated at one example `(x, label)`, weights only (the
     bias `b` is fixed), with an update `W − lr·gh` for any `η`-accurate `gh`.
     `sgd_descends`' smoothness and differentiability hypotheses are discharged
-    for the Chapter-1 net: differentiability is
+    for the Chapter-2 net: differentiability is
     `lossWeightMap_differentiable`, the segment-Lipschitz constant is the
     explicit `C = 2a²/(1−2aD)` at step radius `D = lr·(‖∇L‖₁ + mn·η)`.
     Remaining hypotheses are checkable arithmetic: the oracle accuracy `η`

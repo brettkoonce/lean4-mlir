@@ -2,7 +2,7 @@ module
 
 @[expose] public section
 
-/-! Fixed-point decimal for the Chapter 10 demos' tables (`Float.toString` prints 17 digits).
+/-! Fixed-point decimal for the Chapter 12 demos' tables (`Float.toString` prints 17 digits).
     Import-free, so the pure-Lean game modules `Pong` and `TicTacToe` share it with
     the demos that drive them and with `MainNqsIsing`. -/
 

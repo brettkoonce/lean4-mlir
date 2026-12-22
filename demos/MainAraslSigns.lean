@@ -14,7 +14,7 @@ public import LeanMlir.SmallClassifier
     alphabet, captured as video bursts. `scripts/datasets/preprocess_arasl.py` writes the same images
     twice: `random` is the stratified permutation every published number uses, `blocked`
     keeps each class's capture order together and cuts at the 80 % and 90 % marks. The
-    net is chapter 4's CIFAR-CNN8-wide-BN with a one-channel stem and a 32-way head —
+    net is chapter 5's CIFAR-CNN8-wide-BN with a one-channel stem and a 32-way head —
     the two edits the gravitational-wave demo made — through the ordinary cross-entropy
     train step with int32 labels; the chapter's linear and MLP rungs run through the
     same loop as the bracket. Zero new codegen: `demos/MainGwDetect.lean` with the specs
@@ -38,7 +38,7 @@ namespace AraslSigns
 
 def nClasses : Nat := 32
 
-/-- Chapter 4's CIFAR-CNN8-wide-BN verbatim: eight convolutions in four conv-conv-pool
+/-- Chapter 5's CIFAR-CNN8-wide-BN verbatim: eight convolutions in four conv-conv-pool
     stages at 16, 16, 32, 32 channels into the 2 × 512 head; only the stem's input
     channels (1) and the output width (32) change. On the 64 × 64 native input the four
     pools end at 4 × 4, so the flatten is 32 × 4 × 4 = 512; `size=32` is the chapter's
@@ -46,14 +46,14 @@ def nClasses : Nat := 32
 def cifar8w (s : Nat) : NetSpec :=
   ReferenceNets.cifar8wOf (if s == 64 then "arasl cifar8w" else s!"arasl cifar8w {s}") 1 s s nClasses
 
-/-- The chapter 2–3 MLP on the flat image: 4096 → 512 → 512 → 32. -/
+/-- The chapter 3–4 MLP on the flat image: 4096 → 512 → 512 → 32. -/
 def mlp (s : Nat) : NetSpec where
   name := if s == 64 then "arasl mlp" else s!"arasl mlp {s}"
   imageH := s
   imageW := s
   layers := [.dense (s * s) 512 .relu, .dense 512 512 .relu, .dense 512 nClasses .identity]
 
-/-- The chapter 1 linear classifier: 4096 → 32. -/
+/-- The chapter 2 linear classifier: 4096 → 32. -/
 def linear (s : Nat) : NetSpec where
   name := if s == 64 then "arasl linear" else s!"arasl linear {s}"
   imageH := s

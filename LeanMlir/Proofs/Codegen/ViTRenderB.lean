@@ -1430,7 +1430,7 @@ end Proofs.StableHLO
   (Proofs.StableHLO.vitFwdRenderB .erf "vitin_emadp128x4wxclipdropeps0000001erfbf16_fwd" 1000 (vbB := 256)
     (eps := "1.0e-6"))
 
--- **DeiT-Ti's own batch, and no clip (2026-10-11; `planning/imagenet_parity.md` §10.4, ch 9's marker).**
+-- **DeiT-Ti's own batch, and no clip (2026-10-11; `planning/imagenet_parity.md` §10.4, ch 11's marker).**
 -- Four replicas of 256 = DeiT's global 1024 (exact under LayerNorm, no accumulation needed at this
 -- size), and no gradient clipping: DeiT's `--clip-grad` defaults to None, and the clip-off probe at
 -- this batch and rate (`runs/2026-10-11-vit-clipoff-probe/`) held through warmup to the 1e-3 peak.
@@ -1566,7 +1566,7 @@ end Proofs.StableHLO
     (V := Proofs.StableHLO.vitBDims) (eps := "1.0e-6"))
 
 -- ════════════════════════════════════════════════════════════════════════════════════════
--- § ViT-S and ViT-B as DeiT runs them (2026-10-11; ch 9's S/B marker, `planning/recipe_prep.md` §3)
+-- § ViT-S and ViT-B as DeiT runs them (2026-10-11; ch 11's S/B marker, `planning/recipe_prep.md` §3)
 -- ════════════════════════════════════════════════════════════════════════════════════════
 --
 -- Tiny's DeiT-recipe render (`vitin_emadp256x4wxdropeps0000001erfbf16`, above) at the two widths:

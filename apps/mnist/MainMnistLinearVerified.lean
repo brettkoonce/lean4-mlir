@@ -7,7 +7,7 @@ public import LeanMlir.Verified.Train
 
 /-! # `mnist-linear-verified` — train MNIST on the VERIFIED-rendered codegen
 
-Trains the Chapter-1 linear classifier on the StableHLO that the **verified
+Trains the Chapter-2 linear classifier on the StableHLO that the **verified
 renderer** emits — `verified_mlir/linear_train_step.mlir`, which is
 `Proofs.StableHLO.linTrainStepText` = `pretty` of proven `SHlo` nodes
 throughout, the text whose denotation is machine-proven equal to the Mathlib

@@ -3,8 +3,7 @@ import Jax
 /-! ResNet-34 on full 1000-class ImageNet — the Lean → JAX trainer.
     Identical body to `MainResnet.lean`'s Imagenette ResNet-34 but the head
     is dense 512→1000 and the dataset kind is `.imagenet` (tfds streaming).
-    Mirrors the snippet in blueprint Ch 6 §"What 90-epoch ImageNet would
-    look like". -/
+    Mirrors the snippet in blueprint Ch 6 §"ImageNet recipe". -/
 
 def resnet34Imagenet : NetSpec where
   name := "ResNet-34 (ImageNet)"

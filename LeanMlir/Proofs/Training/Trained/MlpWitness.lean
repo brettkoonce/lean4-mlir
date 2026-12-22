@@ -8,7 +8,7 @@ import LeanMlir.Proofs.Training.JacobianSeal
 
 /-! # Trained-weight whole-network VJP witness (MLP chapter)
 
-The net is Chapter 2's own architecture at width 8, on the 28×28 image:
+The net is Chapter 3's own architecture at width 8, on the 28×28 image:
 `dense 784→8 → relu → dense 8→8 → relu → dense 8→10`, that is `mlpForward` at
 `d = 784, 8, 8, 10`, bias-free, trained on MNIST and rationalized to `k/128` (the
 generator prints its test accuracy). The input is MNIST test image

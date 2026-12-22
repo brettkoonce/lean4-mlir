@@ -13,7 +13,7 @@ public import LeanMlir
     trains in seconds on 18,178 params rather than hours on 3M.
 
     No new codegen primitives. The denoiser is `.dense`/`.relu`, which
-    Chapters 1-2 already prove, and the time conditioning reuses
+    Chapters 2-3 already prove, and the time conditioning reuses
     `Ddpm.prependSinCosT` with `H = W = 1` — the image path's own encoding,
     applied to a 2-vector instead of a plane.
 

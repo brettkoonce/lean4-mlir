@@ -2,7 +2,7 @@ import LeanMlir.Proofs.Codegen.StableHLO.Pretty
 import LeanMlir.Types
 import LeanMlir.GradcheckHelpers
 
-/-! # ch10 V2 — single-head scaled-dot-product-attention renderer (fwd + 3-path back)
+/-! # ch11 V2 — single-head scaled-dot-product-attention renderer (fwd + 3-path back)
 
 The highest-risk hand-wiring of the ViT chapter: SDPA's backward threads three
 paths (dQ/dK/dV) through a per-row softmax VJP. De-risked here STANDALONE on

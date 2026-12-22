@@ -3,7 +3,7 @@ import tests.ViTRender
 import LeanMlir.GradcheckHelpers
 import LeanMlir.Types
 
-/-! # ch10 V6a — WHOLE-ViT tiny-config gradcheck (image → logits → all param grads)
+/-! # ch11 V6a — WHOLE-ViT tiny-config gradcheck (image → logits → all param grads)
 
 Validates the ENTIRE ViT codegen assembly end-to-end at a tiny config (so the
 finite-difference adjoint test is accurate and cheap): patch-embed conv (k=s=4) +

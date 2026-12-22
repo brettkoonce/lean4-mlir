@@ -7,7 +7,7 @@ public import LeanMlir.Proofs.Training.SgdDescent.Cnn
 /-! # The MNIST CNN descent rungs with the FloatModel binary32 gradient
 
 `SgdDescent.Cnn` proves one-step descent for both conv kernels and both conv biases of the
-Chapter-3 MNIST CNN, assuming the gradient is accurate to `η` (an oracle). This file replaces
+Chapter-4 MNIST CNN, assuming the gradient is accurate to `η` (an oracle). This file replaces
 that oracle by a proof: `cnn_conv2_float_sgd_descends`, `cnn_conv1_float_sgd_descends`,
 `cnn_conv2_bias_float_sgd_descends` and `cnn_conv1_bias_float_sgd_descends` take the FloatModel
 transcription of the per-example gradient (`FloatModel.cnnConv2FloatGrad` and its three peers),
@@ -1162,7 +1162,7 @@ open FloatModel in
     wired into the abstract `cnn_conv1_sgd_descends`. Five per-layer ROUND
     margins feed the grad-close; the gradient-radius STEP margins +
     `hsmall`/`h1`/`h2` feed the drift-freeze and descent geometry. Both conv
-    kernels of the Chapter-3 CNN now have a float-gradient descent statement.
+    kernels of the Chapter-4 CNN now have a float-gradient descent statement.
 
     Scope: one example, `W₁` moving with every other parameter fixed, and the
     update taken in ℝ — only the gradient is float-modelled. -/
@@ -1691,7 +1691,7 @@ open FloatModel in
     `M.cnnConv1BiasFloatGrad …`, accuracy *proven* by `cnn_conv1_bias_grad_close`
     (η := `cnnConv1BiasGradBudget`, discharged per output channel — the bias IS a
     vector), not assumed. With this, both conv kernels and both conv biases of
-    the Chapter-3 CNN have a float-gradient descent statement. Scope: one
+    the Chapter-4 CNN have a float-gradient descent statement. Scope: one
     example, `b₁` moving, update taken in ℝ. -/
 theorem cnn_conv1_bias_float_sgd_descends {ic c h w d₃ d₄ nC kH kW : Nat}
     (M : FloatModel) (W₁ : Kernel4 c ic kH kW) (b₁ : Vec c)

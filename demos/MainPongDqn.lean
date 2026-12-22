@@ -22,7 +22,7 @@ public import LeanMlir.CliArgs
       four states (the pixel net's history) and `width=` widens the MLP — the two
       knobs of the state-vs-pixels dissection.
     - `pixels`: 84 × 84 u8 frames, `k` stacked (4, or 1 for the ablation),
-      Chapter 3's CNN with pooling standing in for stride.
+      Chapter 4's CNN with pooling standing in for stride.
 
     Evaluation every `evalEvery` agent steps plays `evalGames` games in lockstep
     at ε = 0.05 through one batched forward; the score is mean points per game
@@ -62,7 +62,7 @@ def stateNet (k : Nat := 1) (width : Nat := 64) : NetSpec where
     .dense width 3 .identity     -- stay, up, down
   ]
 
-/-- Chapter 3's kit at 84 × 84 on a stack of `k` frames. The Nature net's strides
+/-- Chapter 4's kit at 84 × 84 on a stack of `k` frames. The Nature net's strides
     become pools (`.conv2d` has no stride, and BatchNorm has no place in a
     Q-function whose batches mix a moving policy's states), sized so every pool
     divides evenly and the flatten is the paper's 7 × 7 × 64; its 8×8 and 4×4

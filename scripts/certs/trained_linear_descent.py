@@ -2,7 +2,7 @@
 
 Emits LeanMlir/Proofs/Training/Trained/LinearDescent.lean: one SGD step with the
 binary32 FloatModel gradient on a TRAINED, /128-rationalized bias-free 784->10
-MNIST linear classifier -- Chapter 1's net at full size, on the 28x28 image --
+MNIST linear classifier -- Chapter 2's net at full size, on the 28x28 image --
 decreases the real cross-entropy loss of one example (the first test image the
 rationalized net misclassifies). The update is taken in R and exp is exact
 (fexp := Real.exp); only the gradient is computed in float.
@@ -121,7 +121,7 @@ A_(module_header(["LeanMlir.Proofs.Float.Binary32Instance", "LeanMlir.Proofs.Fou
 A_("")
 A_("/-! # Descent at TRAINED weights")
 A_("")
-A_("The net is Chapter 1's own: the bias-free 784→10 linear classifier on the 28×28 image,")
+A_("The net is Chapter 2's own: the bias-free 784→10 linear classifier on the 28×28 image,")
 A_("pixels `k/255`, weights `k/128`. The 784-term sums are one kernel evaluation each over")
 A_("`List ℤ` numerators (`Foundation/ListDot`, `Foundation/ListGetD`), so the full input costs what the pooled one did.")
 A_("")

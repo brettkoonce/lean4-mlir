@@ -7,7 +7,7 @@ public import LeanMlir.FloatFmt
 
 /-! # ViT — hand-written StableHLO fragments
 
-Hand-rendered batched StableHLO string fragments for the Vision Transformer (chapter 9). This is
+Hand-rendered batched StableHLO string fragments for the Vision Transformer (chapter 11). This is
 a String emitter written by hand, not `pretty` of a proven graph, and no theorem ties its text;
 the ViT train steps in verified_mlir/ are rendered by the proof-side
 LeanMlir/Proofs/Codegen/ViTRender.lean instead. It is test support, built by the `TestSupport`
@@ -360,7 +360,7 @@ def patchEmbedBack (p x dtok : String) (b ic d ph pw s : Nat) : String :=
   s!"    %{p}dy = stablehlo.transpose %{p}dtr, dims = [0, 3, 1, 2] : ({ty [b,ph,pw,d]}) -> {ty [b,d,ph,pw]}\n" ++
   -- bias grad
   s!"    %{p}db = stablehlo.reduce(%{p}dy init: %sc) applies stablehlo.add across dimensions = [0, 2, 3] : ({ty [b,d,ph,pw]}, tensor<f32>) -> {ty [d]}\n" ++
-  -- weight grad (dilate-no-high + valid conv, ch9 patchifyWGrad with stride s)
+  -- weight grad (dilate-no-high + valid conv, ch10 patchifyWGrad with stride s)
   s!"    %{p}u = stablehlo.pad %{p}dy, %sc, low = [0, 0, 0, 0], high = [0, 0, 0, 0], interior = [0, 0, {s-1}, {s-1}] : ({ty [b,d,ph,pw]}, tensor<f32>) -> {ty [b,d,dilH,dilW]}\n" ++
   s!"    %{p}xt = stablehlo.transpose {x}, dims = [1, 0, 2, 3] : ({ty [b,ic,s*ph,s*pw]}) -> {ty [ic,b,s*ph,s*pw]}\n" ++
   s!"    %{p}dt = stablehlo.transpose %{p}u, dims = [1, 0, 2, 3] : ({ty [b,d,dilH,dilW]}) -> {ty [d,b,dilH,dilW]}\n" ++

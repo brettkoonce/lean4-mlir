@@ -10,7 +10,7 @@ The Imagenette ResNet-34 and ConvNeXt-T of the reference codegen path (`MlirCode
 each used by a trainer, the ablation table, the Grad-CAM probe and a test or inspector; the
 BraTS UNet, used by its trainer, its predictor, the UNet forward test and the UNet Bestiary
 entry; the ResNet-34 UNet on BraTS, used by its trainer, the predictor and the per-volume
-scorer; Chapter 4's CIFAR-CNN8-wide-BN at the Chapter 10 classifier demos' shapes; the MNIST
+scorer; Chapter 5's CIFAR-CNN8-wide-BN at the Chapter 12 classifier demos' shapes; the MNIST
 DDPM denoiser; and the R34/R50 FPN detectors. One
 definition, so a change to the net reaches every consumer. A consumer that trains under another
 name overrides `name`: it is the checkpoint prefix (`NetSpec.buildPrefix`).
@@ -196,7 +196,7 @@ def bratsNetOf (useR34 noSkip : Bool) (ctx : Nat) : NetSpec × DatasetKind :=
   if !useR34 then (unetBrats, .brats)
   else (r34UnetBratsOf (!noSkip) ctx, if ctx == 0 then .brats224 else .brats224Ctx ctx)
 
-/-- Chapter 4's CIFAR-CNN8-wide-BN at an `inC`-channel `H × W` input and an `nOut`-way head:
+/-- Chapter 5's CIFAR-CNN8-wide-BN at an `inC`-channel `H × W` input and an `nOut`-way head:
     eight convolutions in four conv-conv-pool stages at 16, 16, 32, 32 channels into the
     2 × 512 head, flatten 32 · (H/16) · (W/16). The ArASL, gravitational-wave and remote-sensing
     demos train it, each under its own `name`. -/

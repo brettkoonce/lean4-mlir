@@ -11,7 +11,7 @@ public import LeanMlir.Proofs.Codegen.CnnBbnRender
 The batch-statistics peer of `cifar8-bn-grid`: the same experiment — conv feature extractor held
 fixed (8× conv→BN→relu, channels `[16,16,32,32]`, 4 pools), only the dense classifier head swept,
 `flatten(128) → dense 128→d → relu → dense d→d → relu → dense d→10`, AdamW 1e-3 with a 3-epoch
-warmup + cosine, 25 epochs, batch 128 — on the layer Chapter 4 names and Chapter 5 trains: every
+warmup + cosine, 25 epochs, batch 128 — on the layer Chapter 5 names and Chapter 6 trains: every
 BatchNorm reducing over `[0,2,3]` with running-statistics eval (`cifar8wbBbnG d`, `runningBN`
 on), where `cifar8-bn-grid` measures the per-image `[2,3]` layer (train = eval).
 

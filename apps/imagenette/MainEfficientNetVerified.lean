@@ -7,7 +7,7 @@ public import LeanMlir.Verified.Train
 
 /-! # `efficientnet-verified` — train a small EfficientNet on the VERIFIED-rendered codegen
 
-Chapter 8: faithful EfficientNet-B0 (Tan & Le 2019) — all-swish + squeeze-excite + BATCH
+Chapter 9: faithful EfficientNet-B0 (Tan & Le 2019) — all-swish + squeeze-excite + BATCH
 norm — on IMAGENETTE 3×224×224 (native B0 resolution):
 
   stem 3×3-s2 conv (3→32) → BN → swish → 16 MBConv layers `[t,c,n,s,k]`

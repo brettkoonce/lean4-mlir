@@ -494,7 +494,7 @@ private def lowererLink : Array String := if System.Platform.isOSX then #[] else
 -- `ensurePjrtShim` (below) is what keeps that from biting on a fresh clone.
 -- ═══════════════════════════════════════════════════════════════════
 
--- ─── Tier 1 — `lake run mnist`: MNIST linear / MLP / CNN on the verified renders (Chapters 1–3) ───
+-- ─── Tier 1 — `lake run mnist`: MNIST linear / MLP / CNN on the verified renders (Chapters 2–4) ───
 
 -- Trains MNIST-linear on the VERIFIED-rendered StableHLO
 -- (`verified_mlir/`, = Proofs.StableHLO.linTrainStepText) through the
@@ -533,7 +533,7 @@ lean_exe «mnist-cnn-verified» where
 -- The conv rung of the XLA ladder is a RUN-TIME choice:
 -- `mnist-cnn-verified` serves both lowerers via $LEAN_MLIR_LOWERER.
 
--- ─── Tier 2 — `lake run cifar`: the wide 8-conv CIFAR net, SGD / momentum / AdamW × no-BN / BN (Chapter 4) ───
+-- ─── Tier 2 — `lake run cifar`: the wide 8-conv CIFAR net, SGD / momentum / AdamW × no-BN / BN (Chapter 5) ───
 
 -- Wide-head (MNIST-style 2×512 dense, d1=512) cifar8 optimizer ablation: each exe runs SGD /
 -- momentum / AdamW in sequence on the controlled pipeline. Render: Proofs/Codegen/CnnRender.lean at d1 := 512.
@@ -545,7 +545,7 @@ lean_exe «cifar8w-bn-ablation» where
   root := `apps.cifar.MainCifar8WideBnAblation
   moreLinkArgs := lowererLink
 
--- ─── Tier 3 — `lake run imagenette`: the seven Part-1 nets at 224², book order (Chapters 5–9) ───
+-- ─── Tier 3 — `lake run imagenette`: the seven Part-1 nets at 224², book order (Chapters 6–11) ───
 
 -- The suite is one chain per net, the batched one. The batched SGD trainer is
 -- `LEAN_MLIR_VARIANT=sgd .lake/build/bin/resnet34-verified-adam`, which renders from `OptRecipe.sgd`
@@ -587,7 +587,7 @@ lean_exe «vit-verified-adam» where
 
 /-- **ResNet-34 on full 1000-class ImageNet** — the scale/reference tier. Same certified renderer at
     `nClasses := 1000, B := 256`, heavy-ball + coupled L2 (the `jax/MainResnetImagenet.lean` recipe),
-    fed by the generated tfds shim so both paths see identical augmented batches. The Ch. 5 row,
+    fed by the generated tfds shim so both paths see identical augmented batches. The Ch. 6 row,
     `r34-default-bf16-4gpu`, runs `momdp64wxbf16`: four replicas of 64, the same global 256, with
     Bag of Tricks' no bias decay baked (`wx`); the landed 74.17 ran `momdp64bf16`, every parameter
     decayed. Zero-γ and the 0.9 BN decay are host-side, in `MainResnet34Imagenet.lean`.
@@ -602,7 +602,7 @@ lean_exe «resnet34-imagenet-verified» where
 
 /-- **ResNet-50 on full 1000-class ImageNet** — R50 phase 3. The bottleneck renderer
     (`ResNet50RenderB`) at `nClasses := 1000`; the optimizer follows the variant. One exe, two
-    recipes in the book's Ch. 5 rows: `r50-2018-bf16-4gpu` trains `momdp64wxbf16` (the 2018 recipe,
+    recipes in the book's Ch. 6 rows: `r50-2018-bf16-4gpu` trains `momdp64wxbf16` (the 2018 recipe,
     SGD + momentum at 4 × 64 = 256, no bias decay; the landed 77.09 ran `momdp64bf16`) and
     `r50-a3-wxclip4x128-bf16-4gpu` trains
     `lambaccdp4x128wxclipbcebf16` on the `resnet50in160` renders (RSB-A3: LAMB, BCE, the effective
@@ -617,7 +617,7 @@ lean_exe «resnet50-imagenet-verified» where
     B := 64`; four replicas is global 256, the reference's batch. Batch-BN, so it has a `_fwd_eval`
     peer and a running-stat region.
 
-    The optimizer follows the variant. The Ch. 6 row, `mnv2-default-4gpu`, trains
+    The optimizer follows the variant. The Ch. 8 row, `mnv2-default-4gpu`, trains
     `emarmstfdp64wxdwdoeps0001bf16`: TF1's `ApplyRMSProp` (the rate inside the momentum buffer),
     TF-slim's README recipe row for row, as the JAX `full` config carries it. The `adam*` renders
     are the AdamW siblings. -/
@@ -631,7 +631,7 @@ lean_exe «mobilenetv2-imagenet-verified» where
     **Conv-M.** `mnv4ImagenetVerified` (`Verified.NetsCore`, 224²) and `mnv4Imagenet256FullVerified`
     (the `mnv4in256` renders, the paper's 256²) carry the Conv-M block table.
 
-    The Ch. 6 row is `mnv4-full-4gpu`, the paper's 500-epoch tier as tf-models' own yaml has it:
+    The Ch. 8 row is `mnv4-full-4gpu`, the paper's 500-epoch tier as tf-models' own yaml has it:
     `accdp8x128wxdropdowd01bf16` on `mnv4in256` — AdamW 0.004 at effective 4096 as 8 accumulated
     micro-batches of 4 × 128, wd 0.1 off norm/bias, classifier dropout 0.2, drop-path 0.075 over
     tf-models' 26-entry ramp, no EMA. `mnv4-full-e100-4gpu` is the same job cut to 100 epochs. `mnv4-default-4gpu` is the retired 224 tier (`emaaccdp8x128wxdowd005bf16`,
@@ -647,7 +647,7 @@ lean_exe «mobilenetv4-imagenet-verified» where
     Needs this net's OWN shim emitted first: `scripts/gen_shims.sh` (every ImageNet net's shim).
     Not `lake exe resnet34-imagenet default --shim` — that is R34's, and every net fed from it
     streams R34's augmentation.
-    The optimizer follows the variant. The Ch. 7 row, `enet-default-4gpu`, trains
+    The optimizer follows the variant. The Ch. 9 row, `enet-default-4gpu`, trains
     `emarmstfdp64dropdowneps0001bf16`: TF1's `ApplyRMSProp` (the rate inside the momentum buffer),
     TF's own decay set (`wn`: BN γ/β exempt, biases decayed), SAME padding on the strided
     depthwises — TF TPU EfficientNet's code row for row. The `adam*` renders are the AdamW
@@ -658,7 +658,7 @@ lean_exe «efficientnet-imagenet-verified» where
 
 /-- **ConvNeXt-T on full 1000-class ImageNet**. Same certified renderer at `nClasses := 1000`
     and 64 per device (`ConvNeXtRenderB.cnxInBS`): four replicas is a 256-row micro-batch. The
-    Ch. 8 row, `cnx-default-emabf16-4gpu`, trains `emaaccdp16xwxdroperfbf16` — the official
+    Ch. 10 row, `cnx-default-emabf16-4gpu`, trains `emaaccdp16xwxdroperfbf16` — the official
     recipe: 16 micro-batches accumulated to 4096, lr 4e-3, no clip, EMA from step 0, the exact
     GELU, bf16. `cnx-default-4gpu` (the landed 09-18 one-shot run at global 256 with clip) is the
     axis sibling.
@@ -719,7 +719,7 @@ lean_exe «convnext-b-imagenet-verified» where
     Needs this net's OWN shim emitted first: `scripts/gen_shims.sh` (every ImageNet net's shim).
     Not `lake exe resnet34-imagenet default --shim` — that is R34's, and every net fed from it
     streams R34's augmentation.
-    The Ch. 9 row, `vit-default-emabf16-4gpu`, trains `emadp256x4wxdropeps0000001smxerfbf16`: the
+    The Ch. 11 row, `vit-default-emabf16-4gpu`, trains `emadp256x4wxdropeps0000001smxerfbf16`: the
     DeiT-Ti recipe as DeiT runs it — EMA from step 0, no clip, LayerNorm ε 1e-6, the exact GELU,
     the shifted softmax, bf16 — at `SHIM_WORKERS=4`, the conf's measured peak. One producer cannot
     feed a four-replica ViT step.
@@ -754,7 +754,7 @@ lean_exe «vit-b-imagenet-verified» where
   root := `apps.imagenette.MainViTBImagenet
   moreLinkArgs := lowererLink
 
--- ─── Demos — `lake run demo <group> [entry]` (`demoGroups`) or `lake exe <name>`, in Chapters 11–13's order: detection, inspection, people, agriculture, segmentation; RL, language, diffusion, image generation, physics, signal, beyond vision (demos/README.md) ───
+-- ─── Demos — `lake run demo <group> [entry]` (`demoGroups`) or `lake exe <name>`, in Chapters 13–15's order: detection, inspection, people, agriculture, segmentation; RL, language, diffusion, image generation, physics, signal, beyond vision (demos/README.md) ───
 
 lean_exe «unet-brats-train» where
   root := `demos.MainUnetBratsTrain
@@ -820,7 +820,7 @@ lean_exe «pong-env» where
 
 -- Pong: Mnih et al.'s DQN on the Lean Pong, zero new codegen (the rank-2 DDPM MSE
 -- block is the loss, the Bellman target written in by the host): the six-number state
--- (the ceiling row) and 84 × 84 frames through Chapter 3's CNN.
+-- (the ceiling row) and 84 × 84 frames through Chapter 4's CNN.
 lean_exe «pong-dqn» where
   root := `demos.MainPongDqn
   moreLinkArgs := lowererLink
@@ -926,7 +926,7 @@ lean_exe «docstring-checkrefs» where
 -- these names, so nothing is renamed; groups are by home directory.
 -- ═══════════════════════════════════════════════════════════════════════
 
--- ─── apps/ablation/ — Chapter 4 and 5 ablation binaries: constant-lr optimizer arms, precision, the R34 recipe ───
+-- ─── apps/ablation/ — Chapter 5 and 6 ablation binaries: constant-lr optimizer arms, precision, the R34 recipe ───
 
 lean_exe «ablation» where
   root := `apps.ablation.MainAblation
@@ -954,14 +954,14 @@ lean_exe «cifar8w-fp8-ablation» where
   root := `apps.ablation.MainCifar8WideFp8Ablation
   moreLinkArgs := lowererLink
 
-/-- Chapter 5 §5.6's recipe ablation on ResNet-34 / Imagenette, ONE ARM PER INVOCATION
+/-- Chapter 6 §6.6's recipe ablation on ResNet-34 / Imagenette, ONE ARM PER INVOCATION
     (`resnet34-ablation data <arm>`) so the eight arms can run across four cards in under
     three hours instead of ten in series. Arms: full nowarm nocos noaug nowd nols noadam bare. -/
 lean_exe «resnet34-ablation» where
   root := `apps.ablation.MainResnet34Ablation
   moreLinkArgs := lowererLink
 
-/-- Chapter 4 Lever 3 on the NORMALIZED net: the BN net on the batched op family, f32 and bf16,
+/-- Chapter 5 Lever 3 on the NORMALIZED net: the BN net on the batched op family, f32 and bf16,
     three optimizers each. -/
 lean_exe «cifar8wb-bn-ablation» where
   root := `apps.ablation.MainCifar8WideBnBf16Ablation
@@ -1021,7 +1021,7 @@ lean_exe «mnist-cnn-smooth» where
   root := `apps.mnist.MainMnistCnnSmooth
   moreLinkArgs := lowererLink
 
--- Chapter 2 (low precision): fp8 (E4M3) training on the SAME verified StableHLO —
+-- Chapter 3 (low precision): fp8 (E4M3) training on the SAME verified StableHLO —
 -- fp32 master, per-column W / per-tensor x projected to the E4M3 grid, fp32 accumulate.
 -- See MainMnistLinearE4M3Verified.lean + LeanMlir/E4M3Quant.lean.
 lean_exe «mnist-linear-e4m3-verified» where
@@ -1047,7 +1047,7 @@ lean_exe «mnist-mlp-e4m3-verified» where
   root := `apps.mnist.MainMnistMlpE4M3Verified
   moreLinkArgs := lowererLink
 
--- ─── apps/cifar/ — the CIFAR trainers behind Chapter 4: robustness, the head-width grid, the BN pair ───
+-- ─── apps/cifar/ — the CIFAR trainers behind Chapter 5: robustness, the head-width grid, the BN pair ───
 
 -- Phase-3 PGD attack on the verified CIFAR-10 CNN (the deeper conv rung): input gradient = the
 -- proven 4-conv/2-pool input-VJP (genCifarPgdStep); cert = the 7-layer conv-aware product. Reuses
@@ -1091,7 +1091,7 @@ lean_exe «cifar-verified» where
 -- The 8-conv CIFAR-10 CNN WITH per-channel BN (narrow 64-wide head), on the VERIFIED-rendered
 -- StableHLO — SGD via `.train` and AdamW via `trainAdamSched`. These two are the whole narrow-head
 -- family (the wide ablation pair `cifar8w-{,bn-}ablation` runs all three optimizers per binary and
--- is what Chapter 4 reports). The book names `cifar8-bn-verified` as the 64-wide-head net the
+-- is what Chapter 5 reports). The book names `cifar8-bn-verified` as the 64-wide-head net the
 -- head-width proof is parametric over, and `scripts/gates/residency_gate_all.sh` gates both. Their
 -- renders are verified_mlir/cifar8_bn{,_adam}_train_step.mlir.
 lean_exe «cifar8-bn-verified» where
@@ -1121,14 +1121,14 @@ lean_exe «score-checkpoint» where
   root := `apps.tools.MainScoreCheckpoint
   moreLinkArgs := lowererLink
 
--- ch8: EfficientNet-B0 (faithful [t,c,n,s,k] config — 16 MBConv layers,
+-- ch9: EfficientNet-B0 (faithful [t,c,n,s,k] config — 16 MBConv layers,
 -- inverted-residual + squeeze-excite + swish + BATCH norm, 3×3/5×5 depthwise) trained
 -- on VERIFIED-rendered StableHLO (tests/TestEfficientNet{Train,Fwd}.lean); 262 params.
 lean_exe «efficientnet-verified» where
   root := `apps.imagenette.MainEfficientNetVerified
   moreLinkArgs := lowererLink
 
--- Chapter 9: ConvNeXt-T (Liu et al. 2022 — patchify stem + [3,3,9,3] depthwise-7×7
+-- Chapter 10: ConvNeXt-T (Liu et al. 2022 — patchify stem + [3,3,9,3] depthwise-7×7
 -- blocks with LN + GELU + layerScale + 3 between-stage downsamples) trained on
 -- VERIFIED-rendered StableHLO (tests/TestConvNeXt{Train,Fwd}.lean); 180 params.
 lean_exe «convnext-verified» where
@@ -1207,7 +1207,7 @@ lean_exe «fpn-train-emit» where
   root := `demos.probes.MainFpnTrainEmit
   moreLinkArgs := lowererLink
 
--- Scores the unconditional MNIST DDPM with Chapter 3's VERIFIED CNN — the
+-- Scores the unconditional MNIST DDPM with Chapter 4's VERIFIED CNN — the
 -- 2-D demo's metric suite (coverage, per-class mass, energy distance) moved onto
 -- images, using a classifier whose math VJP is proven. See the driver's header.
 lean_exe «mnist-ddpm-score» where
@@ -2304,7 +2304,7 @@ private def runDemoGroup (names : List String) (xla : Bool := false)
   return 1
 
 /-- The tiers' trainers, one list per tier, so `lake run <tier>`, its `-iree` twin and
-    `lake run train` cannot drift apart. `imagenette` is book order (ch.5 → ch.9, each chapter's
+    `lake run train` cannot drift apart. `imagenette` is book order (ch.6 → ch.11, each chapter's
     side quest right after it). -/
 private def mnistNets : List String :=
   ["mnist-linear-verified", "mnist-mlp-verified", "mnist-cnn-verified"]
@@ -2320,11 +2320,11 @@ private def imagenetteNets : List String :=
 script «mnist-iree» do
   runDemoGroup mnistNets
 
-/-- `lake run cifar-iree` — the ch.4 six-arm optimizer ablation (SGD/momentum/adam ×
+/-- `lake run cifar-iree` — the ch.5 six-arm optimizer ablation (SGD/momentum/adam ×
     bn/no-bn) and the batch-statistics BN net's six arms on the IREE lowerer: the SAME three
     binaries as `lake run cifar`.
 
-    These are the WIDE-head (`d1 = 512`) nets, because those are what Chapter 4
+    These are the WIDE-head (`d1 = 512`) nets, because those are what Chapter 5
     actually runs and quotes: `cifar8w-bn-ablation` is the binary behind §4.1's
     listing and `runs/2026-08-12-cifar8w-6arm-xla-cuda/`. The narrow `d1 = 64`
     nets are still built and still proved — `cifarCnn8HasVJPAt` is parametric in
@@ -2399,22 +2399,22 @@ script «imagenette-iree» do
 script mnist do
   runDemoGroup mnistNets (xla := true)
 
-/-- `lake run cifar` — the Chapter-4 optimizer ablation on XLA: SGD / Nesterov-momentum / AdamW
+/-- `lake run cifar` — the Chapter-5 optimizer ablation on XLA: SGD / Nesterov-momentum / AdamW
     × no-BN / per-image BN / batch-statistics BN, the last also in bf16 (twelve arms, three
     binaries).
 
     All three are the binaries `lake run cifar-iree` mirrors, the SAME binaries differing only in
     the lowerer `runDemoGroup` selects (`cifar8wb-bbn-ablation`, the chapter's headline net —
-    BatchNorm at batch statistics with running-stat eval, the layer Chapter 5 onward trains —
+    BatchNorm at batch statistics with running-stat eval, the layer Chapter 6 onward trains —
     with the one compile flag its bf16 arms need, per that script's note). All three run
-    the WIDE head so the demo trains the nets Chapter 4 reports on; wide costs more wall-clock per
+    the WIDE head so the demo trains the nets Chapter 5 reports on; wide costs more wall-clock per
     epoch than narrow and buys no accuracy — §4.3's head-width sweep is exactly that finding —
     but matching the chapter is worth the minutes. -/
 script cifar do
   runDemoGroup cifarNets (xla := true)
 
 /-- `lake run imagenette` — the seven Imagenette nets on the verified XLA path, 80 epochs of AdamW
-    at 224², in book order (ch.5 → ch.9, each chapter's side quest right after it).
+    at 224², in book order (ch.6 → ch.11, each chapter's side quest right after it).
 
     **SEVEN NETS, and this is THE OFFICIAL SET** — `lake run mnist` (3) + `lake run cifar` (3, twelve arms) +
     this (7) is the whole demo surface; nothing else is a headline runner. `lake run
@@ -2424,7 +2424,7 @@ script cifar do
     and run directory: ResNet-34 in `runs/2026-09-12-r34-ablation-fp32-seeds/`, ResNet-50 and
     MobileNetV4-Conv-M in `runs/2026-08-31-imagenette-n3/`, ConvNeXt-T in
     `runs/2026-09-13-convnext-imagenette-ls1e-6-resident/`, and MobileNetV2, EfficientNet-B0 and
-    ViT-Tiny in chapters 6, 7 and 9.
+    ViT-Tiny in chapters 8, 9 and 11.
 
     ConvNeXt's run is the paper's 1e-6 layer-scale init; `runs/2026-09-13-convnext-imagenette-ls1e-6/README.md`
     compares it with the old init of 1.0. A second
@@ -2491,7 +2491,7 @@ script train (args) do
   let cpu := backend?.any (· ∈ ["llvm-cpu", "vmvx"])
   runDemoGroup [net] (xla := !(iree || cpu)) (gpu? := gpu?) (backend? := backend?)
 
-/-- The demos of Chapters 11–13, in the book's order: (group, chapter, tagline, entries), each
+/-- The demos of Chapters 13–15, in the book's order: (group, chapter, tagline, entries), each
     entry (short name, `lean_exe`). A one-entry group's short name is unused — the group runs it. -/
 private def demoGroups : List (String × String × String × List (String × String)) :=
   [ ("yolo",  "11", "detection: R34+FPN on VisDrone, then NEU-DET steel defects",
@@ -2528,7 +2528,7 @@ private def demoGroups : List (String × String × String × List (String × Str
     ("ttt", "13", "tic-tac-toe: AlphaZero and MuZero against the solved game",
       [("env", "ttt-env"), ("alphazero", "alphazero-ttt"), ("muzero", "muzero-ttt")]) ]
 
-/-- `lake run demo [group [entry]] [args…]` — the demos of Chapters 11–13 by short name:
+/-- `lake run demo [group [entry]] [args…]` — the demos of Chapters 13–15 by short name:
     `lake run demo pong dqn mode=pixels` is `pong-dqn mode=pixels`, built, then run through
     `run.sh` like `lake run train`, the transcript teed to `runs/<date>-<exe>/`. A one-entry group
     takes its arguments straight after the group (`lake run demo gw arm=real`). Bare, it lists the
@@ -2673,20 +2673,20 @@ script «imagenette-orin» (args) do
     their PRECHECK passes on either box (`_box.sh` picks the plugin). R34's ETA is the 3060
     box's; the two R50 confs quote the 4060 Ti box's. -/
 private def imagenetRows : List (String × String × String) :=
-  [ ("r34-default-bf16-4gpu",  "resnet34-imagenet-verified",     "Ch. 5  ResNet-34, the 2018 recipe, bf16"),
-    ("r50-2018-bf16-4gpu",     "resnet50-imagenet-verified",     "Ch. 5  ResNet-50, 2018"),
-    ("r50-a3-wxclip4x128-bf16-4gpu", "resnet50-imagenet-verified", "Ch. 5  ResNet-50, RSB-A3 (train@160, 4 × 128), bf16"),
-    ("r50-a2-bf16-4gpu",       "resnet50-imagenet-verified",     "Ch. 5  ResNet-50, RSB-A2 (300 ep, 4 × 128), bf16 (side quest)"),
-    ("r50-a1-bf16-4gpu",       "resnet50-imagenet-verified",     "Ch. 5  ResNet-50, RSB-A1 (600 ep, 4 × 128), bf16 (side quest)"),
-    ("mnv2-default-4gpu",      "mobilenetv2-imagenet-verified",  "Ch. 6  MobileNetV2"),
-    ("mnv4-full-4gpu",         "mobilenetv4-imagenet-verified",  "Ch. 6  MobileNetV4-Conv-M, `full` (500 ep), bf16 (side quest)"),
-    ("enet-default-4gpu",      "efficientnet-imagenet-verified", "Ch. 7  EfficientNet-B0"),
-    ("cnx-default-emabf16-4gpu", "convnext-imagenet-verified",   "Ch. 8  ConvNeXt-T, the official recipe (EMA, batch 4096 accumulated), bf16"),
-    ("cnxs-default-emabf16-4gpu", "convnext-s-imagenet-verified", "Ch. 8  ConvNeXt-S, EMA + bf16 (side quest)"),
-    ("cnxb-default-emabf16-4gpu", "convnext-b-imagenet-verified", "Ch. 8  ConvNeXt-B, EMA + bf16 (side quest)"),
-    ("vit-default-emabf16-4gpu", "vit-imagenet-verified",        "Ch. 9  ViT-Tiny (DeiT-Ti), EMA + bf16"),
-    ("vits-default-emabf16-4gpu", "vit-s-imagenet-verified",     "Ch. 9  ViT-S (DeiT-S), EMA + bf16 (side quest)"),
-    ("vitb-default-emabf16-4gpu", "vit-b-imagenet-verified",     "Ch. 9  ViT-B (DeiT-B), EMA + bf16 (side quest)") ]
+  [ ("r34-default-bf16-4gpu",  "resnet34-imagenet-verified",     "Ch. 6  ResNet-34, the 2018 recipe, bf16"),
+    ("r50-2018-bf16-4gpu",     "resnet50-imagenet-verified",     "Ch. 6  ResNet-50, 2018"),
+    ("r50-a3-wxclip4x128-bf16-4gpu", "resnet50-imagenet-verified", "Ch. 6  ResNet-50, RSB-A3 (train@160, 4 × 128), bf16"),
+    ("r50-a2-bf16-4gpu",       "resnet50-imagenet-verified",     "Ch. 6  ResNet-50, RSB-A2 (300 ep, 4 × 128), bf16 (side quest)"),
+    ("r50-a1-bf16-4gpu",       "resnet50-imagenet-verified",     "Ch. 6  ResNet-50, RSB-A1 (600 ep, 4 × 128), bf16 (side quest)"),
+    ("mnv2-default-4gpu",      "mobilenetv2-imagenet-verified",  "Ch. 8  MobileNetV2"),
+    ("mnv4-full-4gpu",         "mobilenetv4-imagenet-verified",  "Ch. 8  MobileNetV4-Conv-M, `full` (500 ep), bf16 (side quest)"),
+    ("enet-default-4gpu",      "efficientnet-imagenet-verified", "Ch. 9  EfficientNet-B0"),
+    ("cnx-default-emabf16-4gpu", "convnext-imagenet-verified",   "Ch. 10 ConvNeXt-T, the official recipe (EMA, batch 4096 accumulated), bf16"),
+    ("cnxs-default-emabf16-4gpu", "convnext-s-imagenet-verified", "Ch. 10 ConvNeXt-S, EMA + bf16 (side quest)"),
+    ("cnxb-default-emabf16-4gpu", "convnext-b-imagenet-verified", "Ch. 10 ConvNeXt-B, EMA + bf16 (side quest)"),
+    ("vit-default-emabf16-4gpu", "vit-imagenet-verified",        "Ch. 11 ViT-Tiny (DeiT-Ti), EMA + bf16"),
+    ("vits-default-emabf16-4gpu", "vit-s-imagenet-verified",     "Ch. 11 ViT-S (DeiT-S), EMA + bf16 (side quest)"),
+    ("vitb-default-emabf16-4gpu", "vit-b-imagenet-verified",     "Ch. 11 ViT-B (DeiT-B), EMA + bf16 (side quest)") ]
 
 /-- The ImageNet tier by short name: (short name, the verified job — an `imagenetRows` entry — and
     its JAX reference peer, the `scripts/supervise.sh`-only conf at the same recipe and epoch count),
@@ -3000,8 +3000,8 @@ script download do
 -- historical/comment_measurements.md.
 --
 -- Known staleness caveats in the IREE column, left as-is rather than silently changed:
---   * ch3 (MNIST CNN) reads pessimistic: re-measured on the same card, same
---     basis (real data + eval, steady state) it is markedly faster. ch1/ch2/ch4 reproduce.
+--   * ch4 (MNIST CNN) reads pessimistic: re-measured on the same card, same
+--     basis (real data + eval, steady state) it is markedly faster. ch2/ch3/ch5 reproduce.
 --   * the IREE Imagenette rows were measured on hand-written renders, not the
 --     certified bytes. The XLA Imagenette rows are the current certified bytes.
 --   * the IREE DENSE anchor also reads high: repeated measurements in one session on the
@@ -3037,7 +3037,7 @@ structure BenchItem where
 
       **MEASURED on ares (RTX 4060 Ti, PCIe Gen3 x8):** the conv and dense probes read factors on
       opposite sides of one (idle card) — a spread that is not noise but two different
-      bottlenecks. A single number predicted ch5 at well under half of what the real 80-epoch run
+      bottlenecks. A single number predicted ch6 at well under half of what the real 80-epoch run
       took (`runs/r34_pool3s2_80ep_aug04.log`); the bracket's transport end came in slightly low.
 
       **SO THE BRACKET DOES NOT CONTAIN THE TRUTH, AND MUST NOT BE SOLD AS A BOUND.** R34's real
@@ -3045,7 +3045,7 @@ structure BenchItem where
       structural and known: the probes run `LEAN_MLIR_BENCH_SYNTH=1`, so they exclude the data
       loader **by design**, and per-epoch host overhead is about the size of the miss. A bracket over two synthetic probes cannot reach a real run's
       loader term. Read it as *"the compute/transport estimate spans this"*, not as an interval the
-      answer lies in. It takes ch5 from badly optimistic to nearly right; that is the whole claim.
+      answer lies in. It takes ch6 from badly optimistic to nearly right; that is the whole claim.
 
       On the reference card both factors read ~1.0, the range collapses, and nothing about the
       published column changes.
@@ -3056,8 +3056,8 @@ structure BenchItem where
       the evidence supports. -/
   transportSensitive : Bool := false
   /-- **The CUDA (RTX 4060 Ti) reference wall-clock**, measured, not scaled from
-      anything. ch5 is a real 80-epoch run (`runs/r34_pool3s2_80ep_aug04.log`, 66.7 s
-      marginal epoch × 80); ch6-9 are eval-inclusive marginal epochs × 80; ch1-4 are 3 steady-state
+      anything. ch6 is a real 80-epoch run (`runs/r34_pool3s2_80ep_aug04.log`, 66.7 s
+      marginal epoch × 80); ch8-11 are eval-inclusive marginal epochs × 80; ch2-5 are 3 steady-state
       epochs × their own epoch counts. `benchmark-xla` picks this column on a CUDA backend, so on a
       4060 Ti every factor reads ~1.00 and the estimate IS the measurement. -/
   refSecCuda : Option Nat := none
@@ -3081,30 +3081,30 @@ structure BenchItem where
     SAME construction as the IREE ones — steady-state ms/epoch (real data + eval, last of
     3 epochs) × the trainer's own epoch count, so the two columns are directly comparable.
     **All five XLA Imagenette rows are measured 80-epoch single-GPU runs on the current
-    certified bytes** — ch5-8 `runs/<net>_xla_80ep_jul29.log` and ch9
+    certified bytes** — ch6-10 `runs/<net>_xla_80ep_jul29.log` and ch11
     `runs/vit_xla_80ep_jul30.log` (wall **3491 s**, epoch marker 80).
 
-    ch9 is also the **validation of the marginal-epoch method** the other rows lean on: its
+    ch11 is also the **validation of the marginal-epoch method** the other rows lean on: its
     `(T₃−T₁)/2` measurement × 80 extrapolates to the real 80-epoch wall within a fraction of a
     percent. So `scripts/sweeps/marginal_epoch.sh` × epochs is trustworthy at
     this scale, which is worth knowing because it is far cheaper than an 80-epoch run.
-    ch4 mirrors the IREE row's
+    ch5 mirrors the IREE row's
     approximation — the BN arm's cost × 6 — so that the two columns stay comparable, even
     though the 3 no-BN arms are cheaper.
 
     The XLA MNIST/CIFAR rows are each a SINGLE steady-state sample, so they inherit the
-    per-run spread documented on `probeConvRefMsXla`; the conv-family ones (ch3, ch4)
+    per-run spread documented on `probeConvRefMsXla`; the conv-family ones (ch4, ch5)
     are the affected pair. Treat them as that band, not as exact. -/
 def benchTable : List BenchItem :=
-  [ { chapter := "1  MNIST linear", family := "dense", refSec := 6,     refSecXla := some 3,    tier := "mnist",
+  [ { chapter := "2  MNIST linear", family := "dense", refSec := 6,     refSecXla := some 3,    tier := "mnist",
       refSecCuda := some 3, probeXla := "mnist-linear-verified", epochs := 12 },
-    { chapter := "2  MNIST MLP",    family := "dense", refSec := 38,    refSecXla := some 8,    tier := "mnist",
+    { chapter := "3  MNIST MLP",    family := "dense", refSec := 38,    refSecXla := some 8,    tier := "mnist",
       refSecCuda := some 11, probeXla := "mnist-mlp-verified", epochs := 12 },
-    { chapter := "3  MNIST CNN",    family := "conv",  refSec := 238,   refSecXla := some 41,   tier := "mnist",
+    { chapter := "4  MNIST CNN",    family := "conv",  refSec := 238,   refSecXla := some 41,   tier := "mnist",
       transportSensitive := true, refSecCuda := some 49, probeXla := "mnist-cnn-verified", epochs := 10 },
-    { chapter := "4  CIFAR x6",     family := "conv",  refSec := 2038,  refSecXla := some 888,  tier := "cifar",
+    { chapter := "5  CIFAR x6",     family := "conv",  refSec := 2038,  refSecXla := some 888,  tier := "cifar",
       refSecCuda := some 1514, probeXla := "cifar8w-bn-ablation", epochs := 240 },   -- 40 ep × 6 ARMS, approximated as the BN arm ×6 (the 3 no-BN arms are cheaper) — the same approximation the ref column makes, kept so the two stay comparable
-    -- **WIDE-head**, because that is what `lake run cifar` and ch.4 are. refSecCuda is
+    -- **WIDE-head**, because that is what `lake run cifar` and ch.5 are. refSecCuda is
     -- the BN arm's steady-state s/epoch × 240 on `cifar8w-bn-ablation`, which
     -- keeps this field's stated meaning ("3 steady-state epochs × their own epoch counts") and
     -- matches what direct mode computes from the same probe.
@@ -3117,15 +3117,15 @@ def benchTable : List BenchItem :=
     -- XTX numbers and are mismatched against this row's net. Not scaled here on purpose — inventing
     -- a factor is exactly what this table exists to avoid. Re-measure on the ROCm box, or read them
     -- as narrow.
-    { chapter := "5  ResNet-34",    family := "conv",  refSec := 34200, refSecXla := some 3780, tier := "imagenette",
+    { chapter := "6  ResNet-34",    family := "conv",  refSec := 34200, refSecXla := some 3780, tier := "imagenette",
       transportSensitive := true, refSecCuda := some 5333, probeXla := "resnet34-verified-adam-xla", epochs := 80, stepsPerEpoch := 295 },  -- the PAPER net
-    { chapter := "6  MobileNetV2",  family := "conv",  refSec := 19440, refSecXla := some 5100, tier := "imagenette",
+    { chapter := "8  MobileNetV2",  family := "conv",  refSec := 19440, refSecXla := some 5100, tier := "imagenette",
       transportSensitive := true, refSecCuda := some 2986, probeXla := "mobilenetv2-verified-adam", epochs := 80, stepsPerEpoch := 295 },  -- XLA measured on the net with its 52 conv biases
-    { chapter := "7  EfficientNet", family := "conv",  refSec := 22320, refSecXla := some 5640, tier := "imagenette",
+    { chapter := "9  EfficientNet", family := "conv",  refSec := 22320, refSecXla := some 5640, tier := "imagenette",
       transportSensitive := true, refSecCuda := some 3760, probeXla := "efficientnet-verified-adam", epochs := 80, stepsPerEpoch := 295 },
-    { chapter := "8  ConvNeXt",     family := "conv",  refSec := 47880, refSecXla := some 6841, tier := "imagenette",
+    { chapter := "10 ConvNeXt",     family := "conv",  refSec := 47880, refSecXla := some 6841, tier := "imagenette",
       transportSensitive := true, refSecCuda := some 8080, probeXla := "convnext-verified-adam", epochs := 80, stepsPerEpoch := 295 },  -- the channel-LN net
-    { chapter := "9  ViT",          family := "attn",  refSec := 27966, refSecXla := some 3491, tier := "imagenette",
+    { chapter := "11 ViT",          family := "attn",  refSec := 27966, refSecXla := some 3491, tier := "imagenette",
       refSecCuda := some 2560, probeXla := "vit-verified-adam", epochs := 80, stepsPerEpoch := 295 } ]  -- IREE warm steady-state ms/step × 295 × 80 | XLA the measured 80-epoch wall
 
 /-- **This chapter's reference wall-clock, for the column in play.** Three columns, not two:
@@ -3299,7 +3299,7 @@ def yourSecOf (ref : BenchRef) (it : BenchItem) (dMs cMs aMs : Nat) : Option Nat
 
     **On the reference card the two factors both read ~1.0, so they coincide and the published
     column is unchanged.** They separate only on a card whose transport:compute ratio differs from
-    the reference's. The low end is optimistic when they do: measured on ares, ch5's
+    the reference's. The low end is optimistic when they do: measured on ares, ch6's
     real run landed near the HIGH one (`runs/r34_pool3s2_80ep_aug04.log`).
 
     The single printed number is deliberate (see the note at the print site). -/
@@ -3370,11 +3370,11 @@ def gpuBusyPct (backend : String) : IO (Option Nat) := do
 /-- **Direct mode's probe: measure the chapter's OWN trainer on THIS box, 3 real epochs.**
 
     `runProbe` answers *"how does my card compare to a 7900 XTX"* and then multiplies a reference.
-    That is exact for a chapter which IS its own probe (ch1/2 are the dense probe, ch4 the conv one,
-    ch9 the attn one) and an extrapolation for every other. This answers the other question
+    That is exact for a chapter which IS its own probe (ch2/3 are the dense probe, ch5 the conv one,
+    ch11 the attn one) and an extrapolation for every other. This answers the other question
     directly: run the chapter's real trainer and
     multiply by its own epoch count. No reference card, no hardware factor, no bottleneck
-    assumption. The method is validated on ch9, whose marginal-epoch extrapolation lands within a
+    assumption. The method is validated on ch11, whose marginal-epoch extrapolation lands within a
     fraction of a percent of its real 80-epoch wall (see `benchTable`).
 
     **REAL data, not `LEAN_MLIR_BENCH_SYNTH`** — deliberately. The synthetic path exists to take
@@ -3523,7 +3523,7 @@ corrupt it (and contend for the GPU). Stop it first."
     IO.println s!"  {padR "Full Part-1 training" 30}{padR "" 18}{fmtDur tot}"
     IO.println "\n  * every number is 3 steady-state epochs of that chapter's OWN trainer × its own"
     IO.println "    epoch count — no reference card, no hardware factor, no bottleneck assumption."
-    IO.println "    §2j validated the method at 0.3% (ch9 extrapolated 3480s; real run 3491s)."
+    IO.println "    §2j validated the method at 0.3% (ch11 extrapolated 3480s; real run 3491s)."
     IO.println "  * real data, so the ~6.3% per-epoch loader term (§2e-ter) is included — unlike the"
     IO.println "    scaled mode, whose probes are synthetic by design."
     IO.println "  * current certified bytes, so a re-render cannot silently invalidate it."
@@ -3538,7 +3538,7 @@ corrupt it (and contend for the GPU). Stop it first."
   let convMs  ← runProbe ref.convProbe  "conv"  ref.convRefMs  ref.card backend gpu runEnv
   let attnMs ← if ref.attnProbe.isEmpty then do
       IO.println s!"\n  ▸ attn probe SKIPPED — no runnable ViT probe on {ref.lowerer}. \
-ch.9 has no {ref.lowerer} reference and prints n/a."
+ch.11 has no {ref.lowerer} reference and prints n/a."
       pure none
     else runProbe ref.attnProbe "attn" ref.attnRefMs ref.card backend gpu runEnv (stepProbe := some 100)
   match denseMs, convMs with
@@ -3619,7 +3619,7 @@ script benchmark do
     `probeAttnRefMsXla`. The `n/a` machinery is retained on purpose: it is what would keep an
     unmeasured row honest.
 
-    All nine XLA references are measured; ch.9's is a real 80-epoch run, which confirms the
+    All nine XLA references are measured; ch.11's is a real 80-epoch run, which confirms the
     marginal-epoch extrapolation. See `benchTable`.
 
     Needs no venv: the XLA binaries compile in-process rather than shelling out to

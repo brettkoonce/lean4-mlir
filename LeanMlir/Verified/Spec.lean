@@ -354,7 +354,7 @@ structure VerifiedNetSpec where
       `.imagenet` spec; meaningless on the others. -/
   shimScript : String := ""
   /-- Does `<slug>_train_step.mlir` return the trailing report-only `%loss` scalar? Per-RENDER,
-      and only the `mlp` / `cnn` chapter-2/3 renders carry it. See `VerifiedNet.lossSlot`. -/
+      and only the `mlp` / `cnn` chapter-3/4 renders carry it. See `VerifiedNet.lossSlot`. -/
   lossSlot : Bool := false
 
 namespace VerifiedNetSpec

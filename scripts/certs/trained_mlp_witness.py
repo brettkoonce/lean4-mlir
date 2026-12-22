@@ -1,6 +1,6 @@
 """The MLP chapter's trained-weight VJP witness.
 
-Emits LeanMlir/Proofs/Training/Trained/MlpWitness.lean: Chapter 2's own architecture,
+Emits LeanMlir/Proofs/Training/Trained/MlpWitness.lean: Chapter 3's own architecture,
 dense 784->8 -> relu -> dense 8->8 -> relu -> dense 8->10 (`Proofs.mlpForward` at
 d = 784, 8, 8, 10), bias-free, trained here with numpy and rationalized to /128, at a real
 28x28 MNIST test image. The file instantiates the chapter's conditional VJP
@@ -128,7 +128,7 @@ A_(module_header(["LeanMlir.Proofs.Foundation.MLP", "LeanMlir.Proofs.Foundation.
 A_("")
 A_("/-! # Trained-weight whole-network VJP witness (MLP chapter)")
 A_("")
-A_("The net is Chapter 2's own architecture at width 8, on the 28×28 image:")
+A_("The net is Chapter 3's own architecture at width 8, on the 28×28 image:")
 A_("`dense 784→8 → relu → dense 8→8 → relu → dense 8→10`, that is `mlpForward` at")
 A_("`d = 784, 8, 8, 10`, bias-free, trained on MNIST and rationalized to `k/128` (the")
 A_("generator prints its test accuracy). The input is MNIST test image")

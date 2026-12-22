@@ -5,9 +5,9 @@ public import LeanMlir.Proofs.Architectures.PerChannelBN
 
 @[expose] public section
 
-/-! # Chapter 4: CIFAR-10 2D CNN (no BatchNorm) — whole-network VJP
+/-! # Chapter 5: CIFAR-10 2D CNN (no BatchNorm) — whole-network VJP
 
-The Chapter-4 demo model `cifarCnn` (the no-BN CIFAR-10 spec):
+The Chapter-5 demo model `cifarCnn` (the no-BN CIFAR-10 spec):
 
   conv 3→32 (relu) → conv 32→32 (relu) → maxPool 2×2 →
   conv 32→64 (relu) → conv 64→64 (relu) → maxPool 2×2 → flatten →
@@ -16,17 +16,17 @@ The Chapter-4 demo model `cifarCnn` (the no-BN CIFAR-10 spec):
 i.e. **two** conv→conv→maxPool stages (channels 3→32→32, then 32→64→64) and
 a three-layer dense head, on 32×32 RGB input with two 2×2 pools (32→16→8).
 
-This is the Chapter-3 `mnistCnnNoBn` machinery scaled up: the same
+This is the Chapter-4 `mnistCnnNoBn` machinery scaled up: the same
 `convRelu`/`denseRelu`/`maxPoolFlat` building blocks, chained through
 `vjpCompAt`, just longer and with **two** maxpool steps. Spatial bookkeeping
 uses the final pooled size `(h, w)` as the unit: the second conv stage runs at
-`(2h, 2w)`, the first at `(2·(2h), 2·(2w))` — exactly the Chapter-3 `(2h, 2w)`
+`(2h, 2w)`, the first at `(2·(2h), 2·(2w))` — exactly the Chapter-4 `(2h, 2w)`
 convention nested one level deeper (so the two pools read `maxPoolFlat _ (2h) (2w)`
 and `maxPoolFlat _ h w`).
 
 * `cifarCnnHasVJPAt` — the **structural** whole-network VJP: the composed
   backward equals the `pdiv`-Jacobian VJP of the full forward pass, *conditional*
-  on smoothness at the six ReLU kinks and the two MaxPools. The Chapter-4 sibling
+  on smoothness at the six ReLU kinks and the two MaxPools. The Chapter-5 sibling
   of `mnistCnnNoBnHasVJPAt`.
 
 * `Tiny.cifarTinyCnnHasVJP_correct` — a **concrete instance** where every
@@ -37,10 +37,10 @@ and `maxPoolFlat _ h w`).
 namespace Proofs
 
 -- ════════════════════════════════════════════════════════════════
--- § Chapter-4 forward pass (BN-free, two conv→conv→pool stages)
+-- § Chapter-5 forward pass (BN-free, two conv→conv→pool stages)
 -- ════════════════════════════════════════════════════════════════
 
-/-- The Chapter-4 `cifarCnn` forward, in flattened `Vec` space. The conv stack
+/-- The Chapter-5 `cifarCnn` forward, in flattened `Vec` space. The conv stack
     runs at spatial `(2·(2h), 2·(2w))`; the first `maxPool` halves it to
     `(2h, 2w)` (where the second conv stage runs), the second to `(h, w)`; then
     three dense layers (two with ReLU). With the real CIFAR shapes
@@ -67,16 +67,16 @@ noncomputable def cifarCnnForward
   ∘ (relu (c1 * (2*(2*h)) * (2*(2*w))) ∘ flatConv (h := 2*(2*h)) (w := 2*(2*w)) W₁ b₁)
 
 -- ════════════════════════════════════════════════════════════════
--- § Structural whole-network VJP (Chapter-4 capstone, conditional)
+-- § Structural whole-network VJP (Chapter-5 capstone, conditional)
 -- ════════════════════════════════════════════════════════════════
 
 /-- **CIFAR 2D CNN (no BN) whole-network VJP at a smooth point.**
 
-    The composed backward of the full Chapter-4 forward equals the
+    The composed backward of the full Chapter-5 forward equals the
     `pdiv`-contracted Jacobian, conditional on smoothness at the six ReLU kinks
     and the two MaxPools. Built by `vjpCompAt` through
     `convRelu → convRelu → maxPool → convRelu → convRelu → maxPool →
-     denseRelu → denseRelu → dense`. The Chapter-4 sibling of
+     denseRelu → denseRelu → dense`. The Chapter-5 sibling of
     `mnistCnnNoBnHasVJPAt` (two conv stages, two pools). -/
 noncomputable def cifarCnnHasVJPAt
     {ic c1 c2 h w d1 nClasses kH kW : Nat}
@@ -196,7 +196,7 @@ noncomputable def cifarCnnHasVJPAt
 --
 -- A minimal `cifarCnn` at `ic=c1=c2=h=w=d1=1`, `nClasses=2`, `1×1` identity
 -- kernels, so the conv stack is the identity, every ReLU sees a positive input,
--- and BOTH maxpools have distinct-valued windows. The crux unique to Chapter 4
+-- and BOTH maxpools have distinct-valued windows. The crux unique to Chapter 5
 -- (two pools) is the SECOND pool's no-tie condition: it needs the FIRST pool's
 -- output to be positionally injective. With the 4×4 input `1,…,16` (row-major)
 -- the four 2×2 window maxima are `6,8,14,16` (= `8·r+2·s+6`, proved by folding
@@ -649,7 +649,7 @@ noncomputable def cifarCnn8HasVJPAt
     ((denseHasVJP Wb bb).toHasVJPAt _)
 
 -- ════════════════════════════════════════════════════════════════
--- § Chapter-4 BatchNorm block — conv→BN→relu
+-- § Chapter-5 BatchNorm block — conv→BN→relu
 --
 -- A per-example **per-channel** BatchNorm (`bnPerChannelTensor3`, `m=h·w`: normalize
 -- each channel over its own h·w spatial cells, vector γ/β `[oc]` — PerChannelBN.lean)

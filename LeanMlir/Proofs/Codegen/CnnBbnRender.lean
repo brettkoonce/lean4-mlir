@@ -10,7 +10,7 @@ meta import LeanMlir.Proofs.Codegen.SyncBnSites -- shake: keep
 /-! # The cifar8 BN net at BATCH statistics — `cifar8wb_bbn`
 
 The eight-conv CIFAR net with per-channel BatchNorm, rendered on the batched op family with every
-BN site reducing over `[0,2,3]` — Ioffe & Szegedy's layer, the one Chapter 5's ResNet-34 trains —
+BN site reducing over `[0,2,3]` — Ioffe & Szegedy's layer, the one Chapter 6's ResNet-34 trains —
 instead of the per-example `[2,3]` the `cifar8w_bn` / `cifar8wb_bn` artifacts normalise by. Same
 38 parameters, same layer list; what moves is the statistic each BN divides by, and with it
 everything a batch-statistics layer needs that a per-image one does not:

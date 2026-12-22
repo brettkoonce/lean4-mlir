@@ -8,7 +8,7 @@ import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 /-!
 # ViT forward-graph pieces — the flat ↔ Mat bridges
 
-The ch10 token layer's ViT den helpers (`StableHLO.Basic`) are local re-spellings; this file
+The ch11 token layer's ViT den helpers (`StableHLO.Basic`) are local re-spellings; this file
 ties them back to the proven Attention forms for the forward-graph faithfulness proofs
 (`ViTMultiHead`, `ViTDepthK`): each den helper applied to a `Mat.flatten` is the flatten of
 the Mat-level op, and `patchEmbedF_x_den` is the patch-embed stage every ViT forward-graph
@@ -23,7 +23,7 @@ namespace Proofs.StableHLO
 
 /-! ### Flat ↔ Mat commutation bridges
 
-Each ch10 den helper applied to a `Mat.flatten` is the flatten of the
+Each ch11 den helper applied to a `Mat.flatten` is the flatten of the
 corresponding Mat-level op (the `Mat.unflatten_flatten` round-trip
 cancels); the pointwise ops (`scaleF`/`geluF`/`addV`) commute with
 flattening definitionally. Public — `ViTChainClose` reuses them to tie

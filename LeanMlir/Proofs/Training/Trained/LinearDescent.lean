@@ -9,7 +9,7 @@ import Mathlib.MeasureTheory.Integral.Bochner.Basic
 
 /-! # Descent at TRAINED weights
 
-The net is Chapter 1's own: the bias-free 784→10 linear classifier on the 28×28 image,
+The net is Chapter 2's own: the bias-free 784→10 linear classifier on the 28×28 image,
 pixels `k/255`, weights `k/128`. The 784-term sums are one kernel evaluation each over
 `List ℤ` numerators (`Foundation/ListDot`, `Foundation/ListGetD`), so the full input costs what the pooled one did.
 

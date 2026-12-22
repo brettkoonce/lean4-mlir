@@ -30,7 +30,7 @@ def vitSImagenet : NetSpec where
     Ti/S/B) — since 2026-10-11 DeiT as timm runs it: batch 1024 at lr 1e-3, no gradient
     clip, the scheduler stepped once an epoch from 1e-6, Mixup or CutMix drawn per batch,
     RandAugment's fill at the image mean, the 3 repeated-aug copies adjacent, the EMA decay
-    constant from step 0, the eval forward in f32 (ch 9's marker; the ViT-Ti config carries
+    constant from step 0, the eval forward in f32 (ch 11's marker; the ViT-Ti config carries
     the note on each line). The clip-off decision (D2) was probed at Ti, not here. -/
 def vitSImagenetConfig : TrainConfig where
   vitInit        := true            -- timm/DeiT trunc_normal(0.02) init, not the emitter's Xavier-uniform

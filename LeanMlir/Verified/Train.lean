@@ -1522,7 +1522,7 @@ def VerifiedNet.train (net : VerifiedNet) (cfg : VerifiedConfig) (dataDir : Stri
     -- `loss = 0.000000` for the others would put a fabricated number in a captured log, so
     -- the field is omitted instead. See `VerifiedNet.lossSlot`.
     let lossField := if net.lossSlot then s!"loss = {epochLossSum / nb.toFloat}, " else ""
-    -- `wilson95` here too, not just in `trainAdamSched`: chapters 1-4 run through
+    -- `wilson95` here too, not just in `trainAdamSched`: chapters 2-5 run through
     -- `VerifiedNet.train`, and without it the book's MNIST/CIFAR rows could not be quoted the way
     -- its Imagenette rows are.
     -- Placed after the percentage rather than at end-of-line because this print (unlike
@@ -2165,7 +2165,7 @@ differentiates (see r50FwdChainB for the pattern), or drop the env var and score
   -- `baseLR * exp(k * log 1.0) = baseLR * exp 0 = baseLR` at every step, and `warmupEpochs = 0`
   -- makes `warmSteps = 0 < gstep`, so the warmup branch never fires either. No new code path —
   -- but it needs its own NAME in the log, because "exp x1.000000/1.000000ep+warmup 0ep" is a
-  -- true and unreadable description of a flat line. Chapter 4's optimizer levers run this way
+  -- true and unreadable description of a flat line. Chapter 5's optimizer levers run this way
   -- deliberately: comparing three update rules under a schedule compares four things.
   -- The cosine and exp spellings must stay byte-identical, because every
   -- Imagenette and ImageNet transcript in the book quotes this line.
@@ -3397,7 +3397,7 @@ loss={stepLoss} ‖g‖²={g2Tot} ‖θ‖²={t2Tot}; input blob + batch written
   let doneSched := if expDecayRate == 1.0 then "constant lr" else s!"{schedName}/warmup"
   IO.println s!"done (trained {net.name} {variant} + {doneSched} via packed threading)."
 
-/-- Train driver for the **2-parameter linear** path (Chapter 1). The verified
+/-- Train driver for the **2-parameter linear** path (Chapter 2). The verified
     `@<slug>_train_step` takes `W0`/`b0` as *separate* arguments (`linearTrainStepV`),
     weights are zero-initialized, and the loss/lr are baked into the MLIR — distinct
     from the packed-params, `mkParam`-init `train` above. Only the linear classifier uses this;
@@ -3489,7 +3489,7 @@ def VerifiedNet.trainLinear (net : VerifiedNet) (cfg : VerifiedConfig) (dataDir 
         if pred == lbl then correct := correct + 1
     let acc := correct.toFloat / nEval.toFloat * 100.0
     let epMs := (← IO.monoMsNow) - tEp0
-    -- `wilson95` here too. Chapter 1's linear model is the ONE book trainer that does not route
+    -- `wilson95` here too. Chapter 2's linear model is the ONE book trainer that does not route
     -- through `VerifiedNet.train` — it keeps this bespoke entry point for the 2-argument
     -- `linearTrainStepV` FFI — so the interval there does not reach it. Same placement rule as
     -- `VerifiedNet.train`: after the percentage, because this print carries a trailing `(Nms)`.
@@ -3731,7 +3731,7 @@ def VerifiedNet.trainAdamSchedE4M3 (net : VerifiedNet) (cfg : VerifiedConfig) (d
     curImg := sImg; curLbl := sLbl
     for bi in [0:nb] do
       let gstep := (ep * nb + bi + 1).toFloat
-      -- `expDecayRate = 1.0` ⇒ exactly constant, as in `trainAdamSched`: chapter 4's levers
+      -- `expDecayRate = 1.0` ⇒ exactly constant, as in `trainAdamSched`: chapter 5's levers
       -- compare optimizers and precisions under ONE flat rate, because a schedule is a fourth
       -- variable.
       let lrt := if expDecayRate == 1.0 then baseLR

@@ -405,7 +405,7 @@ def r34Bare : TrainConfig where
   labelSmoothing := 0.0
 
 -- ═══════════════════════════════════════════════════════════════════
--- Chapter 8: EfficientNet-B0 Imagenette — Swish vs ReLU activation
+-- Chapter 9: EfficientNet-B0 Imagenette — Swish vs ReLU activation
 -- ablation. The "show, don't tell" answer to "what does Swish buy us?"
 --
 -- Two configs sharing init seed + batch order + recipe:
@@ -464,7 +464,7 @@ def enetB0Config : TrainConfig where
   labelSmoothing := 0.1
 
 -- ═══════════════════════════════════════════════════════════════════
--- Chapter 10: ViT-Tiny on Imagenette — DeiT-style augmentation ablation.
+-- Chapter 11: ViT-Tiny on Imagenette — DeiT-style augmentation ablation.
 -- Original ViT was data-hungry (needed JFT-300M); DeiT (Touvron 2020)
 -- showed the recipe is the architecture: Mixup + CutMix + RandAugment +
 -- Random Erasing + EMA + Stochastic Depth lifted ViT-S from ~78% to
@@ -524,7 +524,7 @@ def vitTinyCutmixWd05Config : TrainConfig :=
 def vitTinyKnnMixupConfig : TrainConfig :=
   { vitTinyBareConfig with useKnnMixup := true, knnMixupAlpha := 1.0 }
 
--- "Recipe 2" — the full Ch 9 (ConvNeXt) aug stack on the same base
+-- "Recipe 2" — the full Ch 10 (ConvNeXt) aug stack on the same base
 -- recipe: CutMix + Random Erasing + RandAugment-color, layered onto
 -- the existing Adam + cosine + warmup + WD + label smoothing setup.
 def vitTinyRecipe2Config : TrainConfig :=
@@ -594,7 +594,7 @@ def vitTinyKitchenSinkConfig : TrainConfig :=
       useTTA := true, ttaSamples := 5 }
 
 -- ═══════════════════════════════════════════════════════════════════
--- Chapter 9: ConvNeXt-Tiny on Imagenette — LayerNorm + GELU on a
+-- Chapter 10: ConvNeXt-Tiny on Imagenette — LayerNorm + GELU on a
 -- pure-CNN backbone. The "can a CNN still compete in 2022" answer
 -- (Liu et al. 2022). 1D activation ablation: GELU vs ReLU, both
 -- with LN as the per-block norm.
@@ -645,7 +645,7 @@ def convNextTinyCutmixConfig : TrainConfig :=
 def convNextTinyRandAugConfig : TrainConfig :=
   { convNextTinyConfig with useRandAugment := true, randAugmentN := 2, randAugmentM := 9.0 }
 
--- Mixup on ConvNeXt-T (alpha=0.8, matching the ViT-Tiny ablation in Ch 10).
+-- Mixup on ConvNeXt-T (alpha=0.8, matching the ViT-Tiny ablation in Ch 11).
 def convNextTinyMixupConfig : TrainConfig :=
   { convNextTinyConfig with useMixup := true, mixupAlpha := 0.8 }
 
@@ -834,13 +834,13 @@ def ablations : List (String × AblationRun) := [
   ("r34-no-aug",    ⟨ReferenceNets.resnet34, r34NoAug,    .imagenette, "data/imagenette"⟩),
   ("r34-bare",      ⟨ReferenceNets.resnet34, r34Bare,     .imagenette, "data/imagenette"⟩),
 
-  -- Chapter 8: EfficientNet-B0 activation ablation. Swish (default) vs
+  -- Chapter 9: EfficientNet-B0 activation ablation. Swish (default) vs
   -- ReLU. Same recipe as r34-full to factor out optimizer/schedule
   -- effects; the only knob varied is the MBConv activation function.
   ("enet-b0-swish", ⟨enetB0SwishSpec, enetB0Config, .imagenette, "data/imagenette"⟩),
   ("enet-b0-relu",  ⟨enetB0ReluSpec,  enetB0Config, .imagenette, "data/imagenette"⟩),
 
-  -- Chapter 10: ViT-Tiny augmentation ablation. Same architecture +
+  -- Chapter 11: ViT-Tiny augmentation ablation. Same architecture +
   -- recipe; only the dataloader's augmentation pack varies. Tests
   -- whether ViT's "needs data scale" reputation reduces to "needs
   -- the DeiT recipe" — at our Imagenette scale, with only the cheap
@@ -865,7 +865,7 @@ def ablations : List (String × AblationRun) := [
   ("vit-tiny-cutmix-swa",  ⟨vitTinyAblationSpec, vitTinyCutmixSwaConfig,   .imagenette, "data/imagenette"⟩),
   ("vit-tiny-kitchensink", ⟨vitTinyAblationSpec, vitTinyKitchenSinkConfig, .imagenette, "data/imagenette"⟩),
 
-  -- Chapter 9: ConvNeXt-Tiny activation ablation (GELU vs ReLU, both
+  -- Chapter 10: ConvNeXt-Tiny activation ablation (GELU vs ReLU, both
   -- with LN). The full paper recipe on Imagenette (224×224); a CIFAR
   -- "mini" pair at 32×32 doubles as a fast-compile smoke variant.
   ("convnext-tiny-gelu",         ⟨ReferenceNets.convNextTinyGelu, convNextTinyConfig,         .imagenette, "data/imagenette"⟩),

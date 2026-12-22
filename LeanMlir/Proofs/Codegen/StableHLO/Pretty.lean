@@ -21,7 +21,7 @@ graph's shape and names only.
 | `emitContract`, `emitTok`, `serializeToks` | StableHLO text per token (f32 / bf16 / fp8) |
 | `pretty`, `prettyAdamW`, `prettyAllReduceMean`, `renderModule` | whole graphs and modules |
 | `fmt6` / `fmt12`, `RmsHyper`, bias-slot helpers | the literal and constant blocks the renderers share |
-| `*ModuleV`, `linTrainStepText` | the chapter 1–3 renderers |
+| `*ModuleV`, `linTrainStepText` | the chapter 2–4 renderers |
 
 A module that states `den` facts imports `StableHLO` alone; one that renders text imports this.
 Trusted: the text `emitTok` prints for each token (operand order and arity, types, the lexical

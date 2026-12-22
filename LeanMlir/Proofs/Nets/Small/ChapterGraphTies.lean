@@ -6,7 +6,7 @@ import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 
 @[expose] public section
 
-/-! # The chapter 3–4 graphs denote the chapter nets
+/-! # The chapter 4–5 graphs denote the chapter nets
 
 `StableHLO` defines the MNIST-CNN and CIFAR forward graphs (`cnnFwdGraph`, `cifarFwdGraph`,
 `cifar8FwdGraph`, `cifar8BnFwdGraph`) and the MNIST-CNN backward graph (`cnnBackGraph`) as `SHlo`
@@ -107,7 +107,7 @@ noncomputable def maxPoolFlatHasVJPAt' {c h w : Nat} (v : Vec (c*(2*h)*(2*w)))
 /-- **CNN backward faithfulness (smooth point).** The emitted whole-chain backward graph
     `cnnBackGraph` denotes the backward of the conditional whole-network VJP `mnistCnnNoBnHasVJPAt`,
     at a point where the four ReLU pre-activations are nonzero (`h1`, `h2` conv; `h3`, `h4`
-    dense) and the max-pool input satisfies `h_mp` (a `MaxPool2Smooth` condition). The Chapter-3 peer of
+    dense) and the max-pool input satisfies `h_mp` (a `MaxPool2Smooth` condition). The Chapter-4 peer of
     `mlpBackGraph_faithful`. -/
 theorem cnnBackGraph_faithful
     {ic c h w d1 nClasses kH kW : Nat}

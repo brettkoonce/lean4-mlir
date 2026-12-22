@@ -9,7 +9,7 @@ public import LeanMlir.Verified.Train
 
 The batch-statistics peer of `cifar8w-bn-ablation` / `cifar8wb-bn-ablation`: the
 `cifar8wbBbnVerified` net (8× conv→BN→relu, 128→512→512→10 head) with every BatchNorm reducing
-over `[0,2,3]` — the layer Chapter 4 names and Chapter 5 trains — instead of the per-image
+over `[0,2,3]` — the layer Chapter 5 names and Chapter 6 trains — instead of the per-image
 `[2,3]` those two binaries measure. Same controlled pipeline (shuffle + hflip, **constant**
 learning rate: `warmupEpochs = 0`, `expDecayRate = 1.0`), same three optimizers at the same
 rates (SGD lr 0.1, Nesterov μ.9 lr 0.02, AdamW lr 1e-3), same bf16 twins, 40 epochs, bs 128.
@@ -17,7 +17,7 @@ rates (SGD lr 0.1, Nesterov μ.9 lr 0.02, AdamW lr 1e-3), same bf16 twins, 40 ep
 What is new is everything a batch-statistics layer needs that a per-image one does not, all of
 it the generic `trainAdamSched` already does for ResNet-34 once `bnChannels` is non-empty:
 each step hands back the 8 BN layers' batch μ/var, the driver EMAs them at `bnMomentum`
-(`VerifiedConfig`, 0.99: the ~100-step memory Chapter 5 uses), writes them beside the
+(`VerifiedConfig`, 0.99: the ~100-step memory Chapter 6 uses), writes them beside the
 checkpoint as `<ckpt>.bn`, and **evaluates through `@cifar8wb_bbn_fwd_eval`** with the frozen
 running statistics — so train ≠ eval here, and the val curve's noise is the running-stat
 momentum's. Renders: `LeanMlir/Proofs/Codegen/CnnBbnRender.lean`, written by `CnnArtifacts.lean`.

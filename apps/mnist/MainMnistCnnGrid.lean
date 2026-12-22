@@ -9,7 +9,7 @@ public import LeanMlir.Proofs.Codegen.CnnRender
 
 /-! # `mnist-cnn-grid` — FC-width-parametric MNIST CNN demo (the 2D peer of `mnist-mlp-grid`)
 
-The Chapter-3 CNN with the **conv feature extractor held fixed** (two 3×3 convs @ 32
+The Chapter-4 CNN with the **conv feature extractor held fixed** (two 3×3 convs @ 32
 channels, maxpool 28→14, flatten 6272) and only the **dense classifier head swept**:
 `flatten(6272) → dense 6272→d → relu → dense d→d → relu → dense d→10`. Reads the FC width
 `d` from argv, renders `verified_mlir/cnn_{d}_{train_step,fwd}.mlir` from the **faithful**

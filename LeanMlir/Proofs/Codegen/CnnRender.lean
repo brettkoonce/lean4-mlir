@@ -7,8 +7,8 @@ import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 
 /-! # CNN + CIFAR render half — conv train-step text as `pretty` of proven graphs
 
-The conv-net peers of `MlpRender.lean`: `cnnTrainStepText` (Chapter-3 MNIST CNN),
-`cifarTrainStepText` (Chapter-4 CIFAR CNN), the 8-conv `cifar8*` family (SGD /
+The conv-net peers of `MlpRender.lean`: `cnnTrainStepText` (Chapter-4 MNIST CNN),
+`cifarTrainStepText` (Chapter-5 CIFAR CNN), the 8-conv `cifar8*` family (SGD /
 Nesterov / AdamW tails, the batched `…FaithfulB` peers, bf16 / fp8) and `cifar8Bn*`. Every
 line that feeds a returned parameter is `pretty` of a denoted `SHlo` node, names threaded as in
 the MLP render. Hand-written text: the signatures and constants, the report-only `%loss` block
@@ -105,7 +105,7 @@ def cnnTrainStepText (B ic c h w d1 nClasses kH kW : Nat) (lrStr : String)
   s!"    return {n1W}, {n1b}, {n2W}, {n2b}, {n3W}, {n3b}, {n4W}, {n4b}, {n5W}, {n5b}, %loss : {ty [c,ic,kH,kW]}, {ty [c]}, {ty [c,c,kH,kW]}, {ty [c]}, {ty [flat,d1]}, {ty [d1]}, {ty [d1,d1]}, {ty [d1]}, {ty [d1,nClasses]}, {ty [nClasses]}, tensor<f32>\n" ++
   "  }\n}\n"
 
-/-- **CIFAR-CNN (Chapter 4, no-BN) train step rendered ENTIRELY from the verified AST.**
+/-- **CIFAR-CNN (Chapter 5, no-BN) train step rendered ENTIRELY from the verified AST.**
     The deeper, two-spatial-scale peer of `cnnTrainStepText`: the forward, the
     backward chain (`dotOut`/`selectPos`/`maxPoolBack`/`convBack`, twice through) and all
     14 parameter SGD updates are `pretty` of denoted `SHlo` nodes — the dense head via
@@ -1223,9 +1223,9 @@ set_option maxRecDepth 8000 in
 
     **Why the migration is what unlocks bf16.** The 27 bf16 ops were built for ImageNet, which
     is entirely batched, so bf16 twins exist for `convBackBatched`/`convWeightGradB` and do NOT
-    exist for the per-example `convBack`/`dotOut` the `…V` render uses. Chapter 4's precision lever
+    exist for the per-example `convBack`/`dotOut` the `…V` render uses. Chapter 5's precision lever
     could therefore only measure bf16 on the *un-normalized* net — the one that NaNs under AdamW at
-    fp32 — which is the hardest case and the wrong one for licensing Chapter 5. This render puts
+    fp32 — which is the hardest case and the wrong one for licensing Chapter 6. This render puts
     bf16 on the net that actually has BatchNorm, with **zero new verified ops**.
 
     **BatchNorm stays PER-EXAMPLE, and that is deliberate.** `bnPerChannelF`/`bnPerChannelBack`
@@ -1243,7 +1243,7 @@ set_option maxRecDepth 8000 in
       R34, R50, MNv2, MNv4, EfficientNet — keeps BN in f32 and rounds only the convolutions and
       the dense layers (`ResNet34RenderB`'s block backwards are the pattern: the conv backward branches on
       `bf16`, the `bnBatchBack` above it does not). A bf16 BatchNorm would measure a recipe
-      Chapter 5 does not use.
+      Chapter 6 does not use.
 
     The BN nodes are per-example `SHlo` trees inside a `pretty B` render, exactly as the head's
     `rows := 1` ops are in `cifar8AdamTrainStepBText`: each `pretty` node is an independent

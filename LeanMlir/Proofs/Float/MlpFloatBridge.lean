@@ -31,7 +31,7 @@ noncomputable def mlpF {d₀ d₁ d₂ d₃ : Nat}
     (W₂ : Mat d₂ d₃) (b₂ : Vec d₃) (x : Vec d₀) : Vec d₃ :=
   M.dense W₂ b₂ (relu d₂ (M.dense W₁ b₁ (relu d₁ (M.dense W₀ b₀ x))))
 
-/-- **MLP forward extraction (Chapter 2).** The rounded 3-layer MLP is within
+/-- **MLP forward extraction (Chapter 3).** The rounded 3-layer MLP is within
     the layer-2 `denseErr` budget (at inherited error `e₁`) of the real MLP —
     the same `dense/relu` composition whose train step is certified in
     `MlpTrainStep.lean`. The hypotheses `h₀`/`h₁` uniformize the per-coordinate

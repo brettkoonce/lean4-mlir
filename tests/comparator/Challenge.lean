@@ -14,7 +14,7 @@ each Solution-side proof's transitive axiom closure, and (c) the Solution
 typechecks against Lean's kernel independently of the elaborator.
 
 The theorems here are the calculus layer — chapter 1's `pdiv` rules and
-chapter 9's matrix-level rules. **None of them mentions a neural network**,
+chapter 11's matrix-level rules. **None of them mentions a neural network**,
 which is exactly why this file can stand alone over Mathlib: the only
 objects in scope are Mathlib's `fderiv` and a handful of type
 abbreviations over it.

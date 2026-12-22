@@ -12,7 +12,7 @@ public import LeanMlir.ReferenceNets
     report cell recall and an energy distance instead of "does that look right
     to you". On MNIST the ground truth is a **classifier that already knows what
     a digit looks like** — and this repo has one whose math VJP is proven:
-    Chapter 3's `cnnVerified` (`LeanMlir/Verified/NetsCore.lean`), trained for ten
+    Chapter 4's `cnnVerified` (`LeanMlir/Verified/NetsCore.lean`), trained for ten
     epochs (`runs/2026-08-28-mnist-ddpm-verified-score/cnn_verified_train.log`),
     running from the committed `verified_mlir/cnn_fwd.mlir`.
 
@@ -185,7 +185,7 @@ def main (args : List String) : IO Unit := do
             else F32.scaleShift (F32.concat acc) 0.5 0.5
   let nSamp := F32.size gen / nPix
 
-  -- ── the Chapter-3 classifier, from its committed verified render ─────────
+  -- ── the Chapter-4 classifier, from its committed verified render ─────────
   let net := cnnVerified.toNet
   let cnnPath := ".lake/build/cnn_verified_params.bin"
   unless ← System.FilePath.pathExists cnnPath do

@@ -153,7 +153,7 @@ whole-net input VJP stated at the masks, for the function the masked renders tra
 `mobilenetv4ForwardBFullDropOptHasVJPAt`, `efficientnetForwardBFullDropHasVJP`,
 `cnxNetBHasVJPAt`, `vitNetBHasVJPAt`).
 
-* ResNet-34 (chapter 5) — [`r34_net_tiedB`](find/#doc/Proofs.ResNet34TieB.r34_net_tiedB);
+* ResNet-34 (chapter 6) — [`r34_net_tiedB`](find/#doc/Proofs.ResNet34TieB.r34_net_tiedB);
   non-degeneracy on the full-width batched net,
   [`ResNet34FullBSeal`](LeanMlir/Proofs/Nets/ResNet/ResNet34FullBSeal.html); the data-parallel
   step at synchronised BatchNorm, whose all-reduced gradient nodes are the single-device nodes
@@ -161,14 +161,14 @@ whole-net input VJP stated at the masks, for the function the masked renders tra
   [`ResNet34SyncStepTieB`](LeanMlir/Proofs/Nets/ResNet/ResNet34SyncStepTieB.html)
 * ResNet-50 — [`r50_net_tiedB`](find/#doc/Proofs.ResNet50TieB.r50_net_tiedB);
   [`ResNet50FullBSeal`](LeanMlir/Proofs/Nets/ResNet/ResNet50FullBSeal.html)
-* MobileNetV2 (chapter 6) — [`mnv2_net_tiedB`](find/#doc/Proofs.MobileNetV2TieB.mnv2_net_tiedB);
+* MobileNetV2 (chapter 8) — [`mnv2_net_tiedB`](find/#doc/Proofs.MobileNetV2TieB.mnv2_net_tiedB);
   [`MobileNetV2FullBSeal`](LeanMlir/Proofs/Nets/MobileNet/MobileNetV2FullBSeal.html)
 * MobileNetV4-Conv-M — [`mnv4_net_tiedB`](find/#doc/Proofs.Mnv4TieB.mnv4_net_tiedB);
   [`MobileNetV4FullBSeal`](LeanMlir/Proofs/Nets/MobileNet/MobileNetV4FullBSeal.html)
-* EfficientNet-B0 (chapter 7) —
+* EfficientNet-B0 (chapter 9) —
   [`efficientnet_net_tiedG`](find/#doc/Proofs.EnetTieG.efficientnet_net_tiedG)
-* ConvNeXt-T (chapter 8) — [`cnx_net_tiedGB`](find/#doc/Proofs.CnxTieGB.cnx_net_tiedGB)
-* ViT-Tiny (chapter 9) — [`vit_net_tiedGB`](find/#doc/Proofs.ViTTieGB.vit_net_tiedGB)
+* ConvNeXt-T (chapter 10) — [`cnx_net_tiedGB`](find/#doc/Proofs.CnxTieGB.cnx_net_tiedGB)
+* ViT-Tiny (chapter 11) — [`vit_net_tiedGB`](find/#doc/Proofs.ViTTieGB.vit_net_tiedGB)
 
 The per-net trees under `LeanMlir.Proofs.Nets` repeat the linear pattern. ResNet-34, ResNet-50,
 MobileNetV2 and MobileNetV4 share one file chain — `*BackB0` (block backward graphs) → `*FullB`

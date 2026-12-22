@@ -50,7 +50,7 @@ def convNeXtTinyImagenet : NetSpec where
     color+geometric op set (shear/rotate via ImageProjectiveTransformV3). Mixup α0.8
     + CutMix α1.0 + Random Erasing p0.25 on — the full DeiT-style pack.
 
-    **The official recipe's batch and schedule, 2026-10-12** (`planning/recipe_prep.md` §4; ch 8's
+    **The official recipe's batch and schedule, 2026-10-12** (`planning/recipe_prep.md` §4; ch 10's
     marker): the values are facebookresearch/ConvNeXt `main.py`'s own defaults and its README
     command for ConvNeXt-T — `--lr 4e-3` at a total batch of 4096 (`--batch_size 128 --update_freq
     4` on 8 cards), here 256 × `gradAccumSteps 16` (ConvNeXt has no BatchNorm, so the accumulation

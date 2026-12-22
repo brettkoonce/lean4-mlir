@@ -8,7 +8,7 @@ import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 /-! # ViT backward-graph faithfulness (per-token Mat VJP)
 
 The ViT analogue of the other four nets' `*BackB0` capstones: *backward*
-StableHLO graphs (over the ch10 backward tokens — `denseRowBack`/`geluBack`/
+StableHLO graphs (over the ch11 backward tokens — `denseRowBack`/`geluBack`/
 `lnRowBack`/`softmaxRowBack`/`matmulF`/`transposeF`/`scaleF`/`addV`) whose
 denotations ARE the proven VJPs, from the MLP and MHSA pieces up to the multi-head
 vector-LN block the shipped net runs (`transformerBlockVHasVJPMat`) and the
@@ -46,7 +46,7 @@ namespace Proofs.StableHLO
 -- § Flat-form ↔ rowwise `.backward` bridges
 -- ════════════════════════════════════════════════════════════════
 
-/-! Each ch10 backward den helper is a flattened rowwise op; here we tie it to
+/-! Each ch11 backward den helper is a flattened rowwise op; here we tie it to
 the `HasVJPMat` `.backward` of the corresponding framework piece. These are the
 ViT-backward analogues of ViTFwdGraph's `rowDenseFlat_flat`/`rowLNFlat_flat`
 forward bridges. -/
@@ -838,7 +838,7 @@ so its `.backward x dy` chains the four stages in REVERSE (head first, image las
 
     PE.back x (BODY.back (PE x) (LNF.back (BODY (PE x)) (classifier.back (… ) dy)))
 
-We mirror this with a backward graph over the ch10 backward tokens. The blocks
+We mirror this with a backward graph over the ch11 backward tokens. The blocks
 live in `HasVJPMat` and are bridged to `HasVJP` by `HasVJPMat.toHasVJP`, so each
 block-back faithfulness statement is stated through `Mat.flatten`/`Mat.unflatten`
 (exactly the `transformerBlockVBackGraphMH_faithful` convention). Four stages:

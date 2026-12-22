@@ -32,7 +32,7 @@ def packXShape (dims : Array Nat) : ByteArray := Id.run do
   return ba
 
 namespace ResNet34Layout
-/-- Chapter-5 **real ResNet-34** params (IMAGENETTE 3×224×224 — paper-native ImageNet
+/-- Chapter-6 **real ResNet-34** params (IMAGENETTE 3×224×224 — paper-native ImageNet
     resolution): **7×7 stride-2 stem** {W=`[64,3,7,7]`,γ,β} (224→112), then the
     16 basic blocks (3 strided downsample {W,γ,β}×2 + proj{W,γ,β}; 13 identity
     {W,γ,β}×2) at channels 64/128/256/512 (spatial 56/28/14/7), then dense {W,b}.
@@ -68,7 +68,7 @@ def specs : Array (Array Nat × Nat) := Id.run do
 end ResNet34Layout
 
 namespace MobileNetV2Layout
-/-- Chapter-6 **MobileNetV2** params (IMAGENETTE 3×224×224 — paper-native ImageNet
+/-- Chapter-8 **MobileNetV2** params (IMAGENETTE 3×224×224 — paper-native ImageNet
     resolution, full-paper downsampling `[t,c,n,s]`): stem {W,γ,β} (3×3 stride-2 conv
     3→32), then 17 inverted-residual blocks — each expand 1×1 {W,γ,β}, depthwise 3×3
     {W,γ,β} (a `[mid,1,3,3]` kernel, feature_group_count = mid; stride-2 for the
@@ -106,7 +106,7 @@ def specs : Array (Array Nat × Nat) := Id.run do
 end MobileNetV2Layout
 
 namespace EfficientNetLayout
-/-- Chapter-7 **EfficientNet-B0** params (Imagenette 3×224×224 — the `[t,c,n,s,k]`
+/-- Chapter-9 **EfficientNet-B0** params (Imagenette 3×224×224 — the `[t,c,n,s,k]`
     config, all-swish + batch norm): stem {W,γ,β} (3×3 stride-2 conv 3→32), then 16 MBConv
     layers across 7 stages (channels [16,24,40,80,112,192,320],
     kernels [3,3,5,3,5,5,3], expand [1,6,6,6,6,6,6] — the MBConv1 stage-1 blocks have NO
@@ -144,7 +144,7 @@ def specs : Array (Array Nat × Nat) := Id.run do
 end EfficientNetLayout
 
 namespace ConvNeXtLayout
-/-- Chapter-8 **ConvNeXt-T** params (IMAGENETTE 3×224×224 — paper-native resolution):
+/-- Chapter-10 **ConvNeXt-T** params (IMAGENETTE 3×224×224 — paper-native resolution):
     4×4/s4 patchify stem {W=`[96,3,4,4]`,b} (224→56), then [3,3,9,3] blocks @ [96,192,
     384,768] (spatial 56/28/14/7) with 3 between-stage LN+2×2/s2 downsamples, then head
     GAP → LN(768) → dense {W,b}. The patchify stem carries a channel LN {γ,β} `[96]`.
@@ -187,7 +187,7 @@ def specs : Array (Array Nat × Nat) := Id.run do
 end ConvNeXtLayout
 
 namespace ViTLayout
-/-- Chapter-9 **ViT-Tiny** params (IMAGENETTE 3×224×224, patch-16): a 16×16/s16 conv
+/-- Chapter-11 **ViT-Tiny** params (IMAGENETTE 3×224×224, patch-16): a 16×16/s16 conv
     patch embed {W=`[192,3,16,16]`,b} (224→14×14=196 patches), a learned CLS token
     `[192]` (1D, matching the proof-tied render) + positional embed `[197,192]`, then 12 pre-norm transformer blocks
     (dim 192, 3 heads, MLP 768), final LayerNorm γ/β, CLS-slice dense head {W=`[192,10]`,b}.

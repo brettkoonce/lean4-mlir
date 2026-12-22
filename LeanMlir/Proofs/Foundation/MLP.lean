@@ -63,7 +63,7 @@ noncomputable def denseHasVJP {m n : Nat} (W : Mat m n) (b : Vec n) :
     simp only [Mat.mulVec]
     congr 1; ext j; rw [pdiv_dense]
 
-/-- The Chapter-1 demo model: a linear classifier is a single dense layer. -/
+/-- The Chapter-2 demo model: a linear classifier is a single dense layer. -/
 noncomputable def mnistLinear {m n : Nat} (W : Mat m n) (b : Vec n) : Vec m → Vec n :=
   dense W b
 

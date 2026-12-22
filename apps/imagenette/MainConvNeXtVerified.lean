@@ -7,7 +7,7 @@ public import LeanMlir.Verified.Train
 
 /-! # `convnext-verified` — train ConvNeXt-T on the VERIFIED-rendered codegen
 
-Chapter 9: faithful ConvNeXt-T (Liu et al. 2022) on IMAGENETTE 3×224×224 (paper-native
+Chapter 10: faithful ConvNeXt-T (Liu et al. 2022) on IMAGENETTE 3×224×224 (paper-native
 resolution, patchify /4 then /2 between stages, 224→56→28→14→7):
 
   4×4-s4 patchify (3→96) → [3,3,9,3] ConvNeXt blocks @ [96,192,384,768]

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Do the CNN descent rungs' pool hypotheses hold on MNIST at the trained Chapter-3 weights?
+"""Do the CNN descent rungs' pool hypotheses hold on MNIST at the trained Chapter-4 weights?
 
 The rungs in LeanMlir/Proofs/Training/SgdDescent/Cnn.lean take the pool condition
 `MaxPool2MarginQUpTo delta T` on the conv2 PRE-activation z2: every 2x2 window is dead (all
