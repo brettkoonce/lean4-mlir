@@ -568,6 +568,52 @@ backward function with its correctness claim; Chapters~\ref{chap:cnn}
 and~\ref{chap:attention} lift it to rank-3 tensors (\(\HasVJPthree\))
 and to matrices (\(\HasVJPMat\)).
 
+\section{Run it first}
+\label{sec:calculus_runit}
+
+This chapter has no network, so its run is the proofs: read, build, and check
+them without running any training. No GPU is needed, and neither lowerer: the theorems are about the emitted graph, not about
+anything that executes it. It comes at three levels, each asking you to trust
+less than the last.
+
+\prosesection{Level 1: build a proof}
+
+\begin{verbatim}
+lake exe cache get           # Mathlib oleans, ~30 s (vs ~45 min from source)
+lake build ProofsMinimal     # two files: the faithfulness fold + SGD descent
+lake build Proofs            # the proof suite
+lake build Certs             # the certificates CI checks; subsumes Proofs (slow)
+\end{verbatim}
+
+\texttt{ProofsMinimal} is the smallest thing that is still a real result:
+\texttt{LinearFold} (the rendered linear layer denotes the Mathlib
+\texttt{fderiv} math) and \texttt{SgdDescent.Linear} (the step decreases the
+loss). Start there if you want to see one theorem land before committing to
+the full build. The Lipschitz and IBP scorecards are a separate target,
+\texttt{CertsHeavy}.
+
+\prosesection{Level 2: check the axioms}
+
+\texttt{\#print axioms} on any theorem shows its transitive axiom closure.
+Every result in this book closes over Lean's three core axioms and nothing
+else, and Appendix~\ref{app:verification} is the accounting.
+
+\prosesection{Level 3: re-check with an independent kernel}
+
+\texttt{\#print axioms} and \texttt{lake build} both run through Lean's
+elaborator, so they share a trust path with whatever the elaborator did.
+
+\begin{verbatim}
+tests/comparator/run.sh
+\end{verbatim}
+
+\noindent re-runs Lean's kernel typechecker, and five independent checkers
+beside it, over 111 theorems, sandboxed, with an axiom allowlist of exactly
+the three. It needs a built \texttt{Certs} and \texttt{bwrap}. Which 111,
+why thirteen of them are stated in a file that imports nothing but Mathlib,
+and what the run adds to \texttt{\#print axioms} is \S\ref{sec:comparator}
+in Appendix~\ref{app:verification}.
+
 \section{Mathlib's \texttt{fderiv}}
 
 Backprop has exactly one job: compute the gradient of the loss with
@@ -1313,6 +1359,49 @@ multiply, proves it, compiles it to one GPU kernel and runs the loop;
 \section{The contract: what the theorems cover, and what they leave to the run}
 \label{sec:contract}
 
+The proofs in this book compile with \textbf{zero \texttt{sorry}s}.
+Every VJP correctness theorem is machine-checked by Lean's type system,
+and that covers dense layers, convolution, batch normalization, residual
+connections, depthwise convolution, squeeze-and-excitation, layer
+normalization, and self-attention. If it builds, the gradients are
+right over the reals. What the proofs do not say is that training converges, or how
+well: an optimizer handed the exact gradient can still diverge, plateau
+or overfit, and that is a theorem in no framework. Every accuracy in
+this book is a measurement, and the measurement is sharper for the
+proof: when a verified run matches its JAX reference, or misses it, a
+wrong gradient is not among the explanations.
+
+But ``it builds'' is only the first of three kinds of certainty,
+and they are not the same kind. \textbf{Proven} (deductive): in Lean,
+against three core axioms, each operator's gradient is its exact
+reverse-mode derivative. \textbf{By construction} (structural): the
+StableHLO the GPU runs is not written but printed from the same
+datatype the proofs reason about, with a bridge theorem pinning it to the
+proven formula, so the printed text and the proven formula start from one
+term rather than from a comment.
+\textbf{Cross-checked} (empirical): what cannot be proven is watched by
+independent oracles that must agree before the hardware is believed, and
+that means the lowerer's translation of the proven text into machine code,
+the GPU transcendentals, and finite-precision rounding beyond its theorem
+layer (\S\ref{sec:precision}). Each kind catches what the others structurally
+cannot. Table~\ref{tab:contract} is the three, with the measurement beside them, and
+Appendix~\ref{app:verification} goes through the mechanisms, grouped by kind.
+
+\begin{table}[H]
+\centering
+\caption{The contract: the kind of evidence behind each thing a chapter shows.}
+\label{tab:contract}
+\small
+\begin{tabular}{@{}p{0.16\textwidth}p{0.5\textwidth}p{0.26\textwidth}@{}}
+\textbf{Kind} & \textbf{What it says} & \textbf{Where a chapter shows it} \\[2pt]
+\hline \\[-6pt]
+\cellleft Proven & \cellleft Each operator's backward is its exact reverse-mode derivative, over the reals, against Lean's three core axioms. & \cellleft The new layer and its VJP \\[4pt]
+\cellleft By construction & \cellleft The StableHLO the GPU runs is printed from the datatype the proofs reason about, and a bridge theorem pins it to the proven formula. & \cellleft MLIR; The train step \\[4pt]
+\cellleft Cross-checked & \cellleft The lowerer's translation, the GPU's transcendentals and rounding beyond its theorem layer are watched by independent oracles that must agree. & \cellleft The ImageNet recipe's two paths \\[4pt]
+\cellleft Measured & \cellleft Convergence and accuracy. An optimizer handed the exact gradient can still diverge, plateau or overfit. & \cellleft Run it first; Results \\
+\end{tabular}
+\end{table}
+
 Five things every later chapter leans on are settled here, so that no
 chapter has to stop and settle them.
 
@@ -1335,8 +1424,8 @@ that gap, and nothing here pretends to. What carries a theorem across it
 is a second kind of evidence: the StableHLO the GPU runs is printed from
 the same datatype the proofs reason about, so the code cannot drift from
 the math, and what the hardware then does with it is cross-checked
-against independent oracles. Appendix~\ref{app:verification} names the
-three kinds of certainty, proven, by construction and cross-checked, and
+against independent oracles. Appendix~\ref{app:verification} takes the
+three kinds of certainty one mechanism at a time, and
 \S\ref{sec:precision} is the rounding budget. When a verified run matches
 its reference, or misses it, a wrong gradient is not among the
 explanations; a rounding story might be.
@@ -2376,7 +2465,7 @@ checks that printing it reproduces this file byte for byte.
 
 \medskip\noindent That one function is the only heavy thing in the loop that
 drives it. Strip \S\ref{sec:mlp_inside_train}'s driver of its logging
-and its session setup and it is the Foundations chapter's five lines. The
+and its session setup and it is Chapter~\ref{chap:calculus}'s five lines. The
 \texttt{train\_step} call is the listing above; the \texttt{eval} is the
 forward render printed above, which is this listing's first
 three operations; and the loop around them counts epochs and slices
@@ -20658,7 +20747,7 @@ means is the work.
 
 \emph{Getting started}, at the front of the book, is the smallest path from
 zero to a trained model. This appendix is the rest of the toolchain: the
-proofs rung, the GPU platforms and the suite that admits a new one, the
+GPU platforms and the suite that admits a new one, the
 second lowerer, troubleshooting, and a table of every run command
 (Table~\ref{tab:run_commands}).
 
@@ -20674,7 +20763,7 @@ to go, and the rungs are not evenly spaced.
 \begin{tabular}{@{}lp{0.34\textwidth}p{0.26\textwidth}l@{}}
 \textbf{Rung} & \textbf{Command} & \textbf{Needs} & \textbf{Where} \\[2pt]
 \hline \\[-6pt]
-proofs     & \cellleft \texttt{lake build Proofs}, \texttt{Certs}; \texttt{tests/comparator/run.sh} & \cellleft Lean; no GPU & below \\[4pt]
+proofs     & \cellleft \texttt{lake build Proofs}, \texttt{Certs}; \texttt{tests/comparator/run.sh} & \cellleft Lean; no GPU & \S\ref{sec:calculus_runit} \\[4pt]
 suite      & \cellleft \texttt{scripts/platform/check.sh} & \cellleft the plugin and the shim; no Lean build & \emph{Platforms}, below \\[4pt]
 mnist      & \cellleft \texttt{lake run mnist}       & \cellleft Lean and one plugin file & \emph{Getting started} \\[4pt]
 cifar      & \cellleft \texttt{lake run cifar}       & \cellleft the same & \emph{Getting started} \\[4pt]
@@ -20690,51 +20779,6 @@ binary. Python appears twice before that, as the \texttt{pip} that fetches
 the plugin wheel and in the Imagenette download script, which resizes with
 Pillow; the shim is one \texttt{gcc} line. Only the ImageNet tier streams its
 data through Python, and it has Chapter~\ref{chap:imagenet} to itself.
-
-\section*{Proofs only (no GPU needed)}
-
-Read, build, and check the proofs without running any training. This rung
-needs neither lowerer: the theorems are about the emitted graph, not about
-anything that executes it. It comes at three levels, each asking you to trust
-less than the last.
-
-\prosesection{Level 1: build a proof}
-
-\begin{verbatim}
-lake exe cache get           # Mathlib oleans, ~30 s (vs ~45 min from source)
-lake build ProofsMinimal     # two files: the faithfulness fold + SGD descent
-lake build Proofs            # the proof suite
-lake build Certs             # the certificates CI checks; subsumes Proofs (slow)
-\end{verbatim}
-
-\texttt{ProofsMinimal} is the smallest thing that is still a real result:
-\texttt{LinearFold} (the rendered linear layer denotes the Mathlib
-\texttt{fderiv} math) and \texttt{SgdDescent.Linear} (the step decreases the
-loss). Start there if you want to see one theorem land before committing to
-the full build. The Lipschitz and IBP scorecards are a separate target,
-\texttt{CertsHeavy}.
-
-\prosesection{Level 2: check the axioms}
-
-\texttt{\#print axioms} on any theorem shows its transitive axiom closure.
-Every result in this book closes over Lean's three core axioms and nothing
-else, and Appendix~\ref{app:verification} is the accounting.
-
-\prosesection{Level 3: re-check with an independent kernel}
-
-\texttt{\#print axioms} and \texttt{lake build} both run through Lean's
-elaborator, so they share a trust path with whatever the elaborator did.
-
-\begin{verbatim}
-tests/comparator/run.sh
-\end{verbatim}
-
-\noindent re-runs Lean's kernel typechecker, and five independent checkers
-beside it, over 111 theorems, sandboxed, with an axiom allowlist of exactly
-the three. It needs a built \texttt{Certs} and \texttt{bwrap}. Which 111,
-why thirteen of them are stated in a file that imports nothing but Mathlib,
-and what the run adds to \texttt{\#print axioms} is \S\ref{sec:comparator}
-in Appendix~\ref{app:verification}.
 
 \section*{Platforms}
 \label{sec:getting_started_platforms}
@@ -20869,32 +20913,9 @@ lowerer.
 \chapter{On Verification}
 \label{app:verification}
 
-The proofs in this book compile with \textbf{zero \texttt{sorry}s}.
-Every VJP correctness theorem is machine-checked by Lean's type system,
-and that covers dense layers, convolution, batch normalization, residual
-connections, depthwise convolution, squeeze-and-excitation, layer
-normalization, and self-attention. If it builds, the gradients are
-right over the reals. What the proofs do not say is that training converges, or how
-well: an optimizer handed the exact gradient can still diverge, plateau
-or overfit, and that is a theorem in no framework. Every accuracy in
-this book is a measurement, and the measurement is sharper for the
-proof: when a verified run matches its JAX reference, or misses it, a
-wrong gradient is not among the explanations.
-
-But ``it builds'' is only the first of three kinds of certainty,
-and they are not the same kind. \textbf{Proven} (deductive): in Lean,
-against three core axioms, each operator's gradient is its exact
-reverse-mode derivative. \textbf{By construction} (structural): the
-StableHLO the GPU runs is not written but printed from the same
-datatype the proofs reason about, with a bridge theorem pinning it to the
-proven formula, so the printed text and the proven formula start from one
-term rather than from a comment.
-\textbf{Cross-checked} (empirical): what cannot be proven is watched by
-independent oracles that must agree before the hardware is believed, and
-that means the lowerer's translation of the proven text into machine code,
-the GPU transcendentals, and finite-precision rounding beyond its theorem
-layer (\S\ref{sec:precision}). Each kind catches what the others structurally
-cannot. This appendix goes through the mechanisms, grouped by kind.
+\S\ref{sec:contract} says what the proofs in this book claim and what they leave to the
+run, and names three kinds of certainty: proven, by construction and cross-checked. This
+appendix goes through the mechanisms behind each, grouped by kind.
 
 One property makes the whole structure auditable: \textbf{every chapter is
 pure composition}. Every primitive either inherits from Mathlib's
@@ -20913,7 +20934,7 @@ chapter proves a handful of VJP contracts, which are machine-checked theorems th
 function computes the right gradient. Formally that means
 \(\texttt{backward}\,x\,dy\,i = \sum_j \pdiv f\,x\,i\,j \cdot dy_j\), so
 the backward equals that layer's \(\pdiv\)-Jacobian contracted against
-the incoming cotangent, which the Foundations chapter builds up from
+the incoming cotangent, which Chapter~\ref{chap:calculus} builds up from
 scratch. A \emph{contract} is that theorem with the weights of \(f\) left
 as variables, so it holds at every weight setting; there is one per
 function, where a function is a layer, an operator, a block, or a whole
@@ -21000,6 +21021,35 @@ Every chapter's theorems section opens with its own dependency graph,
 every box a Lean theorem and a link, and the full clickable graph is the
 blueprint web view. The rest of this appendix is how those claims get
 checked: the audits, the bridge theorems, and the hardware oracles.
+
+\prosesection{How to read a theorem's name}
+\label{sec:theorem_names}
+
+The whole-network theorems are named by a small set of suffixes, and the
+same suffix means the same thing in every chapter.
+Table~\ref{tab:theorem_names} is the set. \texttt{B}, \texttt{G} and
+\texttt{GB} name one kind of statement, the step tie; each records which
+axis differed from that network's first version, so ResNet-34's tie is a
+\texttt{B} and ConvNeXt's a \texttt{GB} without either saying less.
+
+\begin{table}[H]
+\centering
+\caption{The suffixes of the whole-network theorems, each with one name that carries it.}
+\label{tab:theorem_names}
+\small
+\begin{tabular}{@{}p{0.2\textwidth}p{0.4\textwidth}p{0.33\textwidth}@{}}
+\textbf{In a name} & \textbf{Says} & \textbf{For example} \\[2pt]
+\hline \\[-6pt]
+\cellleft \texttt{HasVJPAt}, \texttt{\_correct} & \cellleft the network has a VJP at a smooth input, and its backward is the \(\pdiv\)-contracted Jacobian & \cellleft \texttt{mlpHasVJPAt\_correct} \\[4pt]
+\cellleft \texttt{\_eq\_vjp} & \cellleft the emitted backward chain denotes that VJP & \cellleft \texttt{convnextImagenetInputGradB\_eq\_vjp} \\[4pt]
+\cellleft \texttt{\_net\_tied} & \cellleft every emitted parameter-update node denotes the certified gradient step & \cellleft \texttt{r34\_net\_tiedB} \\[4pt]
+\cellleft \texttt{B} & \cellleft batched, and for the convolutional nets BatchNorm at batch statistics & \cellleft \texttt{mnv2\_net\_tiedB} \\[4pt]
+\cellleft \texttt{G} & \cellleft tied at the raw gradient node every optimizer tail consumes, not at the fused \(\theta - \mathit{lr}\cdot g\) node & \cellleft \texttt{efficientnet\_net\_tiedG} \\[4pt]
+\cellleft \texttt{GB} & \cellleft both & \cellleft \texttt{cnx\_net\_tiedGB} \\[4pt]
+\cellleft \texttt{\_net\_syncTiedB} & \cellleft the data-parallel render's mean over replicas is one device's step on the global batch & \cellleft \texttt{r34\_net\_syncTiedB} \\[4pt]
+\cellleft \texttt{\_net\_lossGrad} & \cellleft each gradient node is the loss's derivative in its parameter; \texttt{\_CE} and \texttt{\_smoothedCE} name the loss & \cellleft \texttt{mlp\_net\_lossGrad\_CE} \\
+\end{tabular}
+\end{table}
 
 \section{Proven: the math is right}
 

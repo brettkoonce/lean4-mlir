@@ -1,6 +1,7 @@
 # \texttt{} tokens scripts/book/book_prose_idents.py may not resolve to a Lean declaration or a
 # word of the sources, and are not meant to: dataset files, timm checkpoint tags, a slug fragment,
-# a JAX initializer, and a render the book says does NOT exist. One per line.
+# a JAX initializer, a render the book says does NOT exist, and the theorem-name suffixes of
+# tab:theorem_names. One per line.
 ILSVRC2012_img_train.tar
 ILSVRC2012_img_val.tar
 n01440764.tar
@@ -10,3 +11,7 @@ _adam_
 VarianceScaling
 vit_fwd_eval
 batch_normalization
+_net_tied
+_net_syncTiedB
+_net_lossGrad
+_smoothedCE
