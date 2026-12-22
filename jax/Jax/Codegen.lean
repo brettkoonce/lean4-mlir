@@ -4442,7 +4442,7 @@ def generateShim (spec : NetSpec) (cfg : TrainConfig) : String :=
   "#                       reference's jax.random one — same distribution, different numbers.\n" ++
   "#       TFDS_DATA_DIR  -> the prepared tfds tree (default ~/tensorflow_datasets)\n" ++
   "# ═══════════════════════════════════════════════════════════════════════\n\n" ++
-  "import os, sys, hashlib\n" ++
+  "import os, sys, hashlib, struct\n" ++
   "import numpy as np\n\n" ++
   -- ORDER MATTERS: the preprocessing block below reads `_AUG_SEED` from the environment at
   -- MODULE level, so the default has to be installed before it is imported, not inside `_main`.

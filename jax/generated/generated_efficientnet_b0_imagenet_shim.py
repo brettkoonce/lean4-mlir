@@ -26,7 +26,7 @@
 #       TFDS_DATA_DIR  -> the prepared tfds tree (default ~/tensorflow_datasets)
 # ═══════════════════════════════════════════════════════════════════════
 
-import os, sys, hashlib
+import os, sys, hashlib, struct
 import numpy as np
 
 _SHIM_SEED = int(os.environ.get('SHIM_SEED', '0'))
