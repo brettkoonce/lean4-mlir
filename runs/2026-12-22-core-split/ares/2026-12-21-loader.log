@@ -1,0 +1,27 @@
+23:26:19 START
+23:30:03 a1-w8 w=8 rc=0 | PROBE-SPREAD: min=386 med=447 p90=464 mean=443 ms/step | cards 81% | cpu idle 48%
+23:30:03     h2d issue param 0.0 / head 0.3 / tail 23.5 ms await 5.9 ms (0 + 294 + 3 MB)  COMPUTE 368.6 ms (launch 37.0 + device 331.6) 
+23:30:03    top: python3:222.1% python3:215.7% python3:212.9% python3:207.6% python3:204.3% python3:172.2% python3:171.6% python3:171.6% resnet50-imagen:106.8% 
+23:33:19 a1-w4 w=4 rc=0 | PROBE-SPREAD: min=404 med=453 p90=468 mean=453 ms/step | cards 81% | cpu idle 45%
+23:33:19     h2d issue param 0.0 / head 0.3 / tail 20.7 ms await 15.0 ms (0 + 294 + 3 MB)  COMPUTE 375.0 ms (launch 47.2 + device 327.8) 
+23:33:19    top: python3:429.6% python3:391.0% python3:388.1% python3:388.0% resnet50-imagen:105.5% k3s-server:22.1% 
+23:37:37 a1-w12 w=12 rc=0 | PROBE-SPREAD: min=384 med=448 p90=472 mean=436 ms/step | cards 81% | cpu idle 49%
+23:37:37     h2d issue param 0.0 / head 0.3 / tail 30.0 ms await 14.2 ms (0 + 294 + 3 MB)  COMPUTE 379.1 ms (launch 46.3 + device 332.8) 
+23:37:37    top: python3:156.0% python3:145.9% python3:141.4% python3:128.0% python3:126.1% python3:120.9% python3:114.4% python3:113.0% python3:111.4% resnet50-imagen:110.3% python3:105.4% python3:103.4% python3:101.3% 
+23:42:25 a1-w16 w=16 rc=0 | PROBE-SPREAD: min=383 med=420 p90=470 mean=422 ms/step | cards 81% | cpu idle 53%
+23:42:25     h2d issue param 0.0 / head 0.3 / tail 34.2 ms await 12.0 ms (0 + 294 + 3 MB)  COMPUTE 367.8 ms (launch 36.4 + device 331.4) 
+23:42:25    top: python3:119.7% resnet50-imagen:111.7% python3:103.7% python3:103.5% python3:102.1% python3:101.4% python3:101.2% python3:96.2% python3:77.2% python3:77.0% python3:76.2% python3:73.8% python3:73.6% python3:73.4% python3:72.2% pytho
+23:44:22 cnxt-w4 w=4 rc=0 | PROBE-SPREAD: min=223 med=241 p90=252 mean=241 ms/step | cards 81% | cpu idle 46%
+23:44:22     h2d issue param 0.0 / head 0.1 / tail 9.2 ms await 5.0 ms (0 + 147 + 1 MB)  COMPUTE 199.7 ms (launch 74.4 + device 125.3) 
+23:44:22    top: 
+23:46:40 cnxt-w8 w=8 rc=0 | PROBE-SPREAD: min=218 med=235 p90=244 mean=235 ms/step | cards 79% | cpu idle 46%
+23:46:40     h2d issue param 0.0 / head 0.2 / tail 2.8 ms await 14.2 ms (0 + 147 + 1 MB)  COMPUTE 198.1 ms (launch 74.0 + device 124.0) 
+23:46:40    top: k3s-server:21.3% 
+23:50:32 vitt-w8 w=8 rc=0 | PROBE-SPREAD: min=287 med=625 p90=792 mean=610 ms/step | cards 40% | cpu idle 2%
+23:50:32     h2d issue param 0.0 / head 3.4 / tail 28.8 ms await 131.1 ms (0 + 588 + 4 MB)  COMPUTE 338.9 ms (launch 160.9 + device 178.0) 
+23:50:32    top: python3:400.0% python3:396.4% python3:387.6% python3:378.6% python3:361.2% python3:352.2% python3:352.2% python3:334.3% vit-imagenet-ve:136.2% k3s-server:39.5% 
+23:56:10 vitt-w16 w=16 rc=0 | PROBE-SPREAD: min=294 med=543 p90=849 mean=554 ms/step | cards 40% | cpu idle 4%
+23:56:10     h2d issue param 0.0 / head 0.2 / tail 5.6 ms await 277.4 ms (0 + 588 + 4 MB)  COMPUTE 389.1 ms (launch 200.0 + device 189.1) 
+23:56:10    top: python3:227.3% python3:225.4% python3:223.6% python3:222.2% python3:220.7% python3:208.4% python3:207.0% python3:204.6% python3:200.4% python3:199.1% python3:192.1% python3:165.9% vit-imagenet-ve:153.9% python3:119.3% python3:111.
+23:56:10 2612 files: 0
+23:56:10 ALL DONE

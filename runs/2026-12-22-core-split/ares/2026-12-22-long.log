@@ -1,0 +1,12 @@
+02:18:14 START
+02:25:19 a1-s0 rc=0 | PROBE-SPREAD: min=426 med=450 p90=464 mean=450 ms/step | cards 82% | last100 mean 452
+02:31:47 a1-s4 rc=0 | PROBE-SPREAD: min=384 med=389 p90=394 mean=389 ms/step | cards 92% | last100 mean 392
+02:38:24 a1-s2 rc=0 | PROBE-SPREAD: min=385 med=392 p90=397 mean=392 ms/step | cards 91% | last100 mean 392
+02:42:03 cnxt-s0 rc=0 | PROBE-SPREAD: min=221 med=236 p90=248 mean=237 ms/step | cards 83% | last100 mean 237
+02:45:30 cnxt-s4 rc=0 | PROBE-SPREAD: min=214 med=217 p90=220 mean=217 ms/step | cards 93% | last100 mean 218
+02:51:19 cnxb-s4 rc=0 | PROBE-SPREAD: min=386 med=400 p90=415 mean=408 ms/step | cards 89% | last100 mean 409
+02:55:41 a3-s0 rc=0 | PROBE-SPREAD: min=233 med=245 p90=250 mean=245 ms/step | cards 85% | last100 mean 246
+02:59:55 a3-s4 rc=0 | PROBE-SPREAD: min=220 med=227 p90=231 mean=226 ms/step | cards 90% | last100 mean 227
+03:09:20 vitt-w16-s0 rc=0 | PROBE-SPREAD: min=368 med=606 p90=781 mean=617 ms/step | cards 42% | last100 mean 625
+03:09:20 2612 files: 0
+03:09:20 LONG DONE

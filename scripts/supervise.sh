@@ -47,6 +47,11 @@
 #   MAX_ATTEMPTS — default 60
 #   PRECHECK     — a function; non-zero exit aborts before the first launch
 #   POLL_SECS    — watch-loop interval (default 10)
+#   CORE_SPLIT   — physical cores reserved for the verified trainer (default 0 = off). The trainer
+#                  runs on the first n cores of this process's affinity mask and the shim
+#                  producers on the rest (scripts/lib/core_split.py, scripts/lib/shim_cores.sh).
+#                  Which CPUs a process may use, nothing else: the loaders' bytes and the step
+#                  are unchanged. Measured per net on ares, runs/2026-12-22-core-split/.
 #   EPOCH_SECS   — seconds one epoch takes, eval included; the STOP_AT planner's estimate until
 #                  it has timed an epoch of its own (default 0 = unknown)
 #   ETA          — free text: the wall-clock on file for this job and the box it was measured
@@ -197,6 +202,24 @@ if [ -n "$PRECHECK" ]; then
   if ! $PRECHECK; then say "⛔ PRECHECK failed — refusing to start"; exit 1; fi
 fi
 
+# CORE_SPLIT: the trainer on its own cores, the shim producers on the others. Without it the
+# producers' tf.data threads share cores with the trainer's upload and launch threads, and the step
+# itself runs slower while the box is half idle (RSB-A1 on ares: 446 ms a step shared, 388 split,
+# 388 on synthetic data). After PRECHECK, which may add to ENV_EXTRA; the last SHIM_PYTHON wins.
+RUN_PREFIX=()
+if [ "${CORE_SPLIT:-0}" != "0" ]; then
+  if ! read -r TRAINER_CORES SHIM_CORES < <(python3 scripts/lib/core_split.py "$CORE_SPLIT"); then
+    say "⛔ CORE_SPLIT=$CORE_SPLIT: scripts/lib/core_split.py could not split this box's cores"; exit 1
+  fi
+  command -v taskset > /dev/null || { say "⛔ CORE_SPLIT needs taskset (util-linux)"; exit 1; }
+  SHIM_PY_REAL="$(printf '%s\n' "${ENV_EXTRA[@]}" | sed -n 's/^SHIM_PYTHON=//p' | tail -1)"
+  SHIM_PY_REAL="${SHIM_PY_REAL:-${SHIM_PYTHON:-.venv/bin/python3}}"
+  [ -x "$SHIM_PY_REAL" ] || { say "⛔ CORE_SPLIT: the shim interpreter $SHIM_PY_REAL is not executable"; exit 1; }
+  ENV_EXTRA+=(SHIM_PYTHON=scripts/lib/shim_cores.sh "SHIM_PYTHON_REAL=$SHIM_PY_REAL" "SHIM_CORES=$SHIM_CORES")
+  RUN_PREFIX=(taskset -c "$TRAINER_CORES")
+  say "core split: trainer on $TRAINER_CORES, shim producers on $SHIM_CORES (CORE_SPLIT=$CORE_SPLIT)"
+fi
+
 say "START job=$JOB devs=$DEVS epochs=$EPOCHS rest_after=[${REST_EPOCHS:-none}] \
 temp_max=${TEMP_MAX:-off} stall=${STALL_SECS}s logs=$RUNDIR"
 say "cmd: ${CMD[*]}"
@@ -219,7 +242,7 @@ fi
 # it, and the trainer still writes its checkpoint each epoch. For probes and single epochs.
 if [ "${ONCE:-0}" != "0" ]; then
   say "ONCE — one foreground run, no restart policy"
-  exec env CUDA_VISIBLE_DEVICES="$DEVS" "${ENV_EXTRA[@]}" "${CMD[@]}"
+  exec env CUDA_VISIBLE_DEVICES="$DEVS" "${ENV_EXTRA[@]}" "${RUN_PREFIX[@]}" "${CMD[@]}"
 fi
 
 # Take the run down with us. `setsid` gives the run its own SESSION, which is what makes
@@ -282,7 +305,7 @@ while [ "$attempt" -lt "$MAX_ATTEMPTS" ]; do
   # trainer, the tee subshell, and grandchildren like the tfds shim's python — without
   # pattern-matching on the command name. See `kill_run`.
   setsid env CUDA_VISIBLE_DEVICES="$DEVS" "${ENV_EXTRA[@]}" \
-      "${CMD[@]}" > >(tee -a "$FULLLOG" > "$RUNLOG") 2>&1 &
+      "${RUN_PREFIX[@]}" "${CMD[@]}" > >(tee -a "$FULLLOG" > "$RUNLOG") 2>&1 &
   PID=$!
   PGID="$(ps -o pgid= -p "$PID" 2>/dev/null | tr -d ' ')"
   say "  launched PID=$PID PGID=${PGID:-?}"

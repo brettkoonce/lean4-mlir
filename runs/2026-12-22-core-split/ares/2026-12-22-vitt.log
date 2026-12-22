@@ -1,0 +1,10 @@
+01:28:38 START
+01:33:42 w16-res2 rc=0 | PROBE-SPREAD: min=295 med=398 p90=463 mean=422 ms/step (starvation wait = med-min = 103 ms)
+01:39:25 w16-res1 rc=0 | PROBE-SPREAD: min=304 med=468 p90=609 mean=456 ms/step (starvation wait = med-min = 164 ms)
+01:43:37 w8-res2 rc=0 | PROBE-SPREAD: min=358 med=412 p90=1230 mean=624 ms/step (starvation wait = med-min = 54 ms)
+01:48:12 w12-res2 rc=0 | PROBE-SPREAD: min=294 med=413 p90=963 mean=523 ms/step (starvation wait = med-min = 119 ms)
+01:48:12 ALL DONE
+01:58:44 LONG L-w16-res2 rc=0 | PROBE-SPREAD: min=369 med=431 p90=1361 mean=662 ms/step (starvation wait = med-min = 62 ms) | cards 35%
+02:08:56 LONG L-w16-res3 rc=0 | PROBE-SPREAD: min=341 med=378 p90=1261 mean=666 ms/step (starvation wait = med-min = 37 ms) | cards 36%
+02:17:03 LONG L-w4-none rc=0 | PROBE-SPREAD: min=412 med=631 p90=734 mean=631 ms/step (starvation wait = med-min = 219 ms) | cards 40%
+02:17:03 LONG DONE

@@ -1,0 +1,24 @@
+01:29:47 START 6778385d 
+01:31:08 a3-base split=0 rc=1 |  | cards 21% max 9241 MiB | 
+01:33:26 a3-synth split=0 rc=0 | PROBE-SPREAD: min=244 med=248 p90=249 mean=247 ms/step | cards 92% max 9353 MiB | 
+01:34:52 a3-s2 split=2 rc=1 |  | cards 17% max 9241 MiB | [sup] 2026-12-22 01:33:27 core split: trainer on 0-1,12-13, shim producers on 2-11,14-23 (CORE_SPLIT=2)
+01:36:15 a3-s3 split=3 rc=1 |  | cards 19% max 9241 MiB | [sup] 2026-12-22 01:34:54 core split: trainer on 0-2,12-14, shim producers on 3-11,15-23 (CORE_SPLIT=3)
+01:37:36 a3-s4 split=4 rc=1 |  | cards 19% max 9241 MiB | [sup] 2026-12-22 01:36:16 core split: trainer on 0-3,12-15, shim producers on 4-11,16-23 (CORE_SPLIT=4)
+01:42:41 a3-jax | 100:1967.0 200:1450.0  | cards 66% max 9223 MiB | 
+01:44:38 cnxt-base split=0 rc=0 | PROBE-SPREAD: min=219 med=235 p90=244 mean=235 ms/step | cards 84% max 9343 MiB | 
+01:46:34 cnxt-s2 split=2 rc=0 | PROBE-SPREAD: min=217 med=226 p90=230 mean=225 ms/step | cards 88% max 9343 MiB | [sup] 2026-12-22 01:44:40 core split: trainer on 0-1,12-13, shim producers on 2-11,14-23 (CORE_SPLIT=2)
+01:48:26 cnxt-s3 split=3 rc=0 | PROBE-SPREAD: min=216 med=219 p90=223 mean=219 ms/step | cards 90% max 9343 MiB | [sup] 2026-12-22 01:46:36 core split: trainer on 0-2,12-14, shim producers on 3-11,15-23 (CORE_SPLIT=3)
+01:51:58 vitt-base split=0 rc=0 | PROBE-SPREAD: min=301 med=598 p90=779 mean=665 ms/step | cards 40% max 9203 MiB | 
+01:56:18 vitt-s1 split=1 rc=0 | PROBE-SPREAD: min=426 med=655 p90=911 mean=662 ms/step | cards 41% max 9203 MiB | [sup] 2026-12-22 01:52:00 core split: trainer on 0,12, shim producers on 1-11,13-23 (CORE_SPLIT=1)
+02:00:19 vitt-s2 split=2 rc=0 | PROBE-SPREAD: min=376 med=421 p90=1596 mean=705 ms/step | cards 38% max 9203 MiB | [sup] 2026-12-22 01:56:20 core split: trainer on 0-1,12-13, shim producers on 2-11,14-23 (CORE_SPLIT=2)
+02:04:48 a2-base split=0 rc=0 | PROBE-SPREAD: min=418 med=463 p90=477 mean=461 ms/step | cards 85% max 9353 MiB | 
+02:09:18 a2-s2 split=2 rc=0 | PROBE-SPREAD: min=417 med=425 p90=438 mean=427 ms/step | cards 89% max 9353 MiB | [sup] 2026-12-22 02:04:50 core split: trainer on 0-1,12-13, shim producers on 2-11,14-23 (CORE_SPLIT=2)
+02:13:44 a2-s3 split=3 rc=0 | PROBE-SPREAD: min=410 med=416 p90=420 mean=416 ms/step | cards 88% max 9353 MiB | [sup] 2026-12-22 02:09:20 core split: trainer on 0-2,12-14, shim producers on 3-11,15-23 (CORE_SPLIT=3)
+02:13:44 no 2612 checkpoint or directory appeared
+02:13:44 ALL DONE
+02:14:42 START 6778385d 
+02:17:40 a3-base split=0 rc=0 | PROBE-SPREAD: min=253 med=265 p90=272 mean=264 ms/step | cards 86% max 9353 MiB | 
+02:20:44 a3-s2 split=2 rc=0 | PROBE-SPREAD: min=260 med=265 p90=268 mean=264 ms/step | cards 88% max 9353 MiB | [sup] 2026-12-22 02:17:41 core split: trainer on 0-1,12-13, shim producers on 2-11,14-23 (CORE_SPLIT=2)
+02:23:44 a3-s3 split=3 rc=0 | PROBE-SPREAD: min=252 med=256 p90=258 mean=256 ms/step | cards 89% max 9351 MiB | [sup] 2026-12-22 02:20:46 core split: trainer on 0-2,12-14, shim producers on 3-11,15-23 (CORE_SPLIT=3)
+02:26:42 a3-s4 split=4 rc=0 | PROBE-SPREAD: min=250 med=256 p90=259 mean=255 ms/step | cards 88% max 9353 MiB | [sup] 2026-12-22 02:23:45 core split: trainer on 0-3,12-15, shim producers on 4-11,16-23 (CORE_SPLIT=4)
+02:26:42 A3 DONE

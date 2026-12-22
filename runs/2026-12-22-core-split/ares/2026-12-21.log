@@ -1,0 +1,83 @@
+20:51:46 START 6778385d  load 0.28 0.40 0.48
+20:54:02 cnxs-v rc=0 | PROBE-SPREAD: min=281 med=293 p90=306 mean=298 ms/step (starvation wait = med-min = 12 ms)
+20:54:02    window 7, steps 241..241  step=275.7 ms |  h2d issue param 0.0 / head 0.1 / tail 3.9 ms await 3.3 ms (0 + 147 + 1 MB)  COMPUTE 267.1 ms (launch 267.1 + device 0.0) 
+20:54:02    gpu0 83% 107W 12422MiB; gpu1 84% 105W 12222MiB; gpu2 81% 107W 12222MiB; gpu3 84% 104W 12222MiB; 
+20:55:50 cnxs-vsynth rc=0 | PROBE-SPREAD: min=264 med=269 p90=272 mean=273 ms/step (starvation wait = med-min = 5 ms)
+20:55:50    window 7, steps 241..241  step=257.9 ms |  h2d issue param 0.0 / head 0.1 / tail 3.7 ms await 3.8 ms (0 + 147 + 1 MB)  COMPUTE 248.9 ms (launch 248.9 + device 0.0) 
+20:55:50    gpu0 90% 115W 12424MiB; gpu1 90% 112W 12224MiB; gpu2 88% 115W 12224MiB; gpu3 88% 111W 12224MiB; 
+21:08:47 cnxs-j reached | [sup] 2026-12-21 20:55:51 eta: ~106 h for 300 ep on 4x 4060 Ti (2026-10-12 smoke, runs/2026-10-12-cnxs-jax-smoke/: 3.96 s a 4096-row optimizer step = 247 ms a 256-row micro-batch, 312 steps + ~40 s the f32 validation an epoch; the one-shot trainer read 293 ms/step on 2026-10-07) 100:3955.0 200:3805.0  | 
+21:08:47    gpu0 100% 130W 12280MiB; gpu1 99% 129W 12280MiB; gpu2 100% 132W 12280MiB; gpu3 100% 127W 12280MiB; 
+21:11:39 cnxb-v rc=0 | PROBE-SPREAD: min=410 med=425 p90=450 mean=435 ms/step (starvation wait = med-min = 15 ms)
+21:11:39    window 7, steps 241..241  step=411.5 ms |  h2d issue param 0.0 / head 0.1 / tail 2.9 ms await 3.4 ms (0 + 147 + 1 MB)  COMPUTE 403.7 ms (launch 403.7 + device 0.0) 
+21:11:39    gpu0 90% 108W 14822MiB; gpu1 89% 106W 14622MiB; gpu2 86% 108W 14622MiB; gpu3 87% 104W 14622MiB; 
+21:13:56 cnxb-vsynth rc=0 | PROBE-SPREAD: min=379 med=384 p90=385 mean=391 ms/step (starvation wait = med-min = 5 ms)
+21:13:56    window 7, steps 241..241  step=372.3 ms |  h2d issue param 0.0 / head 0.1 / tail 2.4 ms await 4.1 ms (0 + 147 + 1 MB)  COMPUTE 363.9 ms (launch 363.9 + device 0.0) 
+21:13:56    gpu0 93% 116W 14818MiB; gpu1 93% 114W 14618MiB; gpu2 92% 117W 14618MiB; gpu3 90% 113W 14618MiB; 
+21:34:33 cnxb-j reached | [sup] 2026-12-21 21:13:57 eta: ~151 h for 300 ep on 4x 4060 Ti (2026-10-12 smoke, runs/2026-10-12-cnxb-jax-smoke/: 5.63 s a 4096-row optimizer step = 352 ms a 256-row micro-batch under XLA_PYTHON_CLIENT_MEM_FRACTION=0.97, 312 steps + ~58 s the f32 validation an epoch; the one-shot trainer read 400 ms/step on 2026-10-07) 100:6897.0 200:6102.0  | 
+21:34:33    gpu0 99% 129W 15788MiB; gpu1 99% 127W 15788MiB; gpu2 99% 130W 15788MiB; gpu3 98% 125W 15788MiB; 
+21:38:19 a1-v rc=0 | PROBE-SPREAD: min=384 med=446 p90=468 mean=439 ms/step (starvation wait = med-min = 62 ms)
+21:38:19    window 7, steps 241..241  step=434.9 ms |  h2d issue param 0.0 / head 0.2 / tail 14.4 ms await 27.6 ms (0 + 294 + 3 MB)  COMPUTE 368.4 ms (launch 35.4 + device 333.0) 
+21:38:19    gpu0 80% 92W 12238MiB; gpu1 82% 91W 12224MiB; gpu2 81% 92W 12224MiB; gpu3 80% 89W 12224MiB; 
+21:40:54 a1-vsynth rc=0 | PROBE-SPREAD: min=384 med=388 p90=390 mean=387 ms/step (starvation wait = med-min = 4 ms)
+21:40:54    window 7, steps 241..241  step=380.0 ms |  h2d issue param 0.0 / head 0.1 / tail 9.4 ms await 4.6 ms (0 + 294 + 3 MB)  COMPUTE 360.2 ms (launch 35.7 + device 324.6) 
+21:40:54    gpu0 94% 101W 12238MiB; gpu1 93% 99W 12224MiB; gpu2 91% 101W 12224MiB; gpu3 91% 98W 12224MiB; 
+21:46:03 a1-j reached | 100:1608.0 200:1470.0  | 
+21:46:03    gpu0 100% 107W 12276MiB; gpu1 99% 106W 12274MiB; gpu2 100% 108W 12274MiB; gpu3 100% 105W 12274MiB; 
+21:51:07 vitb-v rc=0 | PROBE-SPREAD: min=989 med=993 p90=997 mean=993 ms/step (starvation wait = med-min = 4 ms)
+21:51:07    window 1, steps 1..1  step=985.6 ms |  h2d issue param 0.0 / head 0.1 / tail 2.1 ms await 13.3 ms (0 + 294 + 2 MB)  COMPUTE 968.4 ms (launch 25.3 + device 943.1) 
+21:51:07    gpu0 96% 123W 15788MiB; gpu1 98% 122W 15784MiB; gpu2 92% 124W 15784MiB; gpu3 100% 117W 15784MiB; 
+21:55:41 vitb-vsynth rc=0 | PROBE-SPREAD: min=988 med=992 p90=994 mean=991 ms/step (starvation wait = med-min = 4 ms)
+21:55:41    window 1, steps 1..1  step=986.7 ms |  h2d issue param 0.0 / head 0.1 / tail 2.8 ms await 9.9 ms (0 + 294 + 2 MB)  COMPUTE 972.0 ms (launch 27.3 + device 944.7) 
+21:55:41    gpu0 98% 122W 15788MiB; gpu1 98% 120W 15784MiB; gpu2 98% 123W 15784MiB; gpu3 95% 117W 15784MiB; 
+22:01:52 vitb-j reached | 100:1869.0 200:1785.0  | 
+22:01:52    gpu0 100% 135W 15774MiB; gpu1 100% 133W 15768MiB; gpu2 100% 135W 15768MiB; gpu3 99% 131W 15768MiB; 
+22:05:36 a2-v rc=0 | PROBE-SPREAD: min=388 med=447 p90=465 mean=439 ms/step (starvation wait = med-min = 59 ms)
+22:05:36    window 7, steps 241..241  step=427.4 ms |  h2d issue param 0.0 / head 0.2 / tail 34.3 ms await 14.1 ms (0 + 294 + 3 MB)  COMPUTE 365.6 ms (launch 33.6 + device 332.0) 
+22:05:36    gpu0 85% 92W 12238MiB; gpu1 83% 91W 12224MiB; gpu2 83% 93W 12224MiB; gpu3 79% 89W 12224MiB; 
+22:08:10 a2-vsynth rc=0 | PROBE-SPREAD: min=384 med=387 p90=389 mean=387 ms/step (starvation wait = med-min = 3 ms)
+22:08:10    window 7, steps 241..241  step=380.8 ms |  h2d issue param 0.0 / head 0.1 / tail 10.5 ms await 4.7 ms (0 + 294 + 3 MB)  COMPUTE 360.0 ms (launch 35.9 + device 324.1) 
+22:08:10    gpu0 94% 103W 12238MiB; gpu1 92% 100W 12224MiB; gpu2 93% 103W 12224MiB; gpu3 93% 99W 12224MiB; 
+22:13:16 a2-j reached | 100:1557.0 200:1445.0  | 
+22:13:16    gpu0 97% 108W 12272MiB; gpu1 100% 106W 12270MiB; gpu2 97% 109W 12270MiB; gpu3 97% 104W 12270MiB; 
+22:15:12 cnxt-v rc=0 | PROBE-SPREAD: min=225 med=242 p90=252 mean=242 ms/step (starvation wait = med-min = 17 ms)
+22:15:12    window 7, steps 241..241  step=228.1 ms |  h2d issue param 0.0 / head 0.3 / tail 2.7 ms await 15.5 ms (0 + 147 + 1 MB)  COMPUTE 205.7 ms (launch 79.1 + device 126.6) 
+22:15:12    gpu0 80% 89W 12414MiB; gpu1 81% 88W 12218MiB; gpu2 76% 89W 12218MiB; gpu3 83% 86W 12218MiB; 
+22:16:38 cnxt-vsynth rc=0 | PROBE-SPREAD: min=207 med=210 p90=211 mean=209 ms/step (starvation wait = med-min = 3 ms)
+22:16:38    window 7, steps 241..241  step=203.2 ms |  h2d issue param 0.0 / head 0.1 / tail 2.0 ms await 4.3 ms (0 + 147 + 1 MB)  COMPUTE 195.2 ms (launch 73.9 + device 121.3) 
+22:16:38    gpu0 84% 92W 12414MiB; gpu1 79% 87W 12218MiB; gpu2 80% 88W 12218MiB; gpu3 79% 84W 12218MiB; 
+22:25:42 cnxt-j reached | [sup] 2026-12-21 22:16:39 eta: ~76 h for 300 ep on 4x 4060 Ti (2026-10-12 smoke, runs/2026-10-12-cnx-jax-smoke/: 2.83 s a 4096-row optimizer step = 177 ms a 256-row micro-batch, 312 steps + ~28 s the f32 validation an epoch; the one-shot global-256 trainer ran 76.5 h on 4x 3060 at 179 ms/step) 100:2769.0 200:2640.0  | 
+22:25:42    gpu0 92% 119W 12256MiB; gpu1 97% 118W 12254MiB; gpu2 94% 121W 12254MiB; gpu3 100% 117W 12254MiB; 
+22:29:27 vits-v rc=0 | PROBE-SPREAD: min=648 med=664 p90=686 mean=668 ms/step (starvation wait = med-min = 16 ms)
+22:29:27    window 7, steps 241..241  step=647.7 ms |  h2d issue param 0.0 / head 0.1 / tail 2.5 ms await 28.4 ms (0 + 588 + 4 MB)  COMPUTE 615.9 ms (launch 12.4 + device 603.5) 
+22:29:27    gpu0 80% 114W 12256MiB; gpu1 100% 111W 12252MiB; gpu2 81% 115W 12252MiB; gpu3 80% 113W 12252MiB; 
+22:32:30 vits-vsynth rc=0 | PROBE-SPREAD: min=648 med=652 p90=654 mean=651 ms/step (starvation wait = med-min = 4 ms)
+22:32:30    window 7, steps 241..241  step=643.9 ms |  h2d issue param 0.0 / head 0.1 / tail 2.2 ms await 24.3 ms (0 + 588 + 4 MB)  COMPUTE 615.6 ms (launch 16.8 + device 598.9) 
+22:32:30    gpu0 94% 115W 12256MiB; gpu1 94% 114W 12252MiB; gpu2 93% 116W 12252MiB; gpu3 95% 112W 12252MiB; 
+22:35:29 vits-j reached | [sup] 2026-12-21 22:32:31 eta: ~70-75 h on ares at 512 x 2 (2026-10-11 smoke, runs/2026-10-11-vits-jax-smoke/: 648 ms a 1024-row optimizer step at XLA's default arena, 1,251 steps + 17 s eval an epoch, 300 ep); at batch 512 one-shot the trainer read 341 ms a 512-row step, ~71 h (2026-10-07); on mars ~14.7 min an epoch at MEM_FRACTION 0.90, ~72 h (runs/2026-11-05-vits-jax-300ep/) 100:1069.0 200:837.0  | 
+22:35:29    gpu0 99% 119W 12292MiB; gpu1 99% 117W 12286MiB; gpu2 99% 119W 12286MiB; gpu3 99% 116W 12286MiB; 
+22:39:03 vitt-v rc=0 | PROBE-SPREAD: min=403 med=662 p90=774 mean=669 ms/step (starvation wait = med-min = 259 ms)
+22:39:03    window 7, steps 241..241  step=586.4 ms |  h2d issue param 0.0 / head 0.4 / tail 13.7 ms await 188.6 ms (0 + 588 + 4 MB)  COMPUTE 362.8 ms (launch 159.2 + device 203.6) 
+22:39:03    gpu0 40% 59W 12244MiB; gpu1 37% 58W 12240MiB; gpu2 39% 61W 12240MiB; gpu3 37% 58W 12240MiB; 
+22:40:39 vitt-vsynth rc=0 | PROBE-SPREAD: min=283 med=288 p90=290 mean=287 ms/step (starvation wait = med-min = 5 ms)
+22:40:39    window 7, steps 241..241  step=277.5 ms |  h2d issue param 0.0 / head 0.1 / tail 1.9 ms await 21.4 ms (0 + 588 + 4 MB)  COMPUTE 252.2 ms (launch 17.8 + device 234.4) 
+22:40:39    gpu0 90% 103W 12244MiB; gpu1 89% 101W 12240MiB; gpu2 88% 103W 12240MiB; gpu3 86% 99W 12240MiB; 
+22:42:47 vitt-j reached | 100:626.0 200:580.0  | 
+22:42:47    gpu0 54% 71W 12256MiB; gpu1 46% 70W 12248MiB; gpu2 54% 73W 12248MiB; gpu3 52% 69W 12248MiB; 
+22:45:00 mnv4-v rc=0 | PROBE-SPREAD: min=209 med=212 p90=215 mean=212 ms/step (starvation wait = med-min = 3 ms)
+22:45:00    window 7, steps 241..241  step=204.7 ms |  h2d issue param 0.0 / head 0.2 / tail 14.6 ms await 7.6 ms (0 + 384 + 6 MB)  COMPUTE 178.2 ms (launch 61.9 + device 116.3) 
+22:45:00    gpu0 75% 82W 12308MiB; gpu1 73% 81W 12226MiB; gpu2 72% 82W 12226MiB; gpu3 72% 79W 12226MiB; 
+22:46:57 mnv4-vsynth rc=0 | PROBE-SPREAD: min=206 med=218 p90=221 mean=218 ms/step (starvation wait = med-min = 12 ms)
+22:46:57    window 7, steps 241..241  step=199.9 ms |  h2d issue param 0.0 / head 0.1 / tail 13.9 ms await 4.2 ms (0 + 384 + 6 MB)  COMPUTE 174.1 ms (launch 60.8 + device 113.3) 
+22:46:57    gpu0 74% 82W 12308MiB; gpu1 74% 81W 12226MiB; gpu2 70% 82W 12226MiB; gpu3 68% 79W 12226MiB; 
+22:55:45 mnv4-j reached | [sup] 2026-12-21 22:46:58 eta: ~112 h for 500 ep on 4x 4060 Ti at 256² (2026-10-12 smoke, runs/2026-10-12-mnv4-jax-smoke/: 2.56 s a 4096-row optimizer step at the default arena, compile excluded, = the 224 trainer's 2.57 s of 2026-10-07 — feed-bound; 312 steps + ~12 s the f32 validation every 5th epoch) 100:2640.0 200:2552.0  | 
+22:55:45    gpu0 98% 108W 12286MiB; gpu1 97% 107W 12286MiB; gpu2 97% 110W 12286MiB; gpu3 98% 106W 12286MiB; 
+22:58:21 a3-v rc=0 | PROBE-SPREAD: min=238 med=247 p90=253 mean=247 ms/step (starvation wait = med-min = 9 ms)
+22:58:21    window 7, steps 241..241  step=244.0 ms |  h2d issue param 0.0 / head 0.1 / tail 11.2 ms await 6.3 ms (0 + 150 + 3 MB)  COMPUTE 216.4 ms (launch 14.7 + device 201.7) 
+22:58:21    gpu0 85% 87W 12238MiB; gpu1 86% 86W 12224MiB; gpu2 87% 88W 12224MiB; gpu3 85% 85W 12224MiB; 
+23:00:06 a3-vsynth rc=0 | PROBE-SPREAD: min=221 med=224 p90=225 mean=224 ms/step (starvation wait = med-min = 3 ms)
+23:00:06    window 7, steps 241..241  step=217.3 ms |  h2d issue param 0.0 / head 0.1 / tail 7.0 ms await 1.7 ms (0 + 150 + 3 MB)  COMPUTE 203.7 ms (launch 23.1 + device 180.6) 
+23:00:06    gpu0 87% 91W 12238MiB; gpu1 82% 85W 12224MiB; gpu2 82% 86W 12224MiB; gpu3 84% 83W 12224MiB; 
+23:02:53 a3-j reached | 100:829.0 200:760.0  | 
+23:02:54    gpu0 99% 105W 12268MiB; gpu1 99% 104W 12268MiB; gpu2 99% 106W 12268MiB; gpu3 99% 102W 12268MiB; 
+23:02:54 no 2612 checkpoint appeared in .lake/build
+23:02:54 ALL DONE

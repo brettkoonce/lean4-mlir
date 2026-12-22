@@ -1,0 +1,13 @@
+00:11:40 START
+00:15:08 a2-res4 rc=0 | PROBE-SPREAD: min=384 med=389 p90=397 mean=390 ms/step (starvation wait = med-min = 5 ms) | cards 92%
+00:17:38 a3-res4 rc=0 | PROBE-SPREAD: min=220 med=225 p90=230 mean=225 ms/step (starvation wait = med-min = 5 ms) | cards 88%
+00:19:26 cnxt-res4 rc=0 | PROBE-SPREAD: min=216 med=220 p90=223 mean=220 ms/step (starvation wait = med-min = 4 ms) | cards 93%
+00:21:37 cnxs-res4 rc=0 | PROBE-SPREAD: min=279 med=294 p90=301 mean=297 ms/step (starvation wait = med-min = 15 ms) | cards 84%
+00:24:18 cnxb-res4 rc=0 | PROBE-SPREAD: min=385 med=400 p90=416 mean=408 ms/step (starvation wait = med-min = 15 ms) | cards 87%
+00:28:07 vits-res4 rc=0 | PROBE-SPREAD: min=658 med=692 p90=701 mean=691 ms/step (starvation wait = med-min = 34 ms) | cards 90%
+00:33:16 vitb-res4 rc=0 | PROBE-SPREAD: min=991 med=995 p90=998 mean=994 ms/step (starvation wait = med-min = 4 ms) | cards 94%
+00:35:28 mnv4-res4 rc=0 | PROBE-SPREAD: min=211 med=217 p90=224 mean=218 ms/step (starvation wait = med-min = 6 ms) | cards 82%
+00:39:10 vitt-res2 rc=0 | PROBE-SPREAD: min=340 med=559 p90=976 mean=617 ms/step (starvation wait = med-min = 219 ms) | cards 37%
+00:42:46 a1-res2 rc=0 | PROBE-SPREAD: min=385 med=393 p90=423 mean=399 ms/step (starvation wait = med-min = 8 ms) | cards 91%
+00:42:46 2612 files: 0
+00:42:46 ALL DONE

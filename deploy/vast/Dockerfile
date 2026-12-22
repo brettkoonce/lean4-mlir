@@ -47,7 +47,7 @@ RUN curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-ini
 COPY . .
 
 # ── the shim and its smoke test; the trainers; the JAX side's generated files
-ARG TRAINERS="resnet50-imagenet-verified vit-s-imagenet-verified vit-b-imagenet-verified convnext-s-imagenet-verified convnext-b-imagenet-verified vit-ema-drop-render"
+ARG TRAINERS="resnet50-imagenet-verified vit-imagenet-verified vit-s-imagenet-verified vit-b-imagenet-verified convnext-imagenet-verified convnext-s-imagenet-verified convnext-b-imagenet-verified mobilenetv4-imagenet-verified vit-ema-drop-render"
 RUN gcc -fPIC -O2 -shared ffi/pjrt_ffi.c -ldl -o ffi/libpjrt_ffi.so \
     && gcc -O2 ffi/test_pjrt_smoke.c -ldl -lm -o ffi/test_pjrt_smoke
 RUN ulimit -n 65536 && lake exe cache get \
