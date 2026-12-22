@@ -4816,6 +4816,244 @@ and the no-BN peer across all three optimizers, which is where the
 chapter's measurements come from, and \texttt{lake run cifar} is those
 three binaries.
 
+Table~\ref{tab:bn_run} is the run in Chapter~\ref{chap:tensor}'s fields.
+
+\begin{table}[H]
+\centering
+\caption{The CIFAR run, in the fields of Table~\ref{tab:linear_run}.}
+\label{tab:bn_run}
+\small
+\begin{tabular}{@{}p{3.4cm} p{10.2cm}@{}}
+\textbf{Field} & \textbf{This chapter} \\[2pt]
+\hline \\[-6pt]
+Dataset & CIFAR-10 \\[3pt]
+Train / test & 50,000 / 10,000 images \\[3pt]
+Network & eight $3 \times 3$ convolutions in four stages, BatchNorm at batch statistics after each, a 2$\times$512 dense head \\[3pt]
+Epochs & 40 \\[3pt]
+Batch size & 128 \\[3pt]
+Optimizer & SGD at a constant rate of $0.1$ \\[3pt]
+Initialization & He, seeded \\[3pt]
+Hardware & one RTX 4060 Ti \\[3pt]
+Time & about a minute for the forty epochs \\[3pt]
+Result & 77.41\% top-1, 98.47\% top-5; five runs between 74.9 and 77.9 \\[3pt]
+\end{tabular}
+\end{table}
+
+\prosesection{What you just ran}
+
+
+Chapter~\ref{chap:cnn} did MNIST with two convolutions and a
+2$\times$512 dense head. This chapter keeps that exact head and
+the same conv/ReLU/max-pool machinery, but stacks the convolutions four
+stages deep, eight $3 \times 3$ convolutions in all, because CIFAR-10 is
+a genuinely harder problem. \textbf{Same head, four times
+the body.} That extra depth is where BatchNorm starts to help, where the optimizer starts to matter,
+and the same depth ResNet-34 will scale to thirty-four layers. It also
+lets us ask a sharper question than ``does it train?'' We can ask
+``what governs how it trains?''
+
+\subsection*{Architecture}
+
+The same vertical column as the MNIST CNN in
+Chapter~\ref{chap:cnn}, just deeper: eight $3 \times 3$ convolutions
+in four stages (a max-pool after each) lift the $32 \times 32 \times 3$
+input to a $2 \times 2 \times 32$ feature grid, which flattens to 128
+and runs through the same 2$\times$512 dense head as that net
+(only the first layer changes width, $6272$ vs.\ $128$, because the
+deeper stack pools the grid down further). Eight convolutions is four
+times the MNIST net's two, and that growth in depth, not width, is
+the lineage ResNet-34 (Chapter~\ref{chap:residual}) carries to thirty-four
+layers. Figure~\ref{fig:cifar8_arch} is the network.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  >={Stealth[length=1.8mm]},
+  every node/.style={font=\sffamily\scriptsize},
+  col/.style    = {align=center, rounded corners=2pt, inner sep=2pt, minimum height=0.58cm, minimum width=4.7cm},
+  io/.style     = {col, draw=blue!55!black,   fill=blue!8},
+  convbn/.style = {col, draw=orange!65!black, fill=orange!12},
+  pool/.style   = {col, draw=teal!60!black,   fill=teal!10},
+  flat/.style   = {col, draw=purple!60!black, fill=purple!8},
+  dense/.style  = {col, draw=orange!65!black, fill=orange!12},
+  head/.style   = {col, draw=red!60!black,    fill=red!8},
+  logits/.style = {col, draw=green!50!black,  fill=green!14, very thick},
+  arr/.style    = {->, thick, gray!60, shorten >=1pt, shorten <=1pt},
+  stage/.style  = {font=\sffamily\scriptsize\itshape, gray!55!black, anchor=west},
+]
+  % Vertical layer column: input at top -> logits at bottom.
+  \node[io]                            (input) {Input \;\; $32\times32\times3$};
+  \node[convbn, below=0.18cm of input] (c1)   {\textbf{ConvBN} $3\to16$, $3\times3$, ReLU};
+  \node[convbn, below=0.18cm of c1]    (c2)   {\textbf{ConvBN} $16\to16$, $3\times3$, ReLU};
+  \node[pool,   below=0.18cm of c2]    (p1)   {\textbf{maxPool} $2\times2$ \;\; $32\to16$};
+  \node[convbn, below=0.18cm of p1]    (c3)   {\textbf{ConvBN} $16\to16$, $3\times3$, ReLU};
+  \node[convbn, below=0.18cm of c3]    (c4)   {\textbf{ConvBN} $16\to16$, $3\times3$, ReLU};
+  \node[pool,   below=0.18cm of c4]    (p2)   {\textbf{maxPool} $2\times2$ \;\; $16\to8$};
+  \node[convbn, below=0.18cm of p2]    (c5)   {\textbf{ConvBN} $16\to32$, $3\times3$, ReLU};
+  \node[convbn, below=0.18cm of c5]    (c6)   {\textbf{ConvBN} $32\to32$, $3\times3$, ReLU};
+  \node[pool,   below=0.18cm of c6]    (p3)   {\textbf{maxPool} $2\times2$ \;\; $8\to4$};
+  \node[convbn, below=0.18cm of p3]    (c7)   {\textbf{ConvBN} $32\to32$, $3\times3$, ReLU};
+  \node[convbn, below=0.18cm of c7]    (c8)   {\textbf{ConvBN} $32\to32$, $3\times3$, ReLU};
+  \node[pool,   below=0.18cm of c8]    (p4)   {\textbf{maxPool} $2\times2$ \;\; $4\to2$};
+  \node[flat,   below=0.18cm of p4]    (fl)   {flatten \;\; $2\times2\times32 \to 128$};
+  \node[dense,  below=0.18cm of fl]    (d1)   {\textbf{Dense} $128\to512$, ReLU};
+  \node[dense,  below=0.18cm of d1]    (d2)   {\textbf{Dense} $512\to512$, ReLU};
+  \node[head,   below=0.18cm of d2]    (d3)   {\textbf{Dense} $512\to10$ \;(identity)};
+  \node[logits, below=0.18cm of d3]    (out)  {Logits \;\; 10 classes, softmax-CE};
+  \foreach \a/\b in {input/c1, c1/c2, c2/p1, p1/c3, c3/c4, c4/p2, p2/c5,
+                     c5/c6, c6/p3, p3/c7, c7/c8, c8/p4, p4/fl, fl/d1,
+                     d1/d2, d2/d3, d3/out}
+     \draw[arr] (\a) -- (\b);
+  % Stage brackets on the right.
+  \node[stage] at ($(c1.east)!0.5!(p1.east) + (0.35,0)$) {stage 1};
+  \node[stage] at ($(c3.east)!0.5!(p2.east) + (0.35,0)$) {stage 2};
+  \node[stage] at ($(c5.east)!0.5!(p3.east) + (0.35,0)$) {stage 3};
+  \node[stage] at ($(c7.east)!0.5!(p4.east) + (0.35,0)$) {stage 4};
+  % Bridge cue: the dense head is exactly the MNIST CNN's.
+  \node[stage, align=left] at ($(d1.east)!0.5!(d2.east) + (0.35,0)$) {= MNIST CNN\\head (Ch~\ref{chap:cnn})};
+\end{tikzpicture}
+\caption{The eight-convolution CIFAR-10 network with BatchNorm; the \texttt{ConvBN} boxes are the with-BN variant.}
+\label{fig:cifar8_arch}
+\end{figure}
+
+\noindent The no-BN net is identical with each \texttt{ConvBN} replaced by a plain
+\texttt{Conv2D~+~ReLU}. Both specs are written out next.
+
+\subsection*{The two specs, differing by one keyword per layer}
+
+Eight $3 \times 3$ convolutions in four stages (channel widths
+$16, 16, 32, 32$, a max-pool after each stage), then the 2$\times$512
+dense head lifted straight from the MNIST CNN. Without BN, each
+convolution is followed by a plain ReLU. With
+BN, a per-channel BatchNorm sits between the convolution and the ReLU.
+That one keyword per conv layer is the entire difference.
+
+Without BN:
+
+\begin{verbatim}
+def cifar8wVerified : VerifiedNetSpec where
+  name     := "CIFAR-CNN8-wide"
+  slug     := "cifar8w"
+  inC      := 3
+  imageH   := 32
+  imageW   := 32
+  data     := .cifar
+  layers   := [.conv 3 16 3 1, .relu,
+               .conv 16 16 3 1, .relu, .maxPool 2 2,
+               .conv 16 16 3 1, .relu,
+               .conv 16 16 3 1, .relu, .maxPool 2 2,
+               .conv 16 32 3 1, .relu,
+               .conv 32 32 3 1, .relu, .maxPool 2 2,
+               .conv 32 32 3 1, .relu,
+               .conv 32 32 3 1, .relu, .maxPool 2 2,
+               .flatten,
+               .dense 128 512, .relu, .dense 512 512, .relu, .dense 512 10]
+  blurb    := "Deeper CIFAR-10 CNN, MNIST-style wide head (8 convs,
+                [16,16,32,32], 4 pools 32→2 → 128→512→512→10)
+                via the VERIFIED renderer → %LOWERER% → GPU"
+\end{verbatim}
+
+With BN:
+
+\begin{verbatim}
+def cifar8wBnVerified : VerifiedNetSpec where
+  name     := "CIFAR-CNN8-wide-BN"
+  slug     := "cifar8w_bn"
+  inC      := 3
+  imageH   := 32
+  imageW   := 32
+  data     := .cifar
+  layers   := [.conv 3 16 3 1, .bnPerChannel 16, .relu,
+               .conv 16 16 3 1, .bnPerChannel 16, .relu, .maxPool 2 2,
+               .conv 16 16 3 1, .bnPerChannel 16, .relu,
+               .conv 16 16 3 1, .bnPerChannel 16, .relu, .maxPool 2 2,
+               .conv 16 32 3 1, .bnPerChannel 32, .relu,
+               .conv 32 32 3 1, .bnPerChannel 32, .relu, .maxPool 2 2,
+               .conv 32 32 3 1, .bnPerChannel 32, .relu,
+               .conv 32 32 3 1, .bnPerChannel 32, .relu, .maxPool 2 2,
+               .flatten,
+               .dense 128 512, .relu, .dense 512 512, .relu, .dense 512 10]
+  blurb    := "Deeper CIFAR-10 CNN + per-channel BatchNorm, MNIST-style
+                wide head (8× conv→BN→relu → 128→512→512→10)
+                via the VERIFIED renderer → %LOWERER% → GPU"
+\end{verbatim}
+
+At batch statistics, the spec the transcript in \S\ref{sec:bn_runit}
+trained is the second one with a single field changed:
+
+\begin{verbatim}
+def cifar8wbBbnVerified : VerifiedNetSpec :=
+  { cifar8wBnVerified with
+    name      := "CIFAR-CNN8-wide-BN-batchstat"
+    slug      := "cifar8wb_bbn"
+    runningBN := true
+    blurb     := "Wide-head CIFAR-10 CNN + per-channel BatchNorm at BATCH statistics
+                  (8 convs, BATCHED op family, d1=512, running-stat eval)
+                  via the VERIFIED renderer → %LOWERER% → GPU" }
+\end{verbatim}
+
+Each \texttt{layers} list and each \texttt{blurb} is one line in the
+source, wrapped here; the third \texttt{blurb} is the banner
+\S\ref{sec:bn_runit}'s transcript opens with. The diff between the first
+two specs is eight \texttt{.bnPerChannel} entries, one inserted between
+each convolution and its ReLU. The diff between the second and the third
+is \texttt{runningBN}: the group each of those eight normalizes over, and
+whether the net keeps running statistics. The dense head, the max-pools,
+and the training config are all identical.
+
+\proseparagraph{What \texttt{.bnPerChannel} contributes.} One arm, and the
+only new one this chapter needs --- \texttt{.conv}, \texttt{.maxPool},
+\texttt{.flatten}, \texttt{.dense} and \texttt{.relu} are all
+Chapter~\ref{chap:cnn}'s, unchanged:
+
+\begin{verbatim}
+  | bnPerChannel oc => #[(#[oc],1),(#[oc],2)]   -- gamma (ones), beta (zeros)
+\end{verbatim}
+
+\noindent This is where \texttt{initKind} stops being bookkeeping.
+BatchNorm's $\gamma$ initializes to ones and $\beta$ to zeros, so
+a freshly built net's BN is the identity and the surrounding
+convolutions see exactly what they would have seen without it. Zero-init
+$\gamma$ instead and the whole trunk outputs $\beta$ regardless of its
+input. Note also what is not here: running mean and variance. They are
+state, not parameters --- no gradient reaches them --- so the renderer
+threads them through separate \texttt{bnChannels} slots rather than this
+list, sixteen of them for the batch-statistics spec, derived from
+\texttt{runningBN} and the eight widths. The per-image spec leaves
+\texttt{runningBN} off and has no slots, because its statistics never
+leave the example. The ImageNet nets of
+Chapters~\ref{chap:residual}--\ref{chap:se} are the batch-statistics form
+throughout.
+
+\begin{sloppypar}
+\medskip\noindent\textbf{The spec-to-proof tie.} These are
+\texttt{VerifiedNetSpec}s, which is what makes the listing above
+binding. The \texttt{slug} names the committed
+render, so \texttt{cifar8wb\_bbn} names the six
+\texttt{cifar8wb\_bbn\_*\_train\_step.mlir} files in
+\texttt{verified\_mlir/}, the ones the run in \S\ref{sec:bn_runit} handed
+to XLA, and \texttt{cifar8w\_bn} names the per-image set. The
+\texttt{layers} list folds to a parameter layout through
+\texttt{toSpecs}, and a \texttt{\#guard} in the same file pins that
+layout against the one the renderer emits, so a spec that drifts from
+its render fails the build. The
+gradient itself is \texttt{Proofs.cifarCnnBn8HasVJPAt}, proved once
+and parametrically in the head width, which is why the
+$512$-wide head here and the $64$-wide one behind \texttt{cifar8-bn-verified}
+need no separate proof between them. \texttt{cifarCnnBn8HasVJPAt\_correct}
+(\texttt{LeanMlir/Proofs/Nets/Small/CifarCNN.lean}) is the statement that its
+backward is the derivative, and \texttt{LeanMlir/Proofs/Nets/Small/Cifar8BnStepTie.lean} carries
+that through to the emitted per-image training step. The batch-statistics
+step is tied node by node in Theorem~\ref{thm:cifar8bbn_step_tie}, its
+backward chain is the certified whole-net backward in
+Theorem~\ref{thm:cifar8bbn_whole_back}, and each node is the loss's
+derivative in its parameter in Theorem~\ref{thm:cifar8bbn_loss_grad}. All
+three nets run the same XLA/PJRT path on the GPU.
+\end{sloppypar}
+
+\section{The new layer and its VJP}
+\label{sec:bn_vjp}
+
 \prosesection{The centering term has an indirect path}
 
 When you
@@ -4925,10 +5163,9 @@ Mathlib-level analytic dependency (sqrt and recip
 differentiability), one formula, and the rest is the same
 chain rule we already had.
 
-\section{The theorems}
 
 Figures~\ref{fig:depgraph_bn_1} and~\ref{fig:depgraph_bn_2} are the
-dependency graph of this section, in two halves.
+dependency graph of the chapter's statements, these and the train step's, in two halves.
 
 \begin{figure}[H]
 \centering
@@ -5205,6 +5442,31 @@ the two elementary Jacobians into one formula; contracting with
 \end{enumerate}
 \end{proof}
 
+\noindent In Lean the proof is the chain rule on the two halves, once each is shown
+differentiable:
+
+\begin{verbatim}
+noncomputable def bnHasVJP (n : Nat) (ε γ β : ℝ) (hε : 0 < ε) :
+    HasVJP (bnForward n ε γ β) := by
+  refine HasVJP.congr (bnForward_eq_compose n ε γ β).symm ?_
+  have h_normalize_diff : Differentiable ℝ (bnNormalize n ε) := by
+    rw [show bnNormalize n ε =
+          (fun y : Vec n => fun k : Fin n =>
+            bnCentered n y k * bnIstdBroadcast n ε y k) from by
+      funext y; exact bnXhat_eq_product n ε y]
+    have h_centered : Differentiable ℝ (bnCentered n) := by
+      have h_eq : (bnCentered n : Vec n → Vec n) =
+                  fun x => fun j => x j - (∑ i, x i) * ((n : ℝ))⁻¹ := by
+        funext x j; unfold bnCentered bnMean; ring
+      rw [h_eq]; fun_prop
+    exact h_centered.mul (bnIstdBroadcast_differentiable n ε hε)
+  have h_affine_diff : Differentiable ℝ (bnAffine n γ β) := by
+    unfold bnAffine; fun_prop
+  exact vjpComp (bnNormalize n ε) (bnAffine n γ β)
+    h_normalize_diff h_affine_diff
+    (bnNormalizeHasVJP n ε hε) (bnAffineHasVJP n γ β)
+\end{verbatim}
+
 \begin{theorem}[Batched BN VJP]
   \label{thm:bnBatchTensor4HasVJP}
   \lean{Proofs.bnBatchTensor4_differentiable, Proofs.bnBatchTensor4HasVJP_correct,
@@ -5254,6 +5516,130 @@ without BatchNorm --- its fused step, the packed steps this chapter's runs
 train (the same backward chain handing each gradient to a separate
 optimizer), the same steps with BatchNorm over the batch, their loss
 gradients, and one descent step at the last convolution.
+
+\section{MLIR: BatchNorm}
+
+\noindent\textbf{What is already proven.} BatchNorm factors as
+$\mathrm{bnForward} = \mathrm{bnAffine} \circ \mathrm{bnNormalize}$, and its
+reverse-mode derivative is the three-term formula of
+Theorem~\ref{thm:bnNormalizeHasVJP}: with $\hat{x} = (x-\mu)\,\mathrm{istd}$,
+\[
+  dx = \frac{\mathrm{istd}\,\gamma}{n}\Bigl(n\,dy
+       \;-\; \textstyle\sum_k dy_k
+       \;-\; \hat{x}\,\textstyle\sum_k \hat{x}_k\,dy_k\Bigr).
+\]
+\texttt{bnHasVJP} proves it, composing \texttt{bnNormalizeHasVJP}
+(the three-term half, rank-1 correction included) with
+\texttt{bnAffineHasVJP} (the $\gamma\,dy$ half). The one subtlety,
+isolated in Theorem~\ref{ax:bnIstdBroadcast_differentiable}, is
+that the inverse-stddev term carries an $\mathrm{istd}^3$ that needs
+$\varepsilon > 0$ to stay differentiable. That is the first place in the
+book where the math reaches past chain-sum-product into real analysis.
+
+\medskip\noindent\textbf{The gap and how we close it.} The three-term
+backward is not elementwise, because the two $\sum_k$ reductions couple
+every coordinate in a group to every other. The emitted graph is given a
+denotation in the proofs' own vector type, and
+\texttt{bn\_back\_bridge} proves that denotation equal to
+\texttt{bnHasVJP}'s backward: the reduce/broadcast/elementwise graph is,
+by machine check, the three-term formula. Here it is in the chapter's
+trained artifact, \texttt{verified\_mlir/cifar8wb\_bbn\_sgd\_train\_step.mlir},
+at the eighth convolution's BatchNorm (32 channels at $4\times4$, batch
+128, so each channel's group is $128 \cdot 16 = 2048$ cells), with the
+recompute of the forward statistics elided down to the \texttt{rsqrt}
+(SSA names the artifact's, lines wrapped):
+
+\begin{verbatim}
+%v313 = stablehlo.reshape %v296 : (tensor<128x512xf32>)
+      -> tensor<128x32x4x4xf32>
+%v297 = stablehlo.reshape %v219 : (tensor<128x512xf32>)
+      -> tensor<128x32x4x4xf32>
+%v299 = stablehlo.constant dense<2048.0> : tensor<128x32x4x4xf32>
+// ...
+%v310 = stablehlo.rsqrt %v309 : tensor<128x32x4x4xf32>
+%v311 = stablehlo.multiply %v304, %v310 : tensor<128x32x4x4xf32>
+%v312 = stablehlo.broadcast_in_dim %g8, dims = [1] : (tensor<32xf32>)
+      -> tensor<128x32x4x4xf32>
+%v314 = stablehlo.multiply %v312, %v313 : tensor<128x32x4x4xf32>
+%v315 = stablehlo.reduce(%v314 init: %v298)
+      applies stablehlo.add across dimensions = [0, 2, 3]
+      : (tensor<128x32x4x4xf32>, tensor<f32>) -> tensor<32xf32>
+%v316 = stablehlo.broadcast_in_dim %v315, dims = [1] : (tensor<32xf32>)
+      -> tensor<128x32x4x4xf32>
+%v317 = stablehlo.multiply %v311, %v314 : tensor<128x32x4x4xf32>
+%v318 = stablehlo.reduce(%v317 init: %v298)
+      applies stablehlo.add across dimensions = [0, 2, 3]
+      : (tensor<128x32x4x4xf32>, tensor<f32>) -> tensor<32xf32>
+%v319 = stablehlo.broadcast_in_dim %v318, dims = [1] : (tensor<32xf32>)
+      -> tensor<128x32x4x4xf32>
+%v320 = stablehlo.multiply %v314, %v299 : tensor<128x32x4x4xf32>
+%v321 = stablehlo.subtract %v320, %v316 : tensor<128x32x4x4xf32>
+%v322 = stablehlo.multiply %v311, %v319 : tensor<128x32x4x4xf32>
+%v323 = stablehlo.subtract %v321, %v322 : tensor<128x32x4x4xf32>
+%v324 = stablehlo.divide %v310, %v299 : tensor<128x32x4x4xf32>
+%v325 = stablehlo.multiply %v324, %v323 : tensor<128x32x4x4xf32>
+\end{verbatim}
+
+\noindent Read it against the formula. \texttt{\%v313} is the incoming
+cotangent $dy$ and \texttt{\%v297} the layer's input $x$; \texttt{\%v310}
+is $\mathrm{istd}$ and \texttt{\%v311} is $\hat{x}$, recomputed from $x$
+rather than saved. \texttt{\%v314} is the affine backward $\gamma\,dy$,
+with $\gamma$ (\texttt{\%g8}) broadcast along the channel axis. Each
+\texttt{reduce} across \texttt{dimensions = [0, 2, 3]} followed by a
+\texttt{broadcast\_in\_dim} is one of the cross-coordinate sums:
+$\sum_k \gamma\,dy_k$ as \texttt{\%v316} and
+$\sum_k \hat{x}_k\,\gamma\,dy_k$ as \texttt{\%v319}. \texttt{\%v320} is
+$n\,\gamma\,dy$ with $n = 2048$ (\texttt{\%v299}), \texttt{\%v321}
+subtracts the centering correction, \texttt{\%v323} subtracts the rank-1
+normalization correction $\hat{x}\sum\hat{x}\,\gamma\,dy$, and
+\texttt{\%v325} scales the bracket by $\mathrm{istd}/n$ (\texttt{\%v324}).
+The graph folds $\gamma$ into \texttt{\%v314} up front, which is why that
+leading scale is $\mathrm{istd}/n$ and not $\mathrm{istd}\,\gamma/n$: the
+same formula with $\gamma$ pulled inside the parenthesis.
+
+The reduction axes say which layer this is. \texttt{[0, 2, 3]} are the
+batch axis and the two spatial axes, so each statistic is taken per
+channel over every cell of every image in the batch: the batch-statistics
+form this chapter trains, and the one every BatchNorm net from
+Chapter~\ref{chap:residual} on renders. The per-image twin,
+\texttt{cifar8w\_bn\_sgd\_train\_step.mlir}, is the same graph with
+\texttt{[2, 3]} in both \texttt{reduce}s, $n = 16$, and a
+$128 \times 32$ statistic where this one has $32$. Both are instances of
+the one theorem, over groups of different width. The leaf theorem here is
+Theorem~\ref{thm:bnBatchTensor4HasVJP}: the renderable backward
+\texttt{bnBatchTensor4GradInput} is the batch-statistics layer's Jacobian
+contracted against $dy$, under $\varepsilon > 0$; its per-image twin is
+\texttt{bnPerChannelBack\_faithful}, over the block-diagonal Jacobian of
+\texttt{bnPerChannelTensor3}.
+Theorems~\ref{thm:cifar8bbn_step_tie}, \ref{thm:cifar8bbn_whole_back}
+and~\ref{thm:cifar8bbn_loss_grad} then say what this file's gradient
+nodes are: each is the certified batch gradient at the cotangent the
+file's own backward delivers, the eight BatchNorms included; the chain is
+the whole net's VJP; and each node is the loss's derivative in its
+parameter. Theorems~\ref{thm:cifar8bn_step_tie}
+and~\ref{thm:cifar8_step_tieG} are the same statements for the per-image
+renders.
+
+\medskip\noindent Because LayerNorm is BatchNorm along a different axis, the
+very same emitted graph denotes the LayerNorm backward
+(\texttt{layernorm\_back\_bridge} is literally \texttt{bn\_back\_bridge}).
+That is the normalization sitting inside the residual, depthwise, and
+ConvNeXt blocks built on this foundation.
+
+\medskip\noindent\textbf{Caveats.}
+\begin{itemize}
+  \item \textbf{Needs $\varepsilon > 0$.} The inverse-stddev term carries an
+    $\mathrm{istd}^3$. Given $\varepsilon > 0$ the bridge holds at every
+    input, with no smooth-point exclusion, unlike ReLU and max-pool.
+  \item \textbf{Shape.} The listing is one of the eight BatchNorms of the
+    trained net; the theorem is stated over any group width $n$.
+\end{itemize}
+
+\section{The train step}
+\label{sec:bn_step}
+
+The step ties: the emitted updates of the CIFAR nets, with and without
+BatchNorm, are the certified steps.
 
 \begin{theorem}[Emitted updates are the certified steps]
   \label{thm:cifar_fold}
@@ -5625,18 +6011,8 @@ emitted ops is, term for term, the definition of the step; see
 \leandocref{Proofs.StableHLO.adamW\_triple\_faithful}.
 \end{proof}
 
-\section{Example: the eight-conv CNN on CIFAR-10}
+\section{Results}
 \label{sec:bn_cifar_example}
-
-Chapter~\ref{chap:cnn} did MNIST with two convolutions and a
-2$\times$512 dense head. This chapter keeps that exact head and
-the same conv/ReLU/max-pool machinery, but stacks the convolutions four
-stages deep, eight $3 \times 3$ convolutions in all, because CIFAR-10 is
-a genuinely harder problem. \textbf{Same head, four times
-the body.} That extra depth is where BatchNorm starts to help, where the optimizer starts to matter,
-and the same depth ResNet-34 will scale to thirty-four layers. It also
-lets us ask a sharper question than ``does it train?'' We can ask
-``what governs how it trains?''
 
 Two levers govern the answer, \textbf{normalization} and the
 \textbf{optimizer}; a third, the \textbf{arithmetic} the whole thing is
@@ -5688,205 +6064,6 @@ states the observed range alongside it. That spread is seed-to-seed
 variance plus the nondeterminism, one to three points depending on the
 row, which is wide enough to swallow small differences, so the text below
 only ranks gaps that are clearly outside it.
-
-\subsection*{Architecture}
-
-The same vertical column as the MNIST CNN in
-Chapter~\ref{chap:cnn}, just deeper: eight $3 \times 3$ convolutions
-in four stages (a max-pool after each) lift the $32 \times 32 \times 3$
-input to a $2 \times 2 \times 32$ feature grid, which flattens to 128
-and runs through the same 2$\times$512 dense head as that net
-(only the first layer changes width, $6272$ vs.\ $128$, because the
-deeper stack pools the grid down further). Eight convolutions is four
-times the MNIST net's two, and that growth in depth, not width, is
-the lineage ResNet-34 (Chapter~\ref{chap:residual}) carries to thirty-four
-layers. Figure~\ref{fig:cifar8_arch} is the network.
-
-\begin{figure}[H]
-\centering
-\begin{tikzpicture}[
-  >={Stealth[length=1.8mm]},
-  every node/.style={font=\sffamily\scriptsize},
-  col/.style    = {align=center, rounded corners=2pt, inner sep=2pt, minimum height=0.58cm, minimum width=4.7cm},
-  io/.style     = {col, draw=blue!55!black,   fill=blue!8},
-  convbn/.style = {col, draw=orange!65!black, fill=orange!12},
-  pool/.style   = {col, draw=teal!60!black,   fill=teal!10},
-  flat/.style   = {col, draw=purple!60!black, fill=purple!8},
-  dense/.style  = {col, draw=orange!65!black, fill=orange!12},
-  head/.style   = {col, draw=red!60!black,    fill=red!8},
-  logits/.style = {col, draw=green!50!black,  fill=green!14, very thick},
-  arr/.style    = {->, thick, gray!60, shorten >=1pt, shorten <=1pt},
-  stage/.style  = {font=\sffamily\scriptsize\itshape, gray!55!black, anchor=west},
-]
-  % Vertical layer column: input at top -> logits at bottom.
-  \node[io]                            (input) {Input \;\; $32\times32\times3$};
-  \node[convbn, below=0.18cm of input] (c1)   {\textbf{ConvBN} $3\to16$, $3\times3$, ReLU};
-  \node[convbn, below=0.18cm of c1]    (c2)   {\textbf{ConvBN} $16\to16$, $3\times3$, ReLU};
-  \node[pool,   below=0.18cm of c2]    (p1)   {\textbf{maxPool} $2\times2$ \;\; $32\to16$};
-  \node[convbn, below=0.18cm of p1]    (c3)   {\textbf{ConvBN} $16\to16$, $3\times3$, ReLU};
-  \node[convbn, below=0.18cm of c3]    (c4)   {\textbf{ConvBN} $16\to16$, $3\times3$, ReLU};
-  \node[pool,   below=0.18cm of c4]    (p2)   {\textbf{maxPool} $2\times2$ \;\; $16\to8$};
-  \node[convbn, below=0.18cm of p2]    (c5)   {\textbf{ConvBN} $16\to32$, $3\times3$, ReLU};
-  \node[convbn, below=0.18cm of c5]    (c6)   {\textbf{ConvBN} $32\to32$, $3\times3$, ReLU};
-  \node[pool,   below=0.18cm of c6]    (p3)   {\textbf{maxPool} $2\times2$ \;\; $8\to4$};
-  \node[convbn, below=0.18cm of p3]    (c7)   {\textbf{ConvBN} $32\to32$, $3\times3$, ReLU};
-  \node[convbn, below=0.18cm of c7]    (c8)   {\textbf{ConvBN} $32\to32$, $3\times3$, ReLU};
-  \node[pool,   below=0.18cm of c8]    (p4)   {\textbf{maxPool} $2\times2$ \;\; $4\to2$};
-  \node[flat,   below=0.18cm of p4]    (fl)   {flatten \;\; $2\times2\times32 \to 128$};
-  \node[dense,  below=0.18cm of fl]    (d1)   {\textbf{Dense} $128\to512$, ReLU};
-  \node[dense,  below=0.18cm of d1]    (d2)   {\textbf{Dense} $512\to512$, ReLU};
-  \node[head,   below=0.18cm of d2]    (d3)   {\textbf{Dense} $512\to10$ \;(identity)};
-  \node[logits, below=0.18cm of d3]    (out)  {Logits \;\; 10 classes, softmax-CE};
-  \foreach \a/\b in {input/c1, c1/c2, c2/p1, p1/c3, c3/c4, c4/p2, p2/c5,
-                     c5/c6, c6/p3, p3/c7, c7/c8, c8/p4, p4/fl, fl/d1,
-                     d1/d2, d2/d3, d3/out}
-     \draw[arr] (\a) -- (\b);
-  % Stage brackets on the right.
-  \node[stage] at ($(c1.east)!0.5!(p1.east) + (0.35,0)$) {stage 1};
-  \node[stage] at ($(c3.east)!0.5!(p2.east) + (0.35,0)$) {stage 2};
-  \node[stage] at ($(c5.east)!0.5!(p3.east) + (0.35,0)$) {stage 3};
-  \node[stage] at ($(c7.east)!0.5!(p4.east) + (0.35,0)$) {stage 4};
-  % Bridge cue: the dense head is exactly the MNIST CNN's.
-  \node[stage, align=left] at ($(d1.east)!0.5!(d2.east) + (0.35,0)$) {= MNIST CNN\\head (Ch~\ref{chap:cnn})};
-\end{tikzpicture}
-\caption{The eight-convolution CIFAR-10 network with BatchNorm; the \texttt{ConvBN} boxes are the with-BN variant.}
-\label{fig:cifar8_arch}
-\end{figure}
-
-\noindent The no-BN net is identical with each \texttt{ConvBN} replaced by a plain
-\texttt{Conv2D~+~ReLU}. Both specs are written out next.
-
-\subsection*{The two specs, differing by one keyword per layer}
-
-Eight $3 \times 3$ convolutions in four stages (channel widths
-$16, 16, 32, 32$, a max-pool after each stage), then the 2$\times$512
-dense head lifted straight from the MNIST CNN. Without BN, each
-convolution is followed by a plain ReLU. With
-BN, a per-channel BatchNorm sits between the convolution and the ReLU.
-That one keyword per conv layer is the entire difference.
-
-Without BN:
-
-\begin{verbatim}
-def cifar8wVerified : VerifiedNetSpec where
-  name     := "CIFAR-CNN8-wide"
-  slug     := "cifar8w"
-  inC      := 3
-  imageH   := 32
-  imageW   := 32
-  data     := .cifar
-  layers   := [.conv 3 16 3 1, .relu,
-               .conv 16 16 3 1, .relu, .maxPool 2 2,
-               .conv 16 16 3 1, .relu,
-               .conv 16 16 3 1, .relu, .maxPool 2 2,
-               .conv 16 32 3 1, .relu,
-               .conv 32 32 3 1, .relu, .maxPool 2 2,
-               .conv 32 32 3 1, .relu,
-               .conv 32 32 3 1, .relu, .maxPool 2 2,
-               .flatten,
-               .dense 128 512, .relu, .dense 512 512, .relu, .dense 512 10]
-  blurb    := "Deeper CIFAR-10 CNN, MNIST-style wide head (8 convs,
-                [16,16,32,32], 4 pools 32→2 → 128→512→512→10)
-                via the VERIFIED renderer → %LOWERER% → GPU"
-\end{verbatim}
-
-With BN:
-
-\begin{verbatim}
-def cifar8wBnVerified : VerifiedNetSpec where
-  name     := "CIFAR-CNN8-wide-BN"
-  slug     := "cifar8w_bn"
-  inC      := 3
-  imageH   := 32
-  imageW   := 32
-  data     := .cifar
-  layers   := [.conv 3 16 3 1, .bnPerChannel 16, .relu,
-               .conv 16 16 3 1, .bnPerChannel 16, .relu, .maxPool 2 2,
-               .conv 16 16 3 1, .bnPerChannel 16, .relu,
-               .conv 16 16 3 1, .bnPerChannel 16, .relu, .maxPool 2 2,
-               .conv 16 32 3 1, .bnPerChannel 32, .relu,
-               .conv 32 32 3 1, .bnPerChannel 32, .relu, .maxPool 2 2,
-               .conv 32 32 3 1, .bnPerChannel 32, .relu,
-               .conv 32 32 3 1, .bnPerChannel 32, .relu, .maxPool 2 2,
-               .flatten,
-               .dense 128 512, .relu, .dense 512 512, .relu, .dense 512 10]
-  blurb    := "Deeper CIFAR-10 CNN + per-channel BatchNorm, MNIST-style
-                wide head (8× conv→BN→relu → 128→512→512→10)
-                via the VERIFIED renderer → %LOWERER% → GPU"
-\end{verbatim}
-
-At batch statistics, the spec the transcript in \S\ref{sec:bn_runit}
-trained is the second one with a single field changed:
-
-\begin{verbatim}
-def cifar8wbBbnVerified : VerifiedNetSpec :=
-  { cifar8wBnVerified with
-    name      := "CIFAR-CNN8-wide-BN-batchstat"
-    slug      := "cifar8wb_bbn"
-    runningBN := true
-    blurb     := "Wide-head CIFAR-10 CNN + per-channel BatchNorm at BATCH statistics
-                  (8 convs, BATCHED op family, d1=512, running-stat eval)
-                  via the VERIFIED renderer → %LOWERER% → GPU" }
-\end{verbatim}
-
-Each \texttt{layers} list and each \texttt{blurb} is one line in the
-source, wrapped here; the third \texttt{blurb} is the banner
-\S\ref{sec:bn_runit}'s transcript opens with. The diff between the first
-two specs is eight \texttt{.bnPerChannel} entries, one inserted between
-each convolution and its ReLU. The diff between the second and the third
-is \texttt{runningBN}: the group each of those eight normalizes over, and
-whether the net keeps running statistics. The dense head, the max-pools,
-and the training config are all identical.
-
-\proseparagraph{What \texttt{.bnPerChannel} contributes.} One arm, and the
-only new one this chapter needs --- \texttt{.conv}, \texttt{.maxPool},
-\texttt{.flatten}, \texttt{.dense} and \texttt{.relu} are all
-Chapter~\ref{chap:cnn}'s, unchanged:
-
-\begin{verbatim}
-  | bnPerChannel oc => #[(#[oc],1),(#[oc],2)]   -- gamma (ones), beta (zeros)
-\end{verbatim}
-
-\noindent This is where \texttt{initKind} stops being bookkeeping.
-BatchNorm's $\gamma$ initializes to ones and $\beta$ to zeros, so
-a freshly built net's BN is the identity and the surrounding
-convolutions see exactly what they would have seen without it. Zero-init
-$\gamma$ instead and the whole trunk outputs $\beta$ regardless of its
-input. Note also what is not here: running mean and variance. They are
-state, not parameters --- no gradient reaches them --- so the renderer
-threads them through separate \texttt{bnChannels} slots rather than this
-list, sixteen of them for the batch-statistics spec, derived from
-\texttt{runningBN} and the eight widths. The per-image spec leaves
-\texttt{runningBN} off and has no slots, because its statistics never
-leave the example. The ImageNet nets of
-Chapters~\ref{chap:residual}--\ref{chap:se} are the batch-statistics form
-throughout.
-
-\begin{sloppypar}
-\medskip\noindent\textbf{The spec-to-proof tie.} These are
-\texttt{VerifiedNetSpec}s, which is what makes the listing above
-binding. The \texttt{slug} names the committed
-render, so \texttt{cifar8wb\_bbn} names the six
-\texttt{cifar8wb\_bbn\_*\_train\_step.mlir} files in
-\texttt{verified\_mlir/}, the ones the run in \S\ref{sec:bn_runit} handed
-to XLA, and \texttt{cifar8w\_bn} names the per-image set. The
-\texttt{layers} list folds to a parameter layout through
-\texttt{toSpecs}, and a \texttt{\#guard} in the same file pins that
-layout against the one the renderer emits, so a spec that drifts from
-its render fails the build. The
-gradient itself is \texttt{Proofs.cifarCnnBn8HasVJPAt}, proved once
-and parametrically in the head width, which is why the
-$512$-wide head here and the $64$-wide one behind \texttt{cifar8-bn-verified}
-need no separate proof between them. \texttt{cifarCnnBn8HasVJPAt\_correct}
-(\texttt{LeanMlir/Proofs/Nets/Small/CifarCNN.lean}) is the statement that its
-backward is the derivative, and \texttt{LeanMlir/Proofs/Nets/Small/Cifar8BnStepTie.lean} carries
-that through to the emitted per-image training step. The batch-statistics
-step is tied node by node in Theorem~\ref{thm:cifar8bbn_step_tie}, its
-backward chain is the certified whole-net backward in
-Theorem~\ref{thm:cifar8bbn_whole_back}, and each node is the loss's
-derivative in its parameter in Theorem~\ref{thm:cifar8bbn_loss_grad}. All
-three nets run the same XLA/PJRT path on the GPU.
-\end{sloppypar}
 
 \subsection*{Lever 1: normalization}
 
@@ -6238,124 +6415,6 @@ since 2015 bakes a normalization layer in by default. At larger depth
 the effect is stronger still, and it is what opens up the learning rates
 that diverge without it. Between them the two levers decide not only how
 many passes the net needs, but whether it finishes them at all.
-
-\section{MLIR: BatchNorm}
-
-\noindent\textbf{What is already proven.} BatchNorm factors as
-$\mathrm{bnForward} = \mathrm{bnAffine} \circ \mathrm{bnNormalize}$, and its
-reverse-mode derivative is the three-term formula of
-Theorem~\ref{thm:bnNormalizeHasVJP}: with $\hat{x} = (x-\mu)\,\mathrm{istd}$,
-\[
-  dx = \frac{\mathrm{istd}\,\gamma}{n}\Bigl(n\,dy
-       \;-\; \textstyle\sum_k dy_k
-       \;-\; \hat{x}\,\textstyle\sum_k \hat{x}_k\,dy_k\Bigr).
-\]
-\texttt{bnHasVJP} proves it, composing \texttt{bnNormalizeHasVJP}
-(the three-term half, rank-1 correction included) with
-\texttt{bnAffineHasVJP} (the $\gamma\,dy$ half). The one subtlety,
-isolated in Theorem~\ref{ax:bnIstdBroadcast_differentiable}, is
-that the inverse-stddev term carries an $\mathrm{istd}^3$ that needs
-$\varepsilon > 0$ to stay differentiable. That is the first place in the
-book where the math reaches past chain-sum-product into real analysis.
-
-\medskip\noindent\textbf{The gap and how we close it.} The three-term
-backward is not elementwise, because the two $\sum_k$ reductions couple
-every coordinate in a group to every other. The emitted graph is given a
-denotation in the proofs' own vector type, and
-\texttt{bn\_back\_bridge} proves that denotation equal to
-\texttt{bnHasVJP}'s backward: the reduce/broadcast/elementwise graph is,
-by machine check, the three-term formula. Here it is in the chapter's
-trained artifact, \texttt{verified\_mlir/cifar8wb\_bbn\_sgd\_train\_step.mlir},
-at the eighth convolution's BatchNorm (32 channels at $4\times4$, batch
-128, so each channel's group is $128 \cdot 16 = 2048$ cells), with the
-recompute of the forward statistics elided down to the \texttt{rsqrt}
-(SSA names the artifact's, lines wrapped):
-
-\begin{verbatim}
-%v313 = stablehlo.reshape %v296 : (tensor<128x512xf32>)
-      -> tensor<128x32x4x4xf32>
-%v297 = stablehlo.reshape %v219 : (tensor<128x512xf32>)
-      -> tensor<128x32x4x4xf32>
-%v299 = stablehlo.constant dense<2048.0> : tensor<128x32x4x4xf32>
-// ...
-%v310 = stablehlo.rsqrt %v309 : tensor<128x32x4x4xf32>
-%v311 = stablehlo.multiply %v304, %v310 : tensor<128x32x4x4xf32>
-%v312 = stablehlo.broadcast_in_dim %g8, dims = [1] : (tensor<32xf32>)
-      -> tensor<128x32x4x4xf32>
-%v314 = stablehlo.multiply %v312, %v313 : tensor<128x32x4x4xf32>
-%v315 = stablehlo.reduce(%v314 init: %v298)
-      applies stablehlo.add across dimensions = [0, 2, 3]
-      : (tensor<128x32x4x4xf32>, tensor<f32>) -> tensor<32xf32>
-%v316 = stablehlo.broadcast_in_dim %v315, dims = [1] : (tensor<32xf32>)
-      -> tensor<128x32x4x4xf32>
-%v317 = stablehlo.multiply %v311, %v314 : tensor<128x32x4x4xf32>
-%v318 = stablehlo.reduce(%v317 init: %v298)
-      applies stablehlo.add across dimensions = [0, 2, 3]
-      : (tensor<128x32x4x4xf32>, tensor<f32>) -> tensor<32xf32>
-%v319 = stablehlo.broadcast_in_dim %v318, dims = [1] : (tensor<32xf32>)
-      -> tensor<128x32x4x4xf32>
-%v320 = stablehlo.multiply %v314, %v299 : tensor<128x32x4x4xf32>
-%v321 = stablehlo.subtract %v320, %v316 : tensor<128x32x4x4xf32>
-%v322 = stablehlo.multiply %v311, %v319 : tensor<128x32x4x4xf32>
-%v323 = stablehlo.subtract %v321, %v322 : tensor<128x32x4x4xf32>
-%v324 = stablehlo.divide %v310, %v299 : tensor<128x32x4x4xf32>
-%v325 = stablehlo.multiply %v324, %v323 : tensor<128x32x4x4xf32>
-\end{verbatim}
-
-\noindent Read it against the formula. \texttt{\%v313} is the incoming
-cotangent $dy$ and \texttt{\%v297} the layer's input $x$; \texttt{\%v310}
-is $\mathrm{istd}$ and \texttt{\%v311} is $\hat{x}$, recomputed from $x$
-rather than saved. \texttt{\%v314} is the affine backward $\gamma\,dy$,
-with $\gamma$ (\texttt{\%g8}) broadcast along the channel axis. Each
-\texttt{reduce} across \texttt{dimensions = [0, 2, 3]} followed by a
-\texttt{broadcast\_in\_dim} is one of the cross-coordinate sums:
-$\sum_k \gamma\,dy_k$ as \texttt{\%v316} and
-$\sum_k \hat{x}_k\,\gamma\,dy_k$ as \texttt{\%v319}. \texttt{\%v320} is
-$n\,\gamma\,dy$ with $n = 2048$ (\texttt{\%v299}), \texttt{\%v321}
-subtracts the centering correction, \texttt{\%v323} subtracts the rank-1
-normalization correction $\hat{x}\sum\hat{x}\,\gamma\,dy$, and
-\texttt{\%v325} scales the bracket by $\mathrm{istd}/n$ (\texttt{\%v324}).
-The graph folds $\gamma$ into \texttt{\%v314} up front, which is why that
-leading scale is $\mathrm{istd}/n$ and not $\mathrm{istd}\,\gamma/n$: the
-same formula with $\gamma$ pulled inside the parenthesis.
-
-The reduction axes say which layer this is. \texttt{[0, 2, 3]} are the
-batch axis and the two spatial axes, so each statistic is taken per
-channel over every cell of every image in the batch: the batch-statistics
-form this chapter trains, and the one every BatchNorm net from
-Chapter~\ref{chap:residual} on renders. The per-image twin,
-\texttt{cifar8w\_bn\_sgd\_train\_step.mlir}, is the same graph with
-\texttt{[2, 3]} in both \texttt{reduce}s, $n = 16$, and a
-$128 \times 32$ statistic where this one has $32$. Both are instances of
-the one theorem, over groups of different width. The leaf theorem here is
-Theorem~\ref{thm:bnBatchTensor4HasVJP}: the renderable backward
-\texttt{bnBatchTensor4GradInput} is the batch-statistics layer's Jacobian
-contracted against $dy$, under $\varepsilon > 0$; its per-image twin is
-\texttt{bnPerChannelBack\_faithful}, over the block-diagonal Jacobian of
-\texttt{bnPerChannelTensor3}.
-Theorems~\ref{thm:cifar8bbn_step_tie}, \ref{thm:cifar8bbn_whole_back}
-and~\ref{thm:cifar8bbn_loss_grad} then say what this file's gradient
-nodes are: each is the certified batch gradient at the cotangent the
-file's own backward delivers, the eight BatchNorms included; the chain is
-the whole net's VJP; and each node is the loss's derivative in its
-parameter. Theorems~\ref{thm:cifar8bn_step_tie}
-and~\ref{thm:cifar8_step_tieG} are the same statements for the per-image
-renders.
-
-\medskip\noindent Because LayerNorm is BatchNorm along a different axis, the
-very same emitted graph denotes the LayerNorm backward
-(\texttt{layernorm\_back\_bridge} is literally \texttt{bn\_back\_bridge}).
-That is the normalization sitting inside the residual, depthwise, and
-ConvNeXt blocks built on this foundation.
-
-\medskip\noindent\textbf{Caveats.}
-\begin{itemize}
-  \item \textbf{Needs $\varepsilon > 0$.} The inverse-stddev term carries an
-    $\mathrm{istd}^3$. Given $\varepsilon > 0$ the bridge holds at every
-    input, with no smooth-point exclusion, unlike ReLU and max-pool.
-  \item \textbf{Shape.} The listing is one of the eight BatchNorms of the
-    trained net; the theorem is stated over any group width $n$.
-\end{itemize}
 
 \section{Recap}
 
@@ -13412,6 +13471,243 @@ and \textbf{68.61\%} top-1 with \textbf{90.55\%} top-5 on Imagenette's
 Imagenette column, and the least accurate
 (\S\ref{sec:vit_results}).
 
+Table~\ref{tab:vit_run} is the run in Chapter~\ref{chap:residual}'s fields.
+
+\begin{table}[H]
+\centering
+\caption{ViT-Tiny's run, in the fields of Table~\ref{tab:r34_run}.}
+\label{tab:vit_run}
+\small
+\begin{tabular}{@{}p{3.4cm} p{10.2cm}@{}}
+\textbf{Field} & \textbf{This chapter} \\[2pt]
+\hline \\[-6pt]
+Dataset & Imagenette, ten classes of ImageNet at $224 \times 224$ \\[3pt]
+Train / validation & 9,469 / 3,925 images \\[3pt]
+Network & ViT-Tiny: a patch-16 embedding, twelve transformer blocks, a dense head \\[3pt]
+Parameters & 5.53M \\[3pt]
+Epochs & 80 \\[3pt]
+Batch size & 32 \\[3pt]
+Optimizer & Adam at rate $0.0003$, cosine decay after a 5-epoch warmup \\[3pt]
+Initialization & He, seeded \\[3pt]
+Hardware & one RTX 3060 \\[3pt]
+Time & about 26 seconds an epoch, 35 minutes \\[3pt]
+Result & 68.61\% top-1, 90.55\% top-5; the five seeds span 1.1 points of top-1 \\[3pt]
+\end{tabular}
+\end{table}
+
+\prosesection{What you just ran}
+\label{sec:attention_vit_example}
+
+
+ViT-Tiny is DeiT's (Touvron et al.\ 2021,
+\href{https://arxiv.org/abs/2012.12877}{arXiv:2012.12877}) addition to
+the family --- the original paper's smallest was ViT-Base --- and the
+shortest spec in Part 1: \texttt{.patchEmbed} chops the
+image into $16 \times 16$ patches and projects each to a 192-dim token
+(196 of them, plus a prepended CLS token), \texttt{.transformerEncoder}
+runs twelve pre-norm blocks, and a final LayerNorm feeds the CLS token
+to a dense head. Figure~\ref{fig:vit_tiny_arch} is the network, and its inset
+shows one of the twelve transformer blocks, which is two residual sub-blocks,
+attention then MLP, each pre-normed.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  >={Stealth[length=1.8mm]},
+  every node/.style={font=\sffamily\scriptsize},
+  col/.style    = {align=center, rounded corners=2pt, inner sep=2pt, minimum height=0.56cm, minimum width=6.7cm},
+  io/.style     = {col, draw=blue!55!black,   fill=blue!8},
+  norm/.style   = {col, draw=teal!60!black,   fill=teal!10},
+  blk/.style    = {col, draw=blue!45!violet,  fill=violet!8},
+  head/.style   = {col, draw=red!60!black,    fill=red!8},
+  logits/.style = {col, draw=green!50!black,  fill=green!14, very thick},
+  arr/.style    = {->, thick, gray!60, shorten >=1pt, shorten <=1pt},
+  stage/.style  = {font=\sffamily\scriptsize\itshape, gray!55!black, anchor=west},
+]
+  \node[io]                          (input){Input \;\; $224\times224\times3$};
+  \node[norm, below=0.16cm of input] (pe)   {\textbf{PatchEmbed} $16\times16$ patches $\to 196\times192$};
+  \node[norm, below=0.16cm of pe]    (cls)  {prepend CLS token $+$ pos embed \;\; $197\times192$};
+  \node[blk, below=0.16cm of cls]    (enc)  {$12\times$ \textbf{Transformer encoder}\\dim 192, 3 heads, MLP 768};
+  \node[norm, below=0.16cm of enc]   (ln)   {final LayerNorm};
+  \node[head, below=0.16cm of ln]    (d)    {\textbf{Dense} $192\to10$ \;(identity), on CLS};
+  \node[logits, below=0.16cm of d]   (out)  {Logits \;\; 10 classes, softmax-CE};
+  \foreach \a/\b in {input/pe,pe/cls,cls/enc,enc/ln,ln/d,d/out}\draw[arr](\a)--(\b);
+  \node[stage] at ($(enc.east)+(0.30,0)$){$\times 12$ blocks};
+\end{tikzpicture}
+
+\vspace{0.45cm}
+
+\begin{tikzpicture}[
+  >={Stealth[length=1.6mm]},
+  every node/.style={font=\sffamily\scriptsize},
+  proc/.style={align=center, rounded corners=2pt, inner sep=3pt, minimum height=0.58cm, draw=blue!45!violet, fill=violet!8},
+  op/.style  ={circle, draw=blue!45!violet, fill=violet!14, inner sep=0pt, minimum size=0.46cm},
+  term/.style={font=\sffamily\scriptsize\itshape, inner sep=1.5pt},
+  flow/.style={->, thick, gray!60, shorten >=1.5pt, shorten <=1.5pt},
+  skip/.style={->, thick, blue!45!violet, shorten >=1.5pt},
+]
+  \node[term] (x){$x$};
+  \node[proc, right=0.5cm of x]   (ln1){LN};
+  \node[proc, right=0.35cm of ln1](mh){MHSA};
+  \node[op,   right=0.5cm of mh]  (s1){$+$};
+  \node[proc, right=0.5cm of s1]  (ln2){LN};
+  \node[proc, right=0.35cm of ln2](ml){MLP};
+  \node[op,   right=0.5cm of ml]  (s2){$+$};
+  \node[term, right=0.5cm of s2]  (y){$y$};
+  \foreach \a/\b in {x/ln1,ln1/mh,mh/s1,s1/ln2,ln2/ml,ml/s2,s2/y}\draw[flow](\a)--(\b);
+  \draw[skip] (x.north) .. controls +(0,0.72) and +(0,0.72) .. (s1.north)
+        node[midway, above, term, blue!45!violet]{$+\,x$};
+  \draw[skip] (s1.north) .. controls +(0,0.72) and +(0,0.72) .. (s2.north)
+        node[midway, above, term, blue!45!violet]{$+\,z$};
+  \node[term, below=0.18cm of ln2, gray!55!black]{one transformer block: $z = x + \mathrm{MHSA}(\mathrm{LN}\,x)$, \ $y = z + \mathrm{MLP}(\mathrm{LN}\,z)$};
+\end{tikzpicture}
+\caption{ViT-Tiny: patch embedding, twelve pre-norm transformer blocks, and a dense head on the CLS token. The inset is one transformer block.}
+\label{fig:vit_tiny_arch}
+\end{figure}
+
+\prosesection{The verified trainer}
+
+The pattern is \S\ref{sec:verified_trainer_pattern}'s, minus
+\texttt{bnChannels}, as ConvNeXt's was: there is no BatchNorm.
+
+\begin{verbatim}
+import LeanMlir.Verified.NetsCore
+import LeanMlir.Verified.Train
+-- 1. The network. `slug` names the committed render. No `bnChannels`:
+--    LayerNorm keeps no running statistics, so nothing has to be
+--    threaded from training into evaluation.
+def vitVerified : VerifiedNetSpec where
+  name     := "ViT-Tiny"
+  slug     := "vit"
+  inC      := 3
+  imageH   := 224
+  imageW   := 224
+  data     := .imagenette
+  layers   := [
+    .patchEmbed 3 192 16,       -- patch embed 16x16/s16, 224 -> 14x14 = 196
+    .param #[192] 5,            -- CLS token: sigma 0.02 under vitInit
+    .param #[197, 192] 5,       -- positional embedding, 196 + 1, same init
+    .transformerBlock 192 768,  -- 12 pre-norm blocks @ dim 192, MLP 768
+    .transformerBlock 192 768,  .transformerBlock 192 768,
+    .transformerBlock 192 768,  .transformerBlock 192 768,
+    .transformerBlock 192 768,  .transformerBlock 192 768,
+    .transformerBlock 192 768,  .transformerBlock 192 768,
+    .transformerBlock 192 768,  .transformerBlock 192 768,
+    .transformerBlock 192 768,
+    .layerNorm 192,             -- final LayerNorm, per-channel
+    .dense 192 10 ]             -- CLS-head 192 -> 10
+  -- Stochastic depth, read only by the `*drop` variants. TWENTY-FOUR
+  -- sites for TWELVE blocks: ViT drops a block's two residual
+  -- branches independently, at one keep shared by the pair,
+  -- keep = 1 - 0.1 * (site/2) / 11.
+  dropSites := (Array.range 24).map (· / 2)
+  dropDenom := 11
+  dropRate  := 0.1
+-- 2. The schedule. Note it is NOT the other four nets' schedule.
+def vitAdamConfig : VerifiedConfig where
+  epochs    := 80
+  batchSize := 32
+-- 3. The entry point: AdamW, cosine with a 5-epoch warmup, baseLR 3e-4.
+--    Batch, rate, EMA decay and drop rate are env knobs; the variant's
+--    render must already exist.
+def runViTAdam (argv : List String) : IO Unit := do
+  let variant := (← IO.getEnv "LEAN_MLIR_VARIANT").getD "adam"
+  let tsPath := s!"verified_mlir/vit_{variant}_train_step.mlir"
+  if !(← System.FilePath.pathExists tsPath) then
+    throw (IO.userError s!"{tsPath} missing — it is written by \
+LeanMlir/Proofs/Codegen/ViTRender.lean; run \
+`lake build LeanMlir.Proofs.Codegen.ViTRender` first")
+  let bs := ((← IO.getEnv "LEAN_MLIR_BATCH").bind (·.toNat?))
+    .getD vitAdamConfig.batchSize
+  let emaDecay := match (← IO.getEnv "LEAN_MLIR_EMA_DECAY_U").bind (·.toNat?) with
+    | some u => u.toFloat * 1e-6
+    | none   => 0.99996
+  let baseLR := match (← IO.getEnv "LEAN_MLIR_BASE_LR_U").bind (·.toNat?) with
+    | some u => u.toFloat * 1e-6
+    | none   => 0.0003
+  let dropNet := match (← IO.getEnv "LEAN_MLIR_DROP_RATE_U").bind (·.toNat?) with
+    | some u => { vitVerified.toNet with
+                  dropKeeps := vitVerified.dropKeepsAt (u.toFloat * 1e-6) }
+    | none   => vitVerified.toNet
+  dropNet.trainAdamSched { vitAdamConfig with batchSize := bs }
+    (argv.head?.getD "data") baseLR 0.9 0.999 5 variant 0.0 1.0 emaDecay
+def main (argv : List String) : IO Unit := runViTAdam argv
+\end{verbatim}
+
+\noindent The body is a patch embedding, twelve blocks and a head. The
+patch embed is spelled \texttt{.patchEmbed 3 192 16}, which is
+\texttt{.conv 3 192 16 16}: a $16 \times 16$
+kernel at stride 16, which chops the $224 \times 224 \times 3$ image
+into $14 \times 14 = 196$ non-overlapping patches and projects each to
+192 dimensions. That it is a convolution rather than a distinct
+primitive is the point: a patch embedding is a strided
+convolution whose kernel equals its stride, so it reuses the conv2d backward (Theorem~\ref{ax:conv2dHasVJP3}) and needs
+nothing new. The separate name only marks its bias for the initializer
+(\S\ref{sec:vit_sb}); the denotation is the same convolution.
+
+\textbf{The CLS token and the positional embedding are
+\texttt{.param} entries.} They are learned weights that no layer
+computes from an input, and the spec's job is the parameter
+layout, so it names them. The
+$197$ is $196$ patches plus the prepended CLS row.
+
+\textbf{\texttt{.transformerBlock 192 768} is one block per line, twelve
+of them}, each the pre-norm sandwich drawn in the inset above: LayerNorm,
+MHSA, residual, LayerNorm, MLP, residual.
+
+\textbf{The arm, and why sixteen tensors is the whole block.}
+
+\begin{verbatim}
+  | param dims kind    => #[(dims, kind)]
+  | transformerBlock d m =>                  -- LN1 | Wq/Wk/Wv/Wo | LN2 | MLP(d→m→d)
+    #[(#[d],1),(#[d],2),                               -- LN1
+      (#[d,d],0),(#[d],2), (#[d,d],0),(#[d],2),        -- Wq, Wk
+      (#[d,d],0),(#[d],2), (#[d,d],0),(#[d],2),        -- Wv, Wo
+      (#[d],1),(#[d],2),                               -- LN2
+      (#[d,m],0),(#[m],2), (#[m,d],0),(#[d],2)]        -- MLP d->m->d
+\end{verbatim}
+
+\noindent \texttt{.param} is the general-purpose fallback: a bare learned
+tensor with no layer around it, which is how the CLS token and the positional
+embedding get into the list at all. Everything else here is a dense
+layer wearing a different name --- the four attention projections are
+\texttt{[d,d]} matrices with biases, indistinguishable in the parameter
+list from Chapter~\ref{chap:tensor}'s \texttt{.dense}. What makes them
+attention is the graph, not the shapes. Sixteen tensors a block,
+twelve blocks, plus the patch embed, the two \texttt{.param}s, the final
+LayerNorm and the head: 200.
+
+\textbf{200 parameter tensors, 5,526,346 scalars.}
+\texttt{vitVerified.toSpecs} is kernel-\texttt{\#guard}ed against
+\texttt{ViTLayout.specs}, an independently audited hand-list, and the
+ImageNet spec of \S\ref{sec:vit_imagenet} is pinned to this one at
+everything but its head. At 1000 classes the count is 5,717,416.
+
+\textbf{Twenty-four keeps for twelve blocks, and the pairing is the
+content.} ViT drops each block's attention branch and MLP branch
+independently, but at the same keep probability, so sites $2i$ and
+$2i+1$ share $\mathrm{keep}_i = 1 - 0.1i/11$. The driver needs one
+entry per site because it draws one Bernoulli stream per mask
+input. Deriving twenty-four evenly spaced keeps from the site ordinal
+instead would silently unpair them, and no structural check would
+notice.
+
+Note the learning rate is 0.0003 (a third of what the convnets
+used) and warmup is 5 epochs (longer than the convnets' 3). ViTs
+need gentler optimization schedules, because the attention
+softmax is prone to collapse if gradients push logits too hard
+early, and warmup keeps the first few epochs slow enough to avoid
+that failure mode.
+
+The GELU inside every block's MLP is the tanh approximation, on both
+paths (Definition~\ref{ax:geluScalar}), as Chapter~\ref{chap:layernorm}'s
+Imagenette runs trained it; the ImageNet pairs of
+\S\ref{sec:vit_imagenet} compute DeiT's exact form
+(Definition~\ref{ax:geluErfScalar}).
+
+\section{The new layer and its VJP}
+\label{sec:vit_vjp}
+
 \prosesection{Attention in one equation}
 
 A transformer encoder block does two things to its input sequence
@@ -13504,7 +13800,6 @@ too small for a transformer's lack of inductive bias. That's
 informative on its own terms: the data-hungry-transformer story
 made concrete.
 
-\section{The theorems}
 
 \subsection{Matrix-level machinery}
 \label{sec:matrix_machinery}
@@ -13548,6 +13843,16 @@ all of them at once.
       = \sum_{k, l} \pdivMat f\, A\, (i,j)\, (k,l) \cdot dY_{kl}.
   \]
 \end{definition}
+
+\noindent In Lean the record is \(\HasVJP\)'s with two indices on each side:
+
+\begin{verbatim}
+@[ext] structure HasVJPMat {a b c d : Nat} (f : Mat a b → Mat c d) where
+  backward : Mat a b → Mat c d → Mat a b
+  correct : ∀ (A : Mat a b) (dY : Mat c d) (i : Fin a) (j : Fin b),
+    backward A dY i j = ∑ k : Fin c, ∑ l : Fin d,
+      pdivMat f A i j k l * dY k l
+\end{verbatim}
 
 \begin{theorem}[Row-independence for matrices]
   \label{ax:pdivMat_rowIndep}
@@ -13987,6 +14292,17 @@ the dependency graph of this section, in two halves.
       = B(z, dy)_i\); with 1, done.}
 \end{enumerate}
 \end{proof}
+
+\noindent In Lean the backward is three lines, and the record's \texttt{correct} field is the
+proof above:
+
+\begin{verbatim}
+noncomputable def softmaxHasVJP (c : Nat) : HasVJP (softmax c) where
+  backward := fun z dy =>
+    let p : Vec c := softmax c z
+    let s : ℝ := ∑ j : Fin c, p j * dy j  -- <p, dy>
+    fun i => p i * (dy i - s)
+\end{verbatim}
 
 \begin{theorem}[Row-wise softmax VJP on a matrix]
   \label{thm:rowSoftmaxHasVJPMat}
@@ -14686,357 +15002,6 @@ Theorem~\ref{thm:vitTinyHasVJP_correct} per example, lifted over the
 batch; see \leandocref{Proofs.vitTinyInputGradB\_eq\_vitTiny\_vjp}.
 \end{proof}
 
-\begin{theorem}[Emitted train step is the certified step]
-  \label{thm:vit_step_tie}
-  \lean{Proofs.ViTTieGB.vit_net_tiedGB, Proofs.ViTTieGB.vitBlockCotInB_eq_vjp,
-        Proofs.ViTTieGB.vitCotTowerOutB_eq_vjp}
-  \leanok
-  \uses{ax:bnIstdBroadcast_differentiable, ax:geluErfScalar, ax:geluErfScalarDeriv,
-      ax:geluScalar, ax:mhsaHasVJPMat, ax:mhsaLayer_flat_differentiable, ax:pdiv,
-      ax:pdiv_reindex, ax:rowSoftmax_flat_differentiable, def:geluForm, def:hasvjp,
-      def:hasvjpmat, thm:biPathHasVJP, thm:biPathMatHasVJP, thm:bnHasVJP,
-      thm:denseBiasGrad_correct, thm:denseHasVJP, thm:denseWeightGrad_correct,
-      thm:geluHasVJP, thm:identityHasVJP, thm:identityMatHasVJP, thm:layerNormVecHasVJP,
-      thm:pdiv_of_affine, thm:rowwiseHasVJPMat, thm:sdpaBackK_correct,
-      thm:sdpaBackQ_correct, thm:sdpaBackV_correct, thm:transformerMlpHasVJPMat,
-      thm:vjpComp, thm:vjpMatComp}
-  \Prove{} each of the 200 parameter gradients of the batched ViT-Tiny step
-  (three heads of 64, depth 12, \(16 \times 16\) patches) denotes the
-  certified batch gradient at the chain cotangent of the label-smoothed
-  cross-entropy, with the batch, the number of classes and the GELU form
-  binders; the CLS gradient is summed over the batch inside the node. Stated at one replica,
-  at either precision, with stochastic depth as an optional mask at each
-  block's two sites: \texttt{vit\_adam\_train\_step.mlir} and the
-  \texttt{vitin\_*} steps emit these nodes, and at \texttt{some} the chain
-  is the \texttt{drop} renders', where a block's out-projection and fc2
-  nodes read the cotangent scaled by its example's mask and both skips read
-  it raw.
-\end{theorem}
-
-\begin{proof}
-\leanok
-A fold over the 200 nodes, the chain's cotangents the certified backwards
-of the lifted block and the head (those take \(\varepsilon > 0\); the tie
-itself does not); see \leandocref{Proofs.ViTTieGB.vit\_net\_tiedGB}.
-\end{proof}
-
-\medskip\noindent\textbf{Stated at one replica, and what the data-parallel
-render adds.} As for ConvNeXt: the \texttt{replicas} $> 1$ renders wrap
-each of these 200 nodes in an all-reduce mean, which denotes the mean of
-the replicas' nodes (\leandocref{Proofs.den\_allReduceMeanF\_eq\_dpMean});
-ViT has no BatchNorm, so no statistic has to cross the replicas: a
-replica's forward is its shard of the forward at the combined batch, and
-the mean of the replicas' losses is one device's loss at \(R \cdot N\).
-The composition is a theorem for every parameter slot
-(\leandocref{Proofs.ViTTieGB.vit\_dp\_node\_lossGrad}): if each replica's
-node is the gradient of its own shard's loss, which
-Theorem~\ref{thm:vit_loss_grad} proves at each of the 200, the all-reduced
-node is the gradient of the single-device loss at the combined batch. The
-optimizer and the shadow ride on it
-(\leandocref{Proofs.ViTTieGB.vit\_dp\_step}): the emitted AdamW triple is
-the AdamW step at that gradient, and the EMA node is
-\(d\,e + (1 - d)\,\theta'\) at the weight that step produced. That the
-replicas hold the same weights and that their shards are cut from one
-host batch stay the driver's, gated by the checks of
-\S\ref{sec:vit_imagenet}.
-
-\begin{theorem}[Every ViT-Tiny gradient node is the loss's derivative]
-  \label{thm:vit_loss_grad}
-  \lean{Proofs.ViTTieGB.vit_net_lossGrad, Proofs.ViTTieGB.vit_net_lossGrad_smoothedCE, Proofs.ViTTieGB.vitNetB_eq_vitForwardKV,
-    Proofs.ViTTieGB.vit_net_tied_lossGrad, Proofs.ViTTieGB.vitNetB}
-  \leanok
-  \uses{ax:bnIstdBroadcast_differentiable, ax:geluErfScalar, ax:geluErfScalarDeriv,
-      ax:geluScalar, ax:mhsaHasVJPMat, ax:mhsaLayer_flat_differentiable, ax:pdiv,
-      ax:pdiv_add, ax:pdiv_comp, ax:pdiv_const, ax:pdiv_mul, ax:pdiv_reindex,
-      ax:rowSoftmax_flat_differentiable, ax:softmaxCE_grad, def:geluForm, def:hasgradat,
-      def:hasvjp, def:hasvjpmat, thm:biPathHasVJP, thm:biPathMatHasVJP, thm:bnHasVJP,
-      thm:denseBiasGrad_correct, thm:denseHasVJP, thm:densePerTokenHasVJPMat,
-      thm:denseWeightGrad_correct, thm:geluHasVJP, thm:geluPerTokenHasVJPMat,
-      thm:hasGradAt_comp, thm:identityHasVJP, thm:identityMatHasVJP,
-      thm:layerNormVecHasVJP, thm:pdiv_finset_sum, thm:pdiv_of_affine,
-      thm:rowwiseHasVJPMat, thm:sdpaBackK_correct, thm:sdpaBackQ_correct,
-      thm:sdpaBackV_correct, thm:transformerMlpHasVJPMat, thm:vit_step_tie, thm:vjpComp,
-      thm:vjpMatComp}
-  \Assume{}
-  \begin{enumerate}
-    \item \(\varepsilon > 0\) at the LayerNorms \hfill[\texttt{h\(\varepsilon\)}]
-    \item \(L\) is any loss of the logits, with gradient \(g\) there
-          \hfill[\texttt{hL}]
-  \end{enumerate}
-  \Prove{} for each node of Theorem~\ref{thm:vit_step_tie}, the node at the
-  chain cotangent from \(g\) is \(\partial L/\partial\theta\) of the batched
-  ViT-Tiny forward at the same mask (\texttt{vitNetB}; at \texttt{none},
-  \texttt{vitForwardKV} applied per example) with that one parameter
-  varied, for every batch and number of classes. Instantiated at the
-  label-smoothed cross-entropy for targets summing to one.
-\end{theorem}
-
-\begin{proof}
-\leanok
-The step tie's node, with \(g\) pulled back through the certified block
-backwards (Theorem~\ref{thm:hasGradAt_comp}, once per stage); see
-\leandocref{Proofs.ViTTieGB.vit\_net\_lossGrad}.
-\end{proof}
-
-\section{Example: ViT-Tiny on Imagenette}
-\label{sec:attention_vit_example}
-
-\subsection*{The architecture}
-
-ViT-Tiny is DeiT's (Touvron et al.\ 2021,
-\href{https://arxiv.org/abs/2012.12877}{arXiv:2012.12877}) addition to
-the family --- the original paper's smallest was ViT-Base --- and the
-shortest spec in Part 1: \texttt{.patchEmbed} chops the
-image into $16 \times 16$ patches and projects each to a 192-dim token
-(196 of them, plus a prepended CLS token), \texttt{.transformerEncoder}
-runs twelve pre-norm blocks, and a final LayerNorm feeds the CLS token
-to a dense head. Figure~\ref{fig:vit_tiny_arch} is the network, and its inset
-shows one of the twelve transformer blocks, which is two residual sub-blocks,
-attention then MLP, each pre-normed.
-
-\begin{figure}[H]
-\centering
-\begin{tikzpicture}[
-  >={Stealth[length=1.8mm]},
-  every node/.style={font=\sffamily\scriptsize},
-  col/.style    = {align=center, rounded corners=2pt, inner sep=2pt, minimum height=0.56cm, minimum width=6.7cm},
-  io/.style     = {col, draw=blue!55!black,   fill=blue!8},
-  norm/.style   = {col, draw=teal!60!black,   fill=teal!10},
-  blk/.style    = {col, draw=blue!45!violet,  fill=violet!8},
-  head/.style   = {col, draw=red!60!black,    fill=red!8},
-  logits/.style = {col, draw=green!50!black,  fill=green!14, very thick},
-  arr/.style    = {->, thick, gray!60, shorten >=1pt, shorten <=1pt},
-  stage/.style  = {font=\sffamily\scriptsize\itshape, gray!55!black, anchor=west},
-]
-  \node[io]                          (input){Input \;\; $224\times224\times3$};
-  \node[norm, below=0.16cm of input] (pe)   {\textbf{PatchEmbed} $16\times16$ patches $\to 196\times192$};
-  \node[norm, below=0.16cm of pe]    (cls)  {prepend CLS token $+$ pos embed \;\; $197\times192$};
-  \node[blk, below=0.16cm of cls]    (enc)  {$12\times$ \textbf{Transformer encoder}\\dim 192, 3 heads, MLP 768};
-  \node[norm, below=0.16cm of enc]   (ln)   {final LayerNorm};
-  \node[head, below=0.16cm of ln]    (d)    {\textbf{Dense} $192\to10$ \;(identity), on CLS};
-  \node[logits, below=0.16cm of d]   (out)  {Logits \;\; 10 classes, softmax-CE};
-  \foreach \a/\b in {input/pe,pe/cls,cls/enc,enc/ln,ln/d,d/out}\draw[arr](\a)--(\b);
-  \node[stage] at ($(enc.east)+(0.30,0)$){$\times 12$ blocks};
-\end{tikzpicture}
-
-\vspace{0.45cm}
-
-\begin{tikzpicture}[
-  >={Stealth[length=1.6mm]},
-  every node/.style={font=\sffamily\scriptsize},
-  proc/.style={align=center, rounded corners=2pt, inner sep=3pt, minimum height=0.58cm, draw=blue!45!violet, fill=violet!8},
-  op/.style  ={circle, draw=blue!45!violet, fill=violet!14, inner sep=0pt, minimum size=0.46cm},
-  term/.style={font=\sffamily\scriptsize\itshape, inner sep=1.5pt},
-  flow/.style={->, thick, gray!60, shorten >=1.5pt, shorten <=1.5pt},
-  skip/.style={->, thick, blue!45!violet, shorten >=1.5pt},
-]
-  \node[term] (x){$x$};
-  \node[proc, right=0.5cm of x]   (ln1){LN};
-  \node[proc, right=0.35cm of ln1](mh){MHSA};
-  \node[op,   right=0.5cm of mh]  (s1){$+$};
-  \node[proc, right=0.5cm of s1]  (ln2){LN};
-  \node[proc, right=0.35cm of ln2](ml){MLP};
-  \node[op,   right=0.5cm of ml]  (s2){$+$};
-  \node[term, right=0.5cm of s2]  (y){$y$};
-  \foreach \a/\b in {x/ln1,ln1/mh,mh/s1,s1/ln2,ln2/ml,ml/s2,s2/y}\draw[flow](\a)--(\b);
-  \draw[skip] (x.north) .. controls +(0,0.72) and +(0,0.72) .. (s1.north)
-        node[midway, above, term, blue!45!violet]{$+\,x$};
-  \draw[skip] (s1.north) .. controls +(0,0.72) and +(0,0.72) .. (s2.north)
-        node[midway, above, term, blue!45!violet]{$+\,z$};
-  \node[term, below=0.18cm of ln2, gray!55!black]{one transformer block: $z = x + \mathrm{MHSA}(\mathrm{LN}\,x)$, \ $y = z + \mathrm{MLP}(\mathrm{LN}\,z)$};
-\end{tikzpicture}
-\caption{ViT-Tiny: patch embedding, twelve pre-norm transformer blocks, and a dense head on the CLS token. The inset is one transformer block.}
-\label{fig:vit_tiny_arch}
-\end{figure}
-
-\subsection*{The verified trainer}
-
-The pattern is \S\ref{sec:verified_trainer_pattern}'s, minus
-\texttt{bnChannels}, as ConvNeXt's was: there is no BatchNorm.
-
-\begin{verbatim}
-import LeanMlir.Verified.NetsCore
-import LeanMlir.Verified.Train
--- 1. The network. `slug` names the committed render. No `bnChannels`:
---    LayerNorm keeps no running statistics, so nothing has to be
---    threaded from training into evaluation.
-def vitVerified : VerifiedNetSpec where
-  name     := "ViT-Tiny"
-  slug     := "vit"
-  inC      := 3
-  imageH   := 224
-  imageW   := 224
-  data     := .imagenette
-  layers   := [
-    .patchEmbed 3 192 16,       -- patch embed 16x16/s16, 224 -> 14x14 = 196
-    .param #[192] 5,            -- CLS token: sigma 0.02 under vitInit
-    .param #[197, 192] 5,       -- positional embedding, 196 + 1, same init
-    .transformerBlock 192 768,  -- 12 pre-norm blocks @ dim 192, MLP 768
-    .transformerBlock 192 768,  .transformerBlock 192 768,
-    .transformerBlock 192 768,  .transformerBlock 192 768,
-    .transformerBlock 192 768,  .transformerBlock 192 768,
-    .transformerBlock 192 768,  .transformerBlock 192 768,
-    .transformerBlock 192 768,  .transformerBlock 192 768,
-    .transformerBlock 192 768,
-    .layerNorm 192,             -- final LayerNorm, per-channel
-    .dense 192 10 ]             -- CLS-head 192 -> 10
-  -- Stochastic depth, read only by the `*drop` variants. TWENTY-FOUR
-  -- sites for TWELVE blocks: ViT drops a block's two residual
-  -- branches independently, at one keep shared by the pair,
-  -- keep = 1 - 0.1 * (site/2) / 11.
-  dropSites := (Array.range 24).map (· / 2)
-  dropDenom := 11
-  dropRate  := 0.1
--- 2. The schedule. Note it is NOT the other four nets' schedule.
-def vitAdamConfig : VerifiedConfig where
-  epochs    := 80
-  batchSize := 32
--- 3. The entry point: AdamW, cosine with a 5-epoch warmup, baseLR 3e-4.
---    Batch, rate, EMA decay and drop rate are env knobs; the variant's
---    render must already exist.
-def runViTAdam (argv : List String) : IO Unit := do
-  let variant := (← IO.getEnv "LEAN_MLIR_VARIANT").getD "adam"
-  let tsPath := s!"verified_mlir/vit_{variant}_train_step.mlir"
-  if !(← System.FilePath.pathExists tsPath) then
-    throw (IO.userError s!"{tsPath} missing — it is written by \
-LeanMlir/Proofs/Codegen/ViTRender.lean; run \
-`lake build LeanMlir.Proofs.Codegen.ViTRender` first")
-  let bs := ((← IO.getEnv "LEAN_MLIR_BATCH").bind (·.toNat?))
-    .getD vitAdamConfig.batchSize
-  let emaDecay := match (← IO.getEnv "LEAN_MLIR_EMA_DECAY_U").bind (·.toNat?) with
-    | some u => u.toFloat * 1e-6
-    | none   => 0.99996
-  let baseLR := match (← IO.getEnv "LEAN_MLIR_BASE_LR_U").bind (·.toNat?) with
-    | some u => u.toFloat * 1e-6
-    | none   => 0.0003
-  let dropNet := match (← IO.getEnv "LEAN_MLIR_DROP_RATE_U").bind (·.toNat?) with
-    | some u => { vitVerified.toNet with
-                  dropKeeps := vitVerified.dropKeepsAt (u.toFloat * 1e-6) }
-    | none   => vitVerified.toNet
-  dropNet.trainAdamSched { vitAdamConfig with batchSize := bs }
-    (argv.head?.getD "data") baseLR 0.9 0.999 5 variant 0.0 1.0 emaDecay
-def main (argv : List String) : IO Unit := runViTAdam argv
-\end{verbatim}
-
-\noindent The body is a patch embedding, twelve blocks and a head. The
-patch embed is spelled \texttt{.patchEmbed 3 192 16}, which is
-\texttt{.conv 3 192 16 16}: a $16 \times 16$
-kernel at stride 16, which chops the $224 \times 224 \times 3$ image
-into $14 \times 14 = 196$ non-overlapping patches and projects each to
-192 dimensions. That it is a convolution rather than a distinct
-primitive is the point: a patch embedding is a strided
-convolution whose kernel equals its stride, so it reuses the conv2d backward (Theorem~\ref{ax:conv2dHasVJP3}) and needs
-nothing new. The separate name only marks its bias for the initializer
-(\S\ref{sec:vit_sb}); the denotation is the same convolution.
-
-\textbf{The CLS token and the positional embedding are
-\texttt{.param} entries.} They are learned weights that no layer
-computes from an input, and the spec's job is the parameter
-layout, so it names them. The
-$197$ is $196$ patches plus the prepended CLS row.
-
-\textbf{\texttt{.transformerBlock 192 768} is one block per line, twelve
-of them}, each the pre-norm sandwich drawn in the inset above: LayerNorm,
-MHSA, residual, LayerNorm, MLP, residual.
-
-\textbf{The arm, and why sixteen tensors is the whole block.}
-
-\begin{verbatim}
-  | param dims kind    => #[(dims, kind)]
-  | transformerBlock d m =>                  -- LN1 | Wq/Wk/Wv/Wo | LN2 | MLP(d→m→d)
-    #[(#[d],1),(#[d],2),                               -- LN1
-      (#[d,d],0),(#[d],2), (#[d,d],0),(#[d],2),        -- Wq, Wk
-      (#[d,d],0),(#[d],2), (#[d,d],0),(#[d],2),        -- Wv, Wo
-      (#[d],1),(#[d],2),                               -- LN2
-      (#[d,m],0),(#[m],2), (#[m,d],0),(#[d],2)]        -- MLP d->m->d
-\end{verbatim}
-
-\noindent \texttt{.param} is the general-purpose fallback: a bare learned
-tensor with no layer around it, which is how the CLS token and the positional
-embedding get into the list at all. Everything else here is a dense
-layer wearing a different name --- the four attention projections are
-\texttt{[d,d]} matrices with biases, indistinguishable in the parameter
-list from Chapter~\ref{chap:tensor}'s \texttt{.dense}. What makes them
-attention is the graph, not the shapes. Sixteen tensors a block,
-twelve blocks, plus the patch embed, the two \texttt{.param}s, the final
-LayerNorm and the head: 200.
-
-\textbf{200 parameter tensors, 5,526,346 scalars.}
-\texttt{vitVerified.toSpecs} is kernel-\texttt{\#guard}ed against
-\texttt{ViTLayout.specs}, an independently audited hand-list, and the
-ImageNet spec of \S\ref{sec:vit_imagenet} is pinned to this one at
-everything but its head. At 1000 classes the count is 5,717,416.
-
-\textbf{Twenty-four keeps for twelve blocks, and the pairing is the
-content.} ViT drops each block's attention branch and MLP branch
-independently, but at the same keep probability, so sites $2i$ and
-$2i+1$ share $\mathrm{keep}_i = 1 - 0.1i/11$. The driver needs one
-entry per site because it draws one Bernoulli stream per mask
-input. Deriving twenty-four evenly spaced keeps from the site ordinal
-instead would silently unpair them, and no structural check would
-notice.
-
-Note the learning rate is 0.0003 (a third of what the convnets
-used) and warmup is 5 epochs (longer than the convnets' 3). ViTs
-need gentler optimization schedules, because the attention
-softmax is prone to collapse if gradients push logits too hard
-early, and warmup keeps the first few epochs slow enough to avoid
-that failure mode.
-
-The GELU inside every block's MLP is the tanh approximation, on both
-paths (Definition~\ref{ax:geluScalar}), as Chapter~\ref{chap:layernorm}'s
-Imagenette runs trained it; the ImageNet pairs of
-\S\ref{sec:vit_imagenet} compute DeiT's exact form
-(Definition~\ref{ax:geluErfScalar}).
-
-\subsection*{Results}
-\label{sec:vit_results}
-
-ViT-Tiny is the fastest network in the column, by a tenth of a step over
-the next one, and the least accurate by fifteen points.
-That gap is the data-hunger effect: 9,469 training images is tiny for a
-transformer. The ViT paper reached ImageNet-competitive accuracy only when
-trained on ImageNet-21k (14M images) or JFT-300M (300M images). At Imagenette
-scale the convnets' inductive bias (locality and translation equivariance)
-actively helps, and the ViT has to learn those properties from data it does
-not have. \S\ref{sec:vit_imagenet} is the control: the same architecture on
-1.28M images reaches $71.6\%$ over a thousand classes, which is the regime
-the design was for.
-
-\medskip\noindent That completes the Part~1 column. Every row of
-Table~\ref{tab:imagenette_five} is a measurement on the verified XLA path, on
-the same data, for the same eighty epochs, five seeds on the same box.
-
-\begin{table}[H]
-\centering
-\caption{The five Part~1 networks on Imagenette: 80 epochs each on the verified path, five seeds per row (\texttt{runs/2026-10-29-imagenette-seeds/}, seeds 1--5 under \texttt{LEAN\_MLIR\_SEED}, one RTX 3060 per job). Top-1 is the median with the range from lowest seed to highest in parentheses; top-5 is the median. Step time is the median seed's epoch wall-clock divided by 295 batches, validation pass included; MLIR sizes are the committed \texttt{<slug>\_adam\_train\_step.mlir} in 1000-byte units. The four convnets share Chapter~\ref{chap:residual}'s recipe; ViT-Tiny trains at a third of its rate with a five-epoch warmup.}
-\label{tab:imagenette_five}
-\begin{tabular}{l r r r r r r}
-\hline
-Model            & Params  & MLIR       & Step time & Total    & Top-1 & Top-5 \\
-\hline
-ResNet-34        & 21.29M  & 761\,KB    & 134 ms    & 53 min   & 89.78\% {\footnotesize (0.5)} & 98.47\% \\
-MobileNetV2      &  2.24M  & 1{,}071\,KB &  96 ms   & 38 min   & 88.87\% {\footnotesize (0.4)} & \textbf{98.55\%} \\
-EfficientNet-B0  &  4.02M  & 1{,}317\,KB & 110 ms   & 43 min   & \textbf{89.96\%} {\footnotesize (0.7)} & 98.32\% \\
-ConvNeXt-T       & 27.83M  & 1{,}019\,KB & 230 ms   & 90 min   & 83.75\% {\footnotesize (2.0)} & 96.10\% \\
-ViT-Tiny         &  5.53M  & 1{,}282\,KB & \textbf{88 ms} & \textbf{35 min} & 68.61\% {\footnotesize (1.1)} & 89.91\% \\
-\hline
-\end{tabular}
-\end{table}
-
-\noindent Read down the column. Accuracy is
-not a function of parameters at this data size: the three networks between
-$88.9$ and $90.0$ span 2.24M to 21.3M parameters, and the two designed for far
-more data, ConvNeXt-T and ViT-Tiny, are the lowest two for the reason each
-chapter gave. Step time follows operation count and memory traffic rather than
-parameters, which is why MobileNetV2 at 2.24M is only $1.4\times$ quicker
-than ResNet-34 and ViT-Tiny at 5.53M is $1.5\times$. The size of the
-render follows the ops per block, so the smallest network is not the smallest
-program. Every row is five seeds and the parenthesis is its range, so a
-difference between two rows is a result when their ranges do not overlap:
-that separates MobileNetV2 from ResNet-34 and EfficientNet-B0, and does
-not separate those two.
-
 \section{MLIR: Attention}
 
 \noindent\textbf{What is already proven.} Scaled dot-product
@@ -15140,6 +15105,151 @@ same three pieces: denoted graph, tie theorem, printer.
   \item \textbf{Shape.} The listing is one head and one block of the trained
     net; the theorems are stated at every token count, width and head count.
 \end{itemize}
+
+\section{The train step}
+\label{sec:vit_step}
+
+The remaining statements of Chapter~\ref{chap:residual}'s ladder, for ViT-Tiny.
+
+\begin{theorem}[Emitted train step is the certified step]
+  \label{thm:vit_step_tie}
+  \lean{Proofs.ViTTieGB.vit_net_tiedGB, Proofs.ViTTieGB.vitBlockCotInB_eq_vjp,
+        Proofs.ViTTieGB.vitCotTowerOutB_eq_vjp}
+  \leanok
+  \uses{ax:bnIstdBroadcast_differentiable, ax:geluErfScalar, ax:geluErfScalarDeriv,
+      ax:geluScalar, ax:mhsaHasVJPMat, ax:mhsaLayer_flat_differentiable, ax:pdiv,
+      ax:pdiv_reindex, ax:rowSoftmax_flat_differentiable, def:geluForm, def:hasvjp,
+      def:hasvjpmat, thm:biPathHasVJP, thm:biPathMatHasVJP, thm:bnHasVJP,
+      thm:denseBiasGrad_correct, thm:denseHasVJP, thm:denseWeightGrad_correct,
+      thm:geluHasVJP, thm:identityHasVJP, thm:identityMatHasVJP, thm:layerNormVecHasVJP,
+      thm:pdiv_of_affine, thm:rowwiseHasVJPMat, thm:sdpaBackK_correct,
+      thm:sdpaBackQ_correct, thm:sdpaBackV_correct, thm:transformerMlpHasVJPMat,
+      thm:vjpComp, thm:vjpMatComp}
+  \Prove{} each of the 200 parameter gradients of the batched ViT-Tiny step
+  (three heads of 64, depth 12, \(16 \times 16\) patches) denotes the
+  certified batch gradient at the chain cotangent of the label-smoothed
+  cross-entropy, with the batch, the number of classes and the GELU form
+  binders; the CLS gradient is summed over the batch inside the node. Stated at one replica,
+  at either precision, with stochastic depth as an optional mask at each
+  block's two sites: \texttt{vit\_adam\_train\_step.mlir} and the
+  \texttt{vitin\_*} steps emit these nodes, and at \texttt{some} the chain
+  is the \texttt{drop} renders', where a block's out-projection and fc2
+  nodes read the cotangent scaled by its example's mask and both skips read
+  it raw.
+\end{theorem}
+
+\begin{proof}
+\leanok
+A fold over the 200 nodes, the chain's cotangents the certified backwards
+of the lifted block and the head (those take \(\varepsilon > 0\); the tie
+itself does not); see \leandocref{Proofs.ViTTieGB.vit\_net\_tiedGB}.
+\end{proof}
+
+\medskip\noindent\textbf{Stated at one replica, and what the data-parallel
+render adds.} As for ConvNeXt: the \texttt{replicas} $> 1$ renders wrap
+each of these 200 nodes in an all-reduce mean, which denotes the mean of
+the replicas' nodes (\leandocref{Proofs.den\_allReduceMeanF\_eq\_dpMean});
+ViT has no BatchNorm, so no statistic has to cross the replicas: a
+replica's forward is its shard of the forward at the combined batch, and
+the mean of the replicas' losses is one device's loss at \(R \cdot N\).
+The composition is a theorem for every parameter slot
+(\leandocref{Proofs.ViTTieGB.vit\_dp\_node\_lossGrad}): if each replica's
+node is the gradient of its own shard's loss, which
+Theorem~\ref{thm:vit_loss_grad} proves at each of the 200, the all-reduced
+node is the gradient of the single-device loss at the combined batch. The
+optimizer and the shadow ride on it
+(\leandocref{Proofs.ViTTieGB.vit\_dp\_step}): the emitted AdamW triple is
+the AdamW step at that gradient, and the EMA node is
+\(d\,e + (1 - d)\,\theta'\) at the weight that step produced. That the
+replicas hold the same weights and that their shards are cut from one
+host batch stay the driver's, gated by the checks of
+\S\ref{sec:vit_imagenet}.
+
+\begin{theorem}[Every ViT-Tiny gradient node is the loss's derivative]
+  \label{thm:vit_loss_grad}
+  \lean{Proofs.ViTTieGB.vit_net_lossGrad, Proofs.ViTTieGB.vit_net_lossGrad_smoothedCE, Proofs.ViTTieGB.vitNetB_eq_vitForwardKV,
+    Proofs.ViTTieGB.vit_net_tied_lossGrad, Proofs.ViTTieGB.vitNetB}
+  \leanok
+  \uses{ax:bnIstdBroadcast_differentiable, ax:geluErfScalar, ax:geluErfScalarDeriv,
+      ax:geluScalar, ax:mhsaHasVJPMat, ax:mhsaLayer_flat_differentiable, ax:pdiv,
+      ax:pdiv_add, ax:pdiv_comp, ax:pdiv_const, ax:pdiv_mul, ax:pdiv_reindex,
+      ax:rowSoftmax_flat_differentiable, ax:softmaxCE_grad, def:geluForm, def:hasgradat,
+      def:hasvjp, def:hasvjpmat, thm:biPathHasVJP, thm:biPathMatHasVJP, thm:bnHasVJP,
+      thm:denseBiasGrad_correct, thm:denseHasVJP, thm:densePerTokenHasVJPMat,
+      thm:denseWeightGrad_correct, thm:geluHasVJP, thm:geluPerTokenHasVJPMat,
+      thm:hasGradAt_comp, thm:identityHasVJP, thm:identityMatHasVJP,
+      thm:layerNormVecHasVJP, thm:pdiv_finset_sum, thm:pdiv_of_affine,
+      thm:rowwiseHasVJPMat, thm:sdpaBackK_correct, thm:sdpaBackQ_correct,
+      thm:sdpaBackV_correct, thm:transformerMlpHasVJPMat, thm:vit_step_tie, thm:vjpComp,
+      thm:vjpMatComp}
+  \Assume{}
+  \begin{enumerate}
+    \item \(\varepsilon > 0\) at the LayerNorms \hfill[\texttt{h\(\varepsilon\)}]
+    \item \(L\) is any loss of the logits, with gradient \(g\) there
+          \hfill[\texttt{hL}]
+  \end{enumerate}
+  \Prove{} for each node of Theorem~\ref{thm:vit_step_tie}, the node at the
+  chain cotangent from \(g\) is \(\partial L/\partial\theta\) of the batched
+  ViT-Tiny forward at the same mask (\texttt{vitNetB}; at \texttt{none},
+  \texttt{vitForwardKV} applied per example) with that one parameter
+  varied, for every batch and number of classes. Instantiated at the
+  label-smoothed cross-entropy for targets summing to one.
+\end{theorem}
+
+\begin{proof}
+\leanok
+The step tie's node, with \(g\) pulled back through the certified block
+backwards (Theorem~\ref{thm:hasGradAt_comp}, once per stage); see
+\leandocref{Proofs.ViTTieGB.vit\_net\_lossGrad}.
+\end{proof}
+
+\section{Results}
+\label{sec:vit_results}
+
+ViT-Tiny is the fastest network in the column, by a tenth of a step over
+the next one, and the least accurate by fifteen points.
+That gap is the data-hunger effect: 9,469 training images is tiny for a
+transformer. The ViT paper reached ImageNet-competitive accuracy only when
+trained on ImageNet-21k (14M images) or JFT-300M (300M images). At Imagenette
+scale the convnets' inductive bias (locality and translation equivariance)
+actively helps, and the ViT has to learn those properties from data it does
+not have. \S\ref{sec:vit_imagenet} is the control: the same architecture on
+1.28M images reaches $71.6\%$ over a thousand classes, which is the regime
+the design was for.
+
+\medskip\noindent That completes the Part~1 column. Every row of
+Table~\ref{tab:imagenette_five} is a measurement on the verified XLA path, on
+the same data, for the same eighty epochs, five seeds on the same box.
+
+\begin{table}[H]
+\centering
+\caption{The five Part~1 networks on Imagenette: 80 epochs each on the verified path, five seeds per row (\texttt{runs/2026-10-29-imagenette-seeds/}, seeds 1--5 under \texttt{LEAN\_MLIR\_SEED}, one RTX 3060 per job). Top-1 is the median with the range from lowest seed to highest in parentheses; top-5 is the median. Step time is the median seed's epoch wall-clock divided by 295 batches, validation pass included; MLIR sizes are the committed \texttt{<slug>\_adam\_train\_step.mlir} in 1000-byte units. The four convnets share Chapter~\ref{chap:residual}'s recipe; ViT-Tiny trains at a third of its rate with a five-epoch warmup.}
+\label{tab:imagenette_five}
+\begin{tabular}{l r r r r r r}
+\hline
+Model            & Params  & MLIR       & Step time & Total    & Top-1 & Top-5 \\
+\hline
+ResNet-34        & 21.29M  & 761\,KB    & 134 ms    & 53 min   & 89.78\% {\footnotesize (0.5)} & 98.47\% \\
+MobileNetV2      &  2.24M  & 1{,}071\,KB &  96 ms   & 38 min   & 88.87\% {\footnotesize (0.4)} & \textbf{98.55\%} \\
+EfficientNet-B0  &  4.02M  & 1{,}317\,KB & 110 ms   & 43 min   & \textbf{89.96\%} {\footnotesize (0.7)} & 98.32\% \\
+ConvNeXt-T       & 27.83M  & 1{,}019\,KB & 230 ms   & 90 min   & 83.75\% {\footnotesize (2.0)} & 96.10\% \\
+ViT-Tiny         &  5.53M  & 1{,}282\,KB & \textbf{88 ms} & \textbf{35 min} & 68.61\% {\footnotesize (1.1)} & 89.91\% \\
+\hline
+\end{tabular}
+\end{table}
+
+\noindent Read down the column. Accuracy is
+not a function of parameters at this data size: the three networks between
+$88.9$ and $90.0$ span 2.24M to 21.3M parameters, and the two designed for far
+more data, ConvNeXt-T and ViT-Tiny, are the lowest two for the reason each
+chapter gave. Step time follows operation count and memory traffic rather than
+parameters, which is why MobileNetV2 at 2.24M is only $1.4\times$ quicker
+than ResNet-34 and ViT-Tiny at 5.53M is $1.5\times$. The size of the
+render follows the ops per block, so the smallest network is not the smallest
+program. Every row is five seeds and the parenthesis is its range, so a
+difference between two rows is a result when their ranges do not overlap:
+that separates MobileNetV2 from ResNet-34 and EfficientNet-B0, and does
+not separate those two.
 
 \section{ImageNet recipe}
 \label{sec:vit_imagenet}

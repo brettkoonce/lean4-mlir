@@ -44,20 +44,23 @@ HUB = 8             # a source feeding this many boxes of its own figure keeps i
 def parse(tex):
     chapters, nodes, edges = [], {}, []
     ch, sec, num, nums = -1, '', 0, {}
+    stated = ''      # the section of the chapter's last statement
     tok = re.compile(r'\\chapter(\*?)\{([^}]*)\}|\\(?:sub)?section\*?\{([^}]*)\}|\\begin\{(%s)\}(.*?)\\end\{\4\}|\\appendix' % '|'.join(ENVS), re.S)
     for m in tok.finditer(tex):
         if m.group(0) == '\\appendix': num = -1000; continue
         if m.group(2) is not None:
-            chapters.append(m.group(2)); ch = len(chapters) - 1; sec = ''
+            chapters.append(m.group(2)); ch = len(chapters) - 1; sec = stated = ''
             if not m.group(1): num += 1; nums[ch] = num if num > 0 else None
             continue
         if m.group(3) is not None:
-            if chapters and chapters[ch] not in ONE_FIGURE: sec = m.group(3)
+            # "The train step" comes after the MLIR section and continues the figure of the
+            # statements before it, whatever section they were in.
+            if chapters and chapters[ch] not in ONE_FIGURE: sec = stated if m.group(3) == 'The train step' else m.group(3)
             continue
         body = m.group(5)
         lab = re.search(r'\\label\{([^}]*)\}', body); ln = re.search(r'\\lean\{([^}]*)\}', body)
         if not lab or not ln or ln.group(1).strip().startswith('Layer.'): continue
-        nodes[lab.group(1)] = dict(ch=ch, sec=sec, env=m.group(4))
+        nodes[lab.group(1)] = dict(ch=ch, sec=sec, env=m.group(4)); stated = sec
         for u in re.findall(r'\\uses\{([^}]*)\}', body, re.S):
             for d in u.replace('\n', ' ').split(','):
                 d = d.strip()
