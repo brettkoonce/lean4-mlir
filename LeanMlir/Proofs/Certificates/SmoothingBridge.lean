@@ -2,9 +2,11 @@ module
 
 public import LeanMlir.Proofs.Certificates.Smoothing.Gaussian
 public import LeanMlir.Proofs.Certificates.Smoothing.PhiBounds
+public import LeanMlir.Proofs.Certificates.Smoothing.CP
 public import TauCeti.Probability.Distributions.Gaussian.Quantile
 public import TauCeti.Probability.RandomizedSmoothing.CertifiedRadius
 public import TauCeti.Probability.RandomizedSmoothing.Lipschitz
+public import TauCeti.Probability.RandomizedSmoothing.MonteCarlo
 
 @[expose] public section
 
@@ -34,6 +36,13 @@ The lemmas here match the two vocabularies, in the style of `TauCetiBridge`:
   and `smoothCertified_of_lower_bound`. TauCeti's are stated on any finite-dimensional inner
   product space and need neither `Measurable f` nor the `hp` hypothesis (every class
   probability inside `(0, 1)`), so the primed forms drop them.
+
+* `binomTail_eq_tail`, `cpLower_eq_cpLower`, `sum_ite_eq_hitCount`: the binomial tail, the
+  Clopper–Pearson lower bound and the vote count are TauCeti's `tail`, `cpLower` and `hitCount`.
+  The two `cpLower`s are an infimum and a supremum and agree for `α < 1` and `k ≤ N`; outside
+  that range they do NOT (at `α ≥ 1` ours is `0` and TauCeti's is `1`).
+* `smoothCertified_cp`, `smoothing_cp_certified'`: the exact Clopper–Pearson guarantee, read off
+  `measureReal_certifyFailure_le`, in TauCeti's vocabulary and in ours.
 
 Opt-in, as `TauCetiBridge` is: no other proof module imports this file.
 -/
@@ -180,6 +189,126 @@ theorem smoothing_certified_of_le' {ι : Type*} [MeasurableSpace ι] [Measurable
       (smoothCertified_of_lower_bound hσ.le hC ⟨h0, hq1⟩ hq) δ hδ
 
 end Smoothing
+
+/-! ### Clopper–Pearson -/
+
+/-- `binomTail` is TauCeti's binomial `tail`, on the unit interval. -/
+theorem binomTail_eq_tail (N k : ℕ) (q : unitInterval) :
+    binomTail N k q = RandomizedSmoothing.tail N k q := by
+  rw [tail_eq_sum, binomTail]
+
+/-- The two Clopper–Pearson lower bounds agree for `α < 1` and `k ≤ N`. Ours is the infimum
+of the success probabilities whose tail exceeds `α`, TauCeti's the supremum of those whose tail
+does not; the tail is monotone, and at `q = 1` it is `1 > α`, so the two sets split `[0, 1]`. -/
+theorem cpLower_eq_cpLower {α : ℝ} (hα : α < 1) {N k : ℕ} (hk : k ≤ N) :
+    Proofs.cpLower α N k = RandomizedSmoothing.cpLower α N k := by
+  set S : Set ℝ := {q | q ∈ Icc (0 : ℝ) 1 ∧ α < binomTail N k q} with hS
+  have hbdd : BddBelow S := ⟨0, fun q hq => hq.1.1⟩
+  have h1S : (1 : ℝ) ∈ S := by
+    refine ⟨⟨zero_le_one, le_rfl⟩, ?_⟩
+    have h : binomTail N k ((1 : unitInterval) : ℝ) = 1 := by
+      rw [binomTail_eq_tail, tail_prob_one hk]
+    change α < binomTail N k ((1 : unitInterval) : ℝ)
+    rw [h]
+    exact hα
+  have hloc : Proofs.cpLower α N k = sInf S := rfl
+  have hloc0 : 0 ≤ Proofs.cpLower α N k := hloc ▸ le_csInf ⟨1, h1S⟩ fun q hq => hq.1.1
+  have hloc1 : Proofs.cpLower α N k ≤ 1 := hloc ▸ csInf_le hbdd h1S
+  apply le_antisymm
+  · -- a level strictly between the two would be admissible for TauCeti's, above its supremum
+    by_contra hlt
+    obtain ⟨r, hr1, hr2⟩ := exists_between (not_le.mp hlt)
+    have hr0 : 0 ≤ r := (RandomizedSmoothing.cpLower_nonneg α N k).trans hr1.le
+    have hrI : r ∈ Icc (0 : ℝ) 1 := ⟨hr0, hr2.le.trans hloc1⟩
+    have htail : RandomizedSmoothing.tail N k ⟨r, hrI⟩ ≤ α := by
+      rw [← binomTail_eq_tail]
+      exact binomTail_le_of_lt_cpLower hrI hr2
+    exact absurd (RandomizedSmoothing.le_cpLower_of_tail_le htail) (not_le.mpr hr1)
+  · -- every level TauCeti admits lies below every level ours admits
+    rw [cpLower_def]
+    refine Real.sSup_le ?_ hloc0
+    rintro _ ⟨q, hq, rfl⟩
+    rw [hloc]
+    refine le_csInf ⟨1, h1S⟩ fun s hs => ?_
+    by_contra hlt
+    have hsq : (⟨s, hs.1⟩ : unitInterval) ≤ q := Subtype.coe_le_coe.1 (not_le.mp hlt).le
+    have h := (monotone_tail N k hsq).trans hq
+    rw [← binomTail_eq_tail] at h
+    exact absurd hs.2 (not_lt.mpr h)
+
+section CP
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E] {ι : Type*} [MeasurableSpace ι] [MeasurableSingletonClass ι]
+
+omit [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E]
+  [BorelSpace E] [MeasurableSpace ι] [MeasurableSingletonClass ι] in
+/-- The vote count, as the local theorems write it, is TauCeti's `hitCount`. -/
+theorem sum_ite_eq_hitCount {E : Type*} [Add E] [SMul ℝ E] [DecidableEq ι] {N : ℕ} (σ : ℝ)
+    (C : E → ι) (x : E) (y : ι) (ω : Fin N → E) :
+    (∑ i, if C (x + σ • ω i) = y then 1 else 0) = RandomizedSmoothing.hitCount σ C x y ω := by
+  rw [hitCount_def, Finset.card_filter]
+
+/-- The standard normal quantile is nonpositive at every level up to `1/2`. -/
+theorem quantile_gaussianReal_nonpos_of_le_half {c : ℝ} (hc : c ≤ 1 / 2) :
+    (gaussianReal 0 1).quantile c ≤ 0 := by
+  rcases le_or_gt c 0 with h0 | h0
+  · rw [Measure.quantile_of_nonpos _ h0]
+  · have hhalf : (gaussianReal 0 1).quantile (1 / 2) = 0 := by
+      have h := quantile_cdf_gaussianReal 0 one_ne_zero (0 : ℝ)
+      rwa [cdf_gaussianReal_self 0 one_ne_zero] at h
+    have hmono := Measure.monotoneOn_quantile (gaussianReal 0 1)
+      (show c ∈ Ioo (0 : ℝ) 1 from ⟨h0, by linarith⟩)
+      (show (1 / 2 : ℝ) ∈ Ioo (0 : ℝ) 1 by norm_num) hc
+    exact hmono.trans hhalf.le
+
+/-- **The exact Clopper–Pearson guarantee, in TauCeti's vocabulary.** With probability at least
+`1 - α` over `N` Gaussian samples, class `A` is certified at the radius `σ Φ⁻¹ (cpLower …)`.
+Read off `measureReal_certifyFailure_le`: TauCeti counts a failure only when the bound exceeds
+`1/2`, and below that the radius is nonpositive and certifies vacuously. -/
+theorem smoothCertified_cp {σ : ℝ} (hσ : 0 ≤ σ) {C : E → ι} (hC : Measurable C) (x : E) (A : ι)
+    (N : ℕ) {α : ℝ} (hα : 0 ≤ α) :
+    1 - α ≤ (Measure.pi fun _ : Fin N => stdGaussian E).real
+      {ω | SmoothCertified σ C x A (σ * (gaussianReal 0 1).quantile
+        (RandomizedSmoothing.cpLower α N (RandomizedSmoothing.hitCount σ C x A ω)))} := by
+  have hfail := measureReal_certifyFailure_le hC σ x A N hα
+  have hcompl : (Measure.pi fun _ : Fin N => stdGaussian E).real (certifyFailure σ C x A α N)ᶜ
+      = 1 - (Measure.pi fun _ : Fin N => stdGaussian E).real (certifyFailure σ C x A α N) :=
+    probReal_compl_eq_one_sub (measurableSet_certifyFailure hC σ x A α N)
+  have hsub : (certifyFailure σ C x A α N)ᶜ ⊆
+      {ω | SmoothCertified σ C x A (σ * (gaussianReal 0 1).quantile
+        (RandomizedSmoothing.cpLower α N (RandomizedSmoothing.hitCount σ C x A ω)))} := by
+    intro ω hω
+    rw [mem_compl_iff, mem_certifyFailure_iff, not_and, not_not] at hω
+    rcases lt_or_ge (1 / 2 : ℝ)
+      (RandomizedSmoothing.cpLower α N (RandomizedSmoothing.hitCount σ C x A ω)) with h | h
+    · exact hω h
+    · exact smoothCertified_of_nonpos
+        (mul_nonpos_of_nonneg_of_nonpos hσ (quantile_gaussianReal_nonpos_of_le_half h))
+  calc 1 - α ≤ 1 - (Measure.pi fun _ : Fin N => stdGaussian E).real
+        (certifyFailure σ C x A α N) := by linarith
+    _ = _ := hcompl.symm
+    _ ≤ _ := measureReal_mono hsub
+
+/-- **The exact Clopper–Pearson guarantee, in the local vocabulary.** The local
+`smoothing_cp_certified` is this at `E = EuclideanSpace ℝ (Fin (n + 1))`, `ι = Fin k`, with the
+extra hypothesis `hp`; here it is `smoothCertified_cp` with the two `cpLower`s matched, which
+needs `α < 1` (at `α ≥ 1` the bound `1 - α ≤ …` is trivial). -/
+theorem smoothing_cp_certified' [DecidableEq ι] {σ : ℝ} (hσ : 0 < σ) {C : E → ι}
+    (hC : Measurable C) (x : E) (y : ι) (N : ℕ) {α : ℝ} (hα : 0 ≤ α) (hα1 : α < 1) :
+    1 - α ≤ (Measure.pi fun _ : Fin N => stdGaussian E).real
+      {ω | ∀ δ : E, ‖δ‖ < σ * stdNormalQuantile
+          (Proofs.cpLower α N (∑ i, if C (x + σ • ω i) = y then 1 else 0)) →
+        ∀ j, j ≠ y →
+          (∫ z, (if C (x + δ + σ • z) = j then (1 : ℝ) else 0) ∂(stdGaussian E))
+            < ∫ z, (if C (x + δ + σ • z) = y then (1 : ℝ) else 0) ∂(stdGaussian E)} := by
+  refine (smoothCertified_cp hσ.le hC x y N hα).trans (measureReal_mono fun ω hω => ?_)
+  rw [mem_ofPred_eq] at hω ⊢
+  rw [sum_ite_eq_hitCount, cpLower_eq_cpLower hα1 (hitCount_le σ C x y ω),
+    stdNormalQuantile_eq_quantile]
+  exact (smoothCertified_iff_forall hC σ x y _).mp hω
+
+end CP
 
 end SmoothingBridge
 end Proofs
