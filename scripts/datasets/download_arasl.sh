@@ -71,6 +71,6 @@ echo "Preprocessing (both splits + census + chain statistic + leak audit → dat
 "$PY" scripts/datasets/preprocess_arasl.py data/arasl data/arasl --stats
 
 echo
-echo "Done. Train the chapter-4 CNN under each split with:"
+echo "Done. Train the chapter-5 CNN under each split with:"
 echo "  CUDA_VISIBLE_DEVICES=0 lake exe arasl-signs net=cifar8w split=random  epochs=30"
 echo "  CUDA_VISIBLE_DEVICES=1 lake exe arasl-signs net=cifar8w split=blocked epochs=30"

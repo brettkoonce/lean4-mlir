@@ -151,7 +151,7 @@ row), `runs/2026-10-27-neudet-seeds/`, `planning/neu_det_fpn_demo.md`.
 
 ---
 
-## People watching — the chapter-4 CNN on Arabic sign-language letters, under two splits
+## People watching — the chapter-5 CNN on Arabic sign-language letters, under two splits
 
 **The question.** What is the literature's 96–99.6% on ArASL measuring? ArASL is 54,049 gray 64×64
 crops of hands spelling the 32 letters of the Arabic alphabet (Latif et al. 2019, CC BY 4.0). The
@@ -273,7 +273,7 @@ Detail: `runs/2026-09-17-plant/README.md`, `planning/plant_lab_to_field_demo.md`
 
 ---
 
-## Remote sensing — the chapter-4 CNN on thirteen Sentinel-2 bands, from Europe to Brazil
+## Remote sensing — the chapter-5 CNN on thirteen Sentinel-2 bands, from Europe to Brazil
 
 **The question.** Which wavelengths travel? Chapter 5's CIFAR-CNN8-wide-BN trains on EuroSAT:
 27,000 Sentinel-2 chips over 34 European countries, 64×64 at 10 m, all 13 bands from 443 to
@@ -1066,9 +1066,9 @@ demos/
 ├── MainYolov1VisdroneFpn.lean             # R34+FPN detector on VisDrone, train + infer
 ├── MainYolov1NeuDetFpn.lean               # the same detector on NEU-DET steel defects
 ├── MainYolov1NeuDet448.lean               #   and the single-grid arm beside it
-├── MainAraslSigns.lean                    # chapter-4 CNN on ArASL sign-language letters, random vs blocked split
+├── MainAraslSigns.lean                    # chapter-5 CNN on ArASL sign-language letters, random vs blocked split
 ├── MainPlantLeaf.lean                     # chapter-6 R34 on PlantVillage → PlantDoc, CAM + Shapley
-├── MainRsBands.lean                       # chapter-4 CNN on EuroSAT's 13 bands under five stems, scored on Brazil
+├── MainRsBands.lean                       # chapter-5 CNN on EuroSAT's 13 bands under five stems, scored on Brazil
 ├── MainUnetBratsR34.lean                  # R34-UNet on BraTS
 ├── MainUnetBratsTrain.lean                # from-scratch UNet on BraTS
 ├── MainBratsPredict.lean                  # render predicted masks from a checkpoint
@@ -1078,7 +1078,7 @@ demos/
 ├── MainMnistDdpmTrain.lean / Sample       # DDPM on MNIST (Sample also writes the trajectory figure)
 ├── MainLidcDenoiseTrain.lean / Sample     # low-dose CT synthesis on LIDC: MSE / Noise2Noise / conditional DDPM
 ├── MainDiffusion2d.lean                   # 2-D diffusion + flow matching: the Boltzmann generator
-├── MainGwDetect.lean                      # chapter-4 CNN vs the matched filter on LIGO O3a strain
+├── MainGwDetect.lean                      # chapter-5 CNN vs the matched filter on LIGO O3a strain
 ├── MainNqsIsing.lean                      # neural quantum states: MLP/ViT/GPT wavefunctions on the Ising chain
 ├── MainDistogramCasp.lean                 # distogram ResNet on frozen ESM-2 features, scored against CASP16
 ├── MainPongEnv.lean                       # the scripted baselines over LeanMlir/Pong.lean

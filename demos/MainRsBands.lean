@@ -7,7 +7,7 @@ public import LeanMlir.SmallClassifier
 
 @[expose] public section
 
-/-! Which wavelengths travel: chapter 4's CNN on EuroSAT's thirteen Sentinel-2 bands.
+/-! Which wavelengths travel: chapter 5's CNN on EuroSAT's thirteen Sentinel-2 bands.
 
     EuroSAT is 27,000 64 × 64 Sentinel-2 L1C chips over 34 European countries, ten
     land-cover classes, all 13 bands (443–2190 nm); `scripts/datasets/preprocess_rs_eurosat.py`

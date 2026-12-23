@@ -4,7 +4,7 @@ Lean 4 as a metaprogramming layer that emits JAX Python. The same `NetSpec` the 
 renders to StableHLO is walked here into a readable training script, and JAX's `value_and_grad`
 supplies the gradients. That makes this directory the project's independent second opinion:
 
-- **The ImageNet references.** Every pair in the book's Appendix C is this path against the
+- **The ImageNet references.** Every pair in the book's Chapter 7 is this path against the
   verified one, same recipe, same validation protocol. `lake run imagenet --jax` (from the repo
   root) plans or launches the reference half of each row through
   [`scripts/jobs/`](../scripts/jobs/)'s `*-jax-4gpu` confs.

@@ -602,7 +602,7 @@ lean_exe «resnet34-imagenet-verified» where
 
 /-- **ResNet-50 on full 1000-class ImageNet** — R50 phase 3. The bottleneck renderer
     (`ResNet50RenderB`) at `nClasses := 1000`; the optimizer follows the variant. One exe, two
-    recipes in the book's Ch. 6 rows: `r50-2018-bf16-4gpu` trains `momdp64wxbf16` (the 2018 recipe,
+    recipes in the book's Ch. 7 rows: `r50-2018-bf16-4gpu` trains `momdp64wxbf16` (the 2018 recipe,
     SGD + momentum at 4 × 64 = 256, no bias decay; the landed 77.09 ran `momdp64bf16`) and
     `r50-a3-wxclip4x128-bf16-4gpu` trains
     `lambaccdp4x128wxclipbcebf16` on the `resnet50in160` renders (RSB-A3: LAMB, BCE, the effective
@@ -878,7 +878,7 @@ lean_exe «nqs-ising» where
   root := `demos.MainNqsIsing
   moreLinkArgs := lowererLink
 
--- The people-watching demo: chapter 4's CNN on
+-- The people-watching demo: chapter 5's CNN on
 -- Arabic sign-language letters under a random and a capture-order-blocked split of the
 -- same burst frames, scored by `scripts/demos/arasl_score.py` with a leak audit. Zero new codegen.
 lean_exe «arasl-signs» where
@@ -892,7 +892,7 @@ lean_exe «plant-leaf» where
   root := `demos.MainPlantLeaf
   moreLinkArgs := lowererLink
 
--- The remote-sensing demo: chapter 4's CNN on EuroSAT's thirteen
+-- The remote-sensing demo: chapter 5's CNN on EuroSAT's thirteen
 -- Sentinel-2 bands under five stems (rgb / rgbn / ms10 / all / ir), the same weights scored on
 -- Sentinel-2 chips over the Amazon and the Cerrado labelled from MapBiomas. Zero new codegen.
 lean_exe «rs-bands» where
@@ -2669,15 +2669,15 @@ script «imagenette-orin» (args) do
     `START_AT`/`STOP_AT`), `selftest`, `chunktest` — stay `scripts/supervise.sh`-only. The CX-4
     ConvNeXt-S/B f32 confs (`cnxs-default-4gpu`, `cnxb-default-4gpu`) were retired 2026-10-19.
     `r34-default-bf16-4gpu`, `r50-2018-bf16-4gpu` and `r50-a3-wxclip4x128-bf16-4gpu` were written
-    for the 4× 3060 box and are named by the book's Appendix C table as the jobs behind their rows;
+    for the 4× 3060 box and are named by the book's Chapter 7 table as the jobs behind their rows;
     their PRECHECK passes on either box (`_box.sh` picks the plugin). R34's ETA is the 3060
     box's; the two R50 confs quote the 4060 Ti box's. -/
 private def imagenetRows : List (String × String × String) :=
   [ ("r34-default-bf16-4gpu",  "resnet34-imagenet-verified",     "Ch. 6  ResNet-34, the 2018 recipe, bf16"),
-    ("r50-2018-bf16-4gpu",     "resnet50-imagenet-verified",     "Ch. 6  ResNet-50, 2018"),
-    ("r50-a3-wxclip4x128-bf16-4gpu", "resnet50-imagenet-verified", "Ch. 6  ResNet-50, RSB-A3 (train@160, 4 × 128), bf16"),
-    ("r50-a2-bf16-4gpu",       "resnet50-imagenet-verified",     "Ch. 6  ResNet-50, RSB-A2 (300 ep, 4 × 128), bf16 (side quest)"),
-    ("r50-a1-bf16-4gpu",       "resnet50-imagenet-verified",     "Ch. 6  ResNet-50, RSB-A1 (600 ep, 4 × 128), bf16 (side quest)"),
+    ("r50-2018-bf16-4gpu",     "resnet50-imagenet-verified",     "Ch. 7  ResNet-50, 2018"),
+    ("r50-a3-wxclip4x128-bf16-4gpu", "resnet50-imagenet-verified", "Ch. 7  ResNet-50, RSB-A3 (train@160, 4 × 128), bf16"),
+    ("r50-a2-bf16-4gpu",       "resnet50-imagenet-verified",     "Ch. 7  ResNet-50, RSB-A2 (300 ep, 4 × 128), bf16 (side quest)"),
+    ("r50-a1-bf16-4gpu",       "resnet50-imagenet-verified",     "Ch. 7  ResNet-50, RSB-A1 (600 ep, 4 × 128), bf16 (side quest)"),
     ("mnv2-default-4gpu",      "mobilenetv2-imagenet-verified",  "Ch. 8  MobileNetV2"),
     ("mnv4-full-4gpu",         "mobilenetv4-imagenet-verified",  "Ch. 8  MobileNetV4-Conv-M, `full` (500 ep), bf16 (side quest)"),
     ("enet-default-4gpu",      "efficientnet-imagenet-verified", "Ch. 9  EfficientNet-B0"),

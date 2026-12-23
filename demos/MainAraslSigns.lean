@@ -7,7 +7,7 @@ public import LeanMlir.SmallClassifier
 
 @[expose] public section
 
-/-! Chapter 4's CNN on Arabic sign-language letters, under two splits of the same
+/-! Chapter 5's CNN on Arabic sign-language letters, under two splits of the same
     images.
 
     ArASL is 54,049 grey 64 × 64 crops of hands spelling the 32 letters of the Arabic
