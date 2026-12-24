@@ -2966,8 +2966,7 @@ coordinatewise. Its Jacobian is a diagonal matrix: each output
 coordinate depends only on the matching input coordinate. The
 diagonal entry is \(1\) where \(x_i > 0\) and \(0\) where
 \(x_i < 0\). At \(x_i = 0\) the function is not differentiable in
-the classical sense, because the slope jumps from \(0\) to \(1\). For
-our purposes this matters less than you might fear. Theorem~\ref{ax:pdiv_relu} states the Jacobian at smooth points. At the corner
+the classical sense, because the slope jumps from \(0\) to \(1\). Theorem~\ref{ax:pdiv_relu} states the Jacobian at smooth points. At the corner
 \(\fderiv\) returns the zero map and the codegen emits the framework's
 \([x > 0]\) mask instead, so the two part company there and agree
 everywhere else, and every theorem that reaches the emitted mask says so
@@ -22139,7 +22138,7 @@ in-plane size, which suits a depth-4 UNet ($240 = 16 \cdot 15$). A stride-32
 backbone needs a size divisible by 32, so \texttt{unet-brats-r34} reads a
 second build made by \texttt{preprocess\_brats.py \dots{} --size 224 --seed 0}
 into \texttt{data/brats224/}. The same seed reproduces the same patient split
-and the same 14{,}415 / 2{,}569 slices. Note that \texttt{--size} crops
+and the same 14{,}415 / 2{,}569 slices. \texttt{--size} crops
 rather than resizes: interpolating a label mask would invent classes that were
 never annotated, whereas a center crop leaves intensities exact and the mask
 values untouched. It is also lossless here, because the 8-pixel border it
