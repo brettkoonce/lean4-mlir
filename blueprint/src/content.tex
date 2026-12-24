@@ -120,9 +120,7 @@ ignore. The framework kept working. It never needed a ninth rule.
 
 \section*{Who this book is for}
 
-This book assumes you've trained a neural network. Not a fancy one. If
-you've fine-tuned a pretrained model, debugged a NaN loss, or watched a
-model overfit and wondered why, you're the audience.
+This book assumes you've trained a neural network.
 
 I'll assume you know what a derivative is, what a matrix is, and roughly
 what a convolution does. I won't assume you know Lean, MLIR, formal
@@ -136,14 +134,9 @@ plenty more on the web. Come back to this one when you've trained
 something and want to understand what you did.
 
 It's also not a research textbook. I'm not trying to write Goodfellow or
-Bishop. The proofs are here for credibility, not depth, and if you want
-the full formal story, Mathlib is open source and waiting. What this book
+Bishop. What this book
 adds is the bridge from the math to the GPU code, and the assurance that
 they agree.
-
-If you're me from ten years ago, interested in ML, willing to put in the
-work, and not sure where the math stops and the folklore begins, this is
-the book I wish I'd had.
 
 \section*{Why now}
 
@@ -409,12 +402,12 @@ commodity hardware. What I took from it was that you didn't need
 powerful tools to change the world, only a firm understanding of what
 was actually going on underneath.
 
-The math doesn't need a PhD. The received wisdom says backpropagation is
+The received wisdom says backpropagation is
 complicated. It isn't. It's three rules, five tricks, and a lot of
 bookkeeping, and the bookkeeping is the part people skip, so the math
 gets taken on faith. This book hands the bookkeeping to the computer, not
 as a calculator but as a referee: every rule and every trick is a theorem
-Lean checks, and what's left for you is bite-sized. Nobody has to tell
+Lean checks. Nobody has to tell
 you where the math stops and the folklore begins. The line is drawn, and
 you're holding the result.
 
@@ -425,9 +418,7 @@ infrastructure: compute, data, institutional access. Those have mostly
 fallen. What's left is the smaller barrier of understanding what you're
 doing well enough to verify it, not just run it.
 
-This book is for the person who wants to cross that barrier. It might be
-you. It might be the next kid who picks it up in a library somewhere and
-decides to see how far they can go.
+This book is for the person who wants to cross that barrier.
 
 Let's find out.
 
