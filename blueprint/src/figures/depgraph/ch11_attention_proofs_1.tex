@@ -3,6 +3,7 @@
   \node[draw=green!50!black, fill=green!15, rectangle, rounded corners=3.5pt, align=center, minimum width=49.6pt, minimum height=11.2pt] at (43.3pt,7.4pt) {\hyperref[ax:pdiv_softmax]{pdiv\_softmax}};
   \node[draw=green!50!black, fill=green!15, rectangle, rounded corners=3.5pt, align=center, minimum width=53.3pt, minimum height=11.2pt] at (165.3pt,14.4pt) {\hyperref[thm:softmaxHasVJP]{softmaxHasVJP}};
   \node[draw=green!50!black, fill=green!15, rectangle, rounded corners=3.5pt, align=center, minimum width=75.4pt, minimum height=11.2pt] at (303.9pt,70.7pt) {\hyperref[thm:rowSoftmaxHasVJPMat]{rowSoftmaxHasVJPMat}};
+  \node[draw=green!50!black, fill=green!15, rectangle, rounded corners=3.5pt, align=center, minimum width=64.4pt, minimum height=18.9pt] at (303.9pt,43.4pt) {\hyperref[ax:rowSoftmax_flat_differentiable]{rowSoftmax\_flat\_}\\\hyperref[ax:rowSoftmax_flat_differentiable]{differentiable}};
   \node[draw=green!50!black, fill=green!15, rectangle, rounded corners=3.5pt, align=center, minimum width=68.1pt, minimum height=11.2pt] at (426.0pt,83.0pt) {\hyperref[thm:sdpaBackQ_correct]{sdpaBackQ\_correct}};
   \node[draw=green!50!black, fill=green!15, rectangle, rounded corners=3.5pt, align=center, minimum width=68.1pt, minimum height=11.2pt] at (426.0pt,15.3pt) {\hyperref[thm:sdpaBackK_correct]{sdpaBackK\_correct}};
   \node[draw=green!50!black, fill=green!15, rectangle, rounded corners=3.5pt, align=center, minimum width=68.1pt, minimum height=11.2pt] at (165.3pt,45.2pt) {\hyperref[thm:sdpaBackV_correct]{sdpaBackV\_correct}};
@@ -12,7 +13,6 @@
   \node[draw=green!50!black, fill=green!15, rectangle, rounded corners=3.5pt, align=center, minimum width=101.3pt, minimum height=11.2pt] at (165.3pt,134.0pt) {\hyperref[thm:layerNormPerTokenHasVJPMat]{layerNormPerTokenHasVJPMat}};
   \node[draw=green!50!black, fill=green!15, rectangle, rounded corners=3.5pt, align=center, minimum width=86.5pt, minimum height=11.2pt] at (43.3pt,182.3pt) {\hyperref[thm:densePerTokenHasVJPMat]{densePerTokenHasVJPMat}};
   \node[draw=green!50!black, fill=green!15, rectangle, rounded corners=3.5pt, align=center, minimum width=82.8pt, minimum height=11.2pt] at (43.3pt,158.6pt) {\hyperref[thm:geluPerTokenHasVJPMat]{geluPerTokenHasVJPMat}};
-  \node[draw=green!50!black, fill=green!15, rectangle, rounded corners=3.5pt, align=center, minimum width=64.4pt, minimum height=18.9pt] at (303.9pt,43.4pt) {\hyperref[ax:rowSoftmax_flat_differentiable]{rowSoftmax\_flat\_}\\\hyperref[ax:rowSoftmax_flat_differentiable]{differentiable}};
   \node[draw=green!50!black, fill=green!15, rectangle, rounded corners=3.5pt, align=center, minimum width=90.2pt, minimum height=11.2pt] at (165.3pt,158.6pt) {\hyperref[thm:transformerMlpHasVJPMat]{transformerMlpHasVJPMat}};
   \node[draw=green!50!black, fill=green!15, rectangle, rounded corners=3.5pt, align=center, minimum width=119.7pt, minimum height=11.2pt] at (303.9pt,154.2pt) {\hyperref[thm:transformerMlpSublayerHasVJPMat]{transformerMlpSublayerHasVJPMat}};
   \node[draw=green!50!black, fill=green!15, rectangle, rounded corners=3.5pt, align=center, minimum width=64.4pt, minimum height=18.9pt] at (165.3pt,73.3pt) {\hyperref[thm:vitFwdGraphKMHV_faithful]{vitFwdGraphKMHV\_}\\\hyperref[thm:vitFwdGraphKMHV_faithful]{faithful}};
@@ -27,12 +27,12 @@
   \draw[->, >=stealth, black!70, line width=0.35pt] (192.2pt,14.5pt) .. controls (236.6pt,14.6pt) and (327.7pt,14.9pt) .. (381.8pt,15.1pt) -- (391.8pt,15.2pt);
   \draw[->, >=stealth, black!70, line width=0.35pt] (341.9pt,74.5pt) .. controls (354.5pt,75.8pt) and (368.8pt,77.2pt) .. (381.9pt,78.6pt) -- (391.6pt,79.6pt);
   \draw[->, >=stealth, black!70, line width=0.35pt] (342.0pt,67.3pt) .. controls (349.6pt,65.6pt) and (357.2pt,63.0pt) .. (363.8pt,59.2pt) .. controls (380.2pt,49.9pt) and (376.4pt,38.2pt) .. (391.9pt,27.6pt) .. controls (393.0pt,26.9pt) and (394.1pt,26.2pt) .. (395.2pt,25.5pt) -- (404.3pt,21.2pt);
-  \draw[->, >=stealth, black!70, line width=0.35pt] (206.9pt,140.0pt) .. controls (221.2pt,142.1pt) and (237.5pt,144.5pt) .. (252.6pt,146.7pt) -- (262.3pt,148.2pt);
-  \draw[->, >=stealth, black!70, line width=0.35pt] (74.5pt,176.3pt) .. controls (89.6pt,173.4pt) and (108.0pt,169.7pt) .. (124.3pt,166.5pt) -- (134.1pt,164.6pt);
-  \draw[->, >=stealth, black!70, line width=0.35pt] (84.9pt,158.6pt) .. controls (93.0pt,158.6pt) and (101.6pt,158.6pt) .. (110.2pt,158.6pt) -- (120.0pt,158.6pt);
   \draw[->, >=stealth, black!70, line width=0.35pt] (336.5pt,51.2pt) .. controls (345.4pt,53.6pt) and (355.0pt,56.4pt) .. (363.8pt,59.2pt) .. controls (376.5pt,63.4pt) and (390.3pt,68.7pt) .. (401.7pt,73.2pt) -- (410.9pt,77.0pt);
   \draw[->, >=stealth, black!70, line width=0.35pt] (336.4pt,36.0pt) .. controls (352.8pt,32.2pt) and (372.7pt,27.5pt) .. (389.6pt,23.6pt) -- (399.4pt,21.3pt);
   \draw[->, >=stealth, black!70, line width=0.35pt] (336.4pt,43.4pt) .. controls (351.4pt,43.4pt) and (369.4pt,43.4pt) .. (385.3pt,43.4pt) -- (395.4pt,43.4pt);
+  \draw[->, >=stealth, black!70, line width=0.35pt] (206.9pt,140.0pt) .. controls (221.2pt,142.1pt) and (237.5pt,144.5pt) .. (252.6pt,146.7pt) -- (262.3pt,148.2pt);
+  \draw[->, >=stealth, black!70, line width=0.35pt] (74.5pt,176.3pt) .. controls (89.6pt,173.4pt) and (108.0pt,169.7pt) .. (124.3pt,166.5pt) -- (134.1pt,164.6pt);
+  \draw[->, >=stealth, black!70, line width=0.35pt] (84.9pt,158.6pt) .. controls (93.0pt,158.6pt) and (101.6pt,158.6pt) .. (110.2pt,158.6pt) -- (120.0pt,158.6pt);
   \draw[->, >=stealth, black!70, line width=0.35pt] (210.6pt,157.2pt) .. controls (218.0pt,156.9pt) and (225.9pt,156.7pt) .. (233.7pt,156.4pt) -- (243.7pt,156.1pt);
   \draw[->, >=stealth, dashed, gray!60, line width=0.35pt] (67.9pt,133.3pt) .. controls (78.5pt,133.3pt) and (91.5pt,133.4pt) .. (104.5pt,133.5pt) -- (114.3pt,133.6pt);
   \draw[->, >=stealth, dashed, gray!60, line width=0.35pt] (76.7pt,45.2pt) .. controls (90.4pt,45.2pt) and (106.5pt,45.2pt) .. (121.1pt,45.2pt) -- (131.0pt,45.2pt);
