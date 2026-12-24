@@ -18,7 +18,6 @@ Bestiary/LeNet.lean	99%	citation
 Bestiary/LLaVA.lean	23%	example
 Bestiary/Pix2Pix.lean	12GB	spec
 Bestiary/Pix2Pix.lean	24GB	spec
-Bestiary/QANet.lean	4x speedup	citation
 Bestiary/ShuffleNet.lean	0.5×	spec
 Bestiary/ShuffleNet.lean	0.5×	spec
 Bestiary/ShuffleNet.lean	0.5×	spec
