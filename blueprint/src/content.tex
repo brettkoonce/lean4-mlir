@@ -254,9 +254,11 @@ attention, all of them. The compiler is the referee.
 
 \textbf{Part 1: The framework (Chapters~\ref{chap:calculus}--\ref{chap:attention}).}
 One network per chapter and a new layer or two with it, proved correct as
-we go. The first half pins down the composition rules (chain, additive
-fan-in, product) on dense layers, convolution, and normalization. The
-second half climbs the ladder to ViT. Every chapter has the same shape. It
+we go. Chapter~\ref{chap:calculus} states the composition rules (chain, additive
+fan-in, product). Chapters~\ref{chap:tensor}--\ref{chap:bn} put them to work on dense
+layers, convolution and normalization, and
+Chapters~\ref{chap:residual}--\ref{chap:attention} climb the ladder to ViT. Every
+architecture chapter has the same shape. It
 opens on a command, \emph{Run it first}, and a table of what that run was:
 the data, the network, the card, the time and the number it ends on. Then
 come the new layer and its VJP, derived and stated in Lean; the MLIR the
@@ -321,7 +323,8 @@ Every theorem and definition in the book carries a
 architecture do I care about?'' back to the pieces you need is explicit.
 It comes free from doing the proofs in Lean, and
 Table~\ref{tab:roadmap} reads it off. Chapters~\ref{chap:calculus} and~\ref{chap:tensor} are the two chapters every
-target reads in full: the foundation rules, then the dense layer and the loss.
+target reads in full: the foundation rules, then the dense layer and the loss
+(whose proof borrows one statement, the softmax Jacobian, from Chapter~\ref{chap:attention}).
 
 \begin{table}[H]
 \centering
@@ -588,7 +591,7 @@ and to matrices (\(\HasVJPMat\)).
 \label{sec:calculus_runit}
 
 This chapter has no network, so its run is the proofs: read, build, and check
-them without running any training. No GPU is needed, and neither lowerer: the theorems are about the emitted graph, not about
+them without running any training. No GPU is needed, and neither lowerer, XLA or IREE: the theorems are about the emitted graph, not about
 anything that executes it. It comes at three levels, each asking you to trust
 less than the last.
 
@@ -656,7 +659,7 @@ this one accessor.
 Because \(\pdiv\) is defined from \(\fderiv\) rather than assumed, the
 structural rules of chain, sum, and product are theorems proved from
 Mathlib's API rather than axioms we ask you to trust, and the same holds
-all the way up: \(\texttt{conv2d}\), multi-head SDPA, patch embedding,
+all the way up: \(\texttt{conv2d}\), multi-head scaled dot-product attention, patch embedding,
 the BN inverse-stddev broadcast, GELU, the softmax Jacobian, and every
 transformer-level composition chain are defined concretely and proved
 from the foundation. The cost is mild, because a
@@ -1280,7 +1283,7 @@ the chain rule for \(\pdiv\).}
 Mechanical; see \leandocref{Proofs.identityHasVJP}.
 \end{proof}
 
-Two more notions, used by the ImageNet chapters' loss-gradient theorems: a
+Two more notions, used by the later chapters' loss-gradient theorems: a
 scalar function with a known gradient at a point, and how such a gradient
 pulls back through a certified VJP into a parameter's loss gradient.
 
@@ -1436,15 +1439,11 @@ parameter axis.
 \(\fderiv\) lives in a normed space, and every statement in Part~1 is
 about real numbers: exact arithmetic, no rounding. The GPU runs bf16
 convolutions under an fp32 classifier head. Nothing in Lean speaks about
-that gap, and nothing here pretends to. What carries a theorem across it
-is a second kind of evidence: the StableHLO the GPU runs is printed from
-the same datatype the proofs reason about, so the code cannot drift from
-the math, and what the hardware then does with it is cross-checked
-against independent oracles. Appendix~\ref{app:verification} takes the
-three kinds of certainty one mechanism at a time, and
-\S\ref{sec:precision} is the rounding budget. When a verified run matches
-its reference, or misses it, a wrong gradient is not among the
-explanations; a rounding story might be.
+that gap, and nothing here pretends to. It belongs to
+Table~\ref{tab:contract}'s cross-checked row, and \S\ref{sec:precision}
+is the rounding budget. So when a verified run misses its reference, a
+wrong gradient is not among the explanations, and a rounding story might
+be.
 
 \textbf{One example at a time, then the batch.} Every record above is
 per example: one \(x\) in, one \(dy\) back. The loss is a mean over the
@@ -2265,7 +2264,7 @@ Walking through the numbered sections:
 \textbf{1. Sessions.} \texttt{mkSession} takes the path to a committed
 \texttt{.mlir}, hands it to the shim, and gets back something callable.
 XLA compiles the StableHLO in process, which is the 604\,ms the run's
-log reports (one of the compile timings cut from the transcript above).
+log reports (one of the compile timings cut from the transcript in \S\ref{sec:linear_runit}).
 
 \textbf{2. Data and initialization.} \texttt{loadData} mmaps the on-disk
 binaries into \texttt{F32Array} buffers. \texttt{trainImg} holds
@@ -2508,7 +2507,8 @@ the printer, and the execution oracles.
 \section{The train step}
 \label{sec:linear_step}
 
-Three certificates close this chapter and each of the next three: the
+Three certificates make up this section, here and in each of the next
+three chapters: the
 emitted train step is the certified step (a fold over its update
 operations), each gradient node is the loss's derivative in its parameter,
 and one SGD step decreases the loss.
@@ -4828,14 +4828,6 @@ size, and the batched form, \texttt{bnBatchTensor4}, is
 Theorem~\ref{thm:bnBatchTensor4HasVJP}. Where this chapter says ``BatchNorm'' without qualification it
 means the batch form; the per-image form is named each time it appears.
 
-The chapter's first six theorems are the Jacobian of each step
-and the VJPs that fall out of them. Theorem
-\ref{thm:bnHasVJP} closes the loop by composing them. The
-forward is three steps, so the chain rule (Theorem~\ref{ax:pdiv_comp}) gives us three
-Jacobians to multiply,
-and the ``BN three-term backward'' is exactly that
-product written out.
-
 \section{Run it first}
 \label{sec:bn_runit}
 
@@ -4950,15 +4942,11 @@ Result & 77.41\% top-1, 98.47\% top-5; five runs between 74.9 and 77.9 \\[3pt]
 \prosesection{What you just ran}
 
 
-Chapter~\ref{chap:cnn} did MNIST with two convolutions and a
-2$\times$512 dense head. This chapter keeps that exact head and
-the same conv/ReLU/max-pool machinery, but stacks the convolutions four
-stages deep, eight $3 \times 3$ convolutions in all, because CIFAR-10 is
-a genuinely harder problem. \textbf{Same head, four times
-the body.} That extra depth is where BatchNorm starts to help, where the optimizer starts to matter,
-and the same depth ResNet-34 will scale to thirty-four layers. It also
-lets us ask a sharper question than ``does it train?'' We can ask
-``what governs how it trains?''
+\textbf{Same head, four times the body}: the MNIST net's 2$\times$512
+head and its conv/ReLU/max-pool machinery, with eight $3 \times 3$
+convolutions where that net had two. The depth lets us ask a sharper
+question than ``does it train?'' We can ask ``what governs how it
+trains?''
 
 \subsection*{Architecture}
 
@@ -4968,10 +4956,7 @@ in four stages (a max-pool after each) lift the $32 \times 32 \times 3$
 input to a $2 \times 2 \times 32$ feature grid, which flattens to 128
 and runs through the same 2$\times$512 dense head as that net
 (only the first layer changes width, $6272$ vs.\ $128$, because the
-deeper stack pools the grid down further). Eight convolutions is four
-times the MNIST net's two, and that growth in depth, not width, is
-the lineage ResNet-34 (Chapter~\ref{chap:residual}) carries to thirty-four
-layers. Figure~\ref{fig:cifar8_arch} is the network.
+deeper stack pools the grid down further). Figure~\ref{fig:cifar8_arch} is the network.
 
 \begin{figure}[H]
 \centering
@@ -5029,9 +5014,7 @@ layers. Figure~\ref{fig:cifar8_arch} is the network.
 
 \subsection*{The two specs, differing by one keyword per layer}
 
-Eight $3 \times 3$ convolutions in four stages (channel widths
-$16, 16, 32, 32$, a max-pool after each stage), then the 2$\times$512
-dense head lifted straight from the MNIST CNN. Without BN, each
+The four stages run at channel widths $16, 16, 32, 32$. Without BN, each
 convolution is followed by a plain ReLU. With
 BN, a per-channel BatchNorm sits between the convolution and the ReLU.
 That one keyword per conv layer is the entire difference.
@@ -5161,6 +5144,14 @@ three nets run the same XLA/PJRT path on the GPU.
 
 \section{The new layer and its VJP}
 \label{sec:bn_vjp}
+
+The chapter's first six theorems are the Jacobian of each step
+and the VJPs that fall out of them. Theorem
+\ref{thm:bnHasVJP} closes the loop by composing them. The
+forward is three steps, so the chain rule (Theorem~\ref{ax:pdiv_comp}) gives us three
+Jacobians to multiply,
+and the ``BN three-term backward'' is exactly that
+product written out.
 
 \prosesection{The centering term has an indirect path}
 
@@ -5618,13 +5609,6 @@ noncomputable def bnHasVJP (n : Nat) (ε γ β : ℝ) (hε : 0 < ε) :
 \end{enumerate}
 \end{proof}
 
-The network, at two depths: the two-stage CIFAR net's fold and loss
-gradient, BatchNorm's two updates, then the eight-convolution net with and
-without BatchNorm --- its fused step, the packed steps this chapter's runs
-train (the same backward chain handing each gradient to a separate
-optimizer), the same steps with BatchNorm over the batch, their loss
-gradients, and one descent step at the last convolution.
-
 \section{MLIR: BatchNorm}
 
 \noindent\textbf{What is already proven.} BatchNorm factors as
@@ -5746,8 +5730,15 @@ ConvNeXt blocks built on this foundation.
 \section{The train step}
 \label{sec:bn_step}
 
-The step ties: the emitted updates of the CIFAR nets, with and without
-BatchNorm, are the certified steps.
+The network, at two depths: the two-stage CIFAR net's fold and loss
+gradient, BatchNorm's two updates, then the eight-convolution net with and
+without BatchNorm --- its fused step, the packed steps this chapter's runs
+train (the same backward chain handing each gradient to a separate
+optimizer), the same steps with BatchNorm over the batch, their loss
+gradients, and one descent step at the last convolution.
+
+First the step ties: the emitted updates of the CIFAR nets, with and
+without BatchNorm, are the certified steps.
 
 \begin{theorem}[Emitted updates are the certified steps]
   \label{thm:cifar_fold}
@@ -6002,8 +5993,8 @@ input-VJP, the pool scatter), and the chain is that reading. The
 
 \begin{proof}
 \leanok
-The per-image argument of Theorem~\ref{thm:cifar8_loss_grad}, lifted over
-the batch. Each pool is frozen at its selection, which makes it a gather,
+The per-image argument of Theorem~\ref{thm:cifar8_loss_grad} below, lifted
+over the batch. Each pool is frozen at its selection, which makes it a gather,
 linear and smooth. Along any one parameter the pooled ReLU equals that
 gather near the point: a dead window stays dead, a strict maximum stays
 strict, and twins stay tied. The loss through the gather model is pulled
@@ -6122,7 +6113,7 @@ emitted ops is, term for term, the definition of the step; see
 \section{Results}
 \label{sec:bn_cifar_example}
 
-Two levers govern the answer, \textbf{normalization} and the
+What governs how this net trains? Two levers, \textbf{normalization} and the
 \textbf{optimizer}; a third, the \textbf{arithmetic} the whole thing is
 computed in, does not move it at all, and a knob, the width of the head, does not either. We move each against an identical, machine-checked
 gradient, holding everything else fixed: same architecture, same 40
@@ -6439,8 +6430,7 @@ That comparison is worth drawing out in full, because the parametric
 renderer makes it cheap. The grid driver, \texttt{cifar8wb-bbn-grid},
 holds the eight-convolution backbone fixed and renders the AdamW train
 step, the forward and the evaluation forward at any head width $d$ (the
-same $D_1$ that was hard-wired to 64 is now a parameter of the verified
-emitter), so we can sweep $d$ from 8 to 4096 and train each point on its
+width is a parameter of the verified emitter), so we can sweep $d$ from 8 to 4096 and train each point on its
 own proof-rendered StableHLO. Spread across three of the box's four GPUs,
 the whole curve, Figure~\ref{fig:cifar_head_width}, is a four-minute run.
 
@@ -6468,9 +6458,9 @@ the whole curve, Figure~\ref{fig:cifar_head_width}, is a four-minute run.
 coordinates {
 (8,75.98) += (0,0.83) -= (0,0.85) (16,76.99) += (0,0.81) -= (0,0.84) (32,77.35) += (0,0.81) -= (0,0.83) (64,76.40) += (0,0.82) -= (0,0.84) (128,76.49) += (0,0.82) -= (0,0.84) (256,77.60) += (0,0.81) -= (0,0.83) (512,77.85) += (0,0.80) -= (0,0.82) (1024,77.84) += (0,0.80) -= (0,0.82) (2048,77.30) += (0,0.81) -= (0,0.83) (4096,77.62) += (0,0.81) -= (0,0.83)
 };
-\addplot[only marks, mark=o, mark size=4pt, red, line width=1pt, forget plot] coordinates {(64,76.40)};
-\node[anchor=west, font=\footnotesize, red!70!black] at (axis cs:74,75.2)
-  {canonical head $d{=}64$};
+\addplot[only marks, mark=o, mark size=4pt, red, line width=1pt, forget plot] coordinates {(512,77.85)};
+\node[anchor=west, font=\footnotesize, red!70!black] at (axis cs:300,76.25)
+  {the chapter's head, $d{=}512$};
 \end{axis}
 \end{tikzpicture}
 \caption{CIFAR-10 test accuracy against dense-head width for the 8-conv net with BatchNorm at batch statistics, the convolutional backbone held at $[16,16,32,32]$: AdamW, 25 epochs under a cosine schedule with a three-epoch warmup (\texttt{runs/2026-10-24-cifar8wb-bbn-grid-xla/}). Each point is one run; the whiskers are the 95\% Wilson interval on the $10{,}000$-image test set.}
@@ -6487,11 +6477,10 @@ them is resolvable from this experiment. The $256\times$ wider head adds
 nothing measurable. One difference does survive: $d{=}8$ ($76.0\%$,
 interval $75.1$--$76.8$) stops short of the best point's interval, which
 starts at $77.0$; there the $128{\to}8$ first layer throttles the 128-dim
-feature map the convolutions produce. The canonical $d{=}64$ (circled)
+feature map the convolutions produce. The chapter's $d{=}512$ (circled)
 sits on the plateau: the head width genuinely does not matter here, which
 is the whole reason the net could borrow MNIST's classifier untouched.
-(The $d{=}512$ point is the wide-head net of the tables above, and lands
-two points over its 40-epoch AdamW cell in
+(It lands two points over its 40-epoch AdamW cell in
 Table~\ref{tab:cifar_optimizers}; that is the cosine schedule against the
 constant rate, not the width.)
 
@@ -6839,35 +6828,6 @@ steps while the loss surface is still coarse and small ones once it is not,
 which is the reason the warmup exists at the other end and the reason a constant
 rate has to be a compromise between the two.
 
-\medskip\noindent This is the first chapter that uses the full production
-recipe (AdamW + cosine + warmup + weight decay + augmentation + label
-smoothing). Also the first chapter where
-\texttt{.globalAvgPool} replaces the flatten-plus-fat-dense head.
-\emph{Global average pooling} (GAP) collapses each
-\(C \times H \times W\) feature map to a length-\(C\) vector by
-averaging over the spatial dimensions,
-\[
-  \mathrm{gap}(x)_c \;=\; \frac{1}{HW} \sum_{i, j} x_{c, i, j},
-\]
-so the classifier head sees one summary scalar per channel instead
-of the full \(C \cdot H \cdot W\) flattened activation.
-
-GAP is not ResNet's invention. It comes from \emph{Network in Network}
-(Lin et al.\ 2013,
-\href{https://arxiv.org/abs/1312.4400}{arXiv:1312.4400}), which proposed
-it precisely as a replacement for the fully-connected layers at the top of
-a convolutional net: one feature map per class, averaged, fed straight to
-the softmax, with no fully-connected parameters to overfit. Inception-v1
-(GoogLeNet, Szegedy et al.\ 2014,
-\href{https://arxiv.org/abs/1409.4842}{arXiv:1409.4842}) adopted it a year
-later --- dropping the fully-connected stack for an average pool and a
-single linear classifier --- and reported a gain of about $0.6\%$ top-1
-from it alone. By 2015 it was standard equipment, which is why ResNet uses it
-without argument. We'll see GAP
-again as the ``Squeeze'' step inside the squeeze-and-excitation
-block in Chapter~\ref{chap:se}, and at the head of every
-post-2015 vision architecture in the bestiary.
-
 \section{The new layer and its VJP}
 \label{sec:r34_vjp}
 
@@ -6947,6 +6907,31 @@ Two pieces of this template are new:
   spec down to 21.3M.
 \end{enumerate}
 
+\emph{Global average pooling} (GAP) collapses each
+\(C \times H \times W\) feature map to a length-\(C\) vector by
+averaging over the spatial dimensions,
+\[
+  \mathrm{gap}(x)_c \;=\; \frac{1}{HW} \sum_{i, j} x_{c, i, j},
+\]
+so the classifier head sees one summary scalar per channel instead
+of the full \(C \cdot H \cdot W\) flattened activation.
+
+GAP is not ResNet's invention. It comes from \emph{Network in Network}
+(Lin et al.\ 2013,
+\href{https://arxiv.org/abs/1312.4400}{arXiv:1312.4400}), which proposed
+it precisely as a replacement for the fully-connected layers at the top of
+a convolutional net: one feature map per class, averaged, fed straight to
+the softmax, with no fully-connected parameters to overfit. Inception-v1
+(GoogLeNet, Szegedy et al.\ 2014,
+\href{https://arxiv.org/abs/1409.4842}{arXiv:1409.4842}) adopted it a year
+later --- dropping the fully-connected stack for an average pool and a
+single linear classifier --- and reported a gain of about $0.6\%$ top-1
+from it alone. By 2015 it was standard equipment, which is why ResNet uses it
+without argument. We'll see GAP
+again as the ``Squeeze'' step inside the squeeze-and-excitation
+block in Chapter~\ref{chap:se}, and at the head of every
+post-2015 vision architecture in the bestiary.
+
 Every chapter after this one is a variation on this template.
 MobileNetV2 swaps in depthwise-separable blocks. EfficientNet adds
 squeeze-and-excitation to them. ConvNeXt swaps in its own block. ViT
@@ -7008,7 +6993,7 @@ noncomputable def residualHasVJP {n : Nat}
 
 \proseparagraph{The ladder.}
 From here every ImageNet chapter proves the same six statements about its
-network, and this is the first time all six appear. (i) The whole network at
+network, and this is the first time all six appear; (ii) is displayed once, for ResNet-50. (i) The whole network at
 batch \(N\) has a VJP: the backward composed from the stages' backwards is the
 \(\pdiv\)-contracted Jacobian of the forward. (ii) The hand-written backward
 chain the renderer emits is that backward. (iii) The emitted training step is
@@ -7060,6 +7045,12 @@ stages --- the stem, sixteen residual blocks
 (Theorem~\ref{thm:residualHasVJP}), the head --- each at its running
 activation; see \leandocref{Proofs.resnet34ForwardBFullHasVJPAt\_correct}.
 \end{proof}
+
+The same ladder is proved here for ResNet-50, the network
+Chapter~\ref{chap:imagenet} trains. It swaps each basic block for a
+\emph{bottleneck}: a $1 \times 1$ convolution that narrows the channels, a
+$3 \times 3$ at the narrow width and a $1 \times 1$ that widens them
+fourfold, sixteen blocks in stages of $3, 4, 6, 3$.
 
 \begin{theorem}[ResNet-50 at batch \(N\) has the VJP]
   \label{thm:resnet50FullHasVJP}
@@ -7484,6 +7475,11 @@ its shard, so its node is the global node's sum over that shard, scaled by
 As for ResNet-34; see \leandocref{Proofs.ResNet50SyncTieB.r50\_net\_syncTiedB}.
 \end{proof}
 
+The two optimizer statements are about RSB-A3, the recipe
+Chapter~\ref{chap:imagenet} trains ResNet-50 on: its optimizer is LAMB
+under a global gradient clip, and each of its steps accumulates the
+gradient of several micro-batches.
+
 \begin{theorem}[The A3 optimizer is LAMB, and its clip is global]
   \label{thm:lamb_clip_faithful}
   \lean{Proofs.StableHLO.lamb_triple_faithful, Proofs.StableHLO.lamb_triple_faithful_committed,
@@ -7583,13 +7579,12 @@ the recipe.
 \subsection{What's in it}
 \label{sec:r34_recipe}
 
-Six ingredients first appear here, none of which are layers. They
+Six ingredients come together here, none of which are layers. They
 all live in \texttt{TrainConfig} or training code. They don't touch
 the network; what each one contributes is measured in \S\ref{sec:r34_ablation}.
 
 \textbf{Adam} (Kingma \& Ba, 2014,
-\href{https://arxiv.org/abs/1412.6980}{arXiv:1412.6980}). Replaces
-vanilla SGD. Maintains
+\href{https://arxiv.org/abs/1412.6980}{arXiv:1412.6980}). Maintains
 per-parameter running estimates of the first and second moments of
 the gradient and uses them for an adaptive per-parameter learning
 rate. Much faster convergence than SGD on most tasks, much more
@@ -7870,9 +7865,10 @@ The recipe is the 2018 one, and it has three sources:
   \item \textbf{torchvision:} the crop is its \texttt{RandomResizedCrop}
     ($8$--$100\%$ of the area at a $\frac{3}{4}$--$\frac{4}{3}$ aspect
     ratio, bilinear) on both halves, from the one generated shim; the
-    running statistics decay at $0.9$; and the networks are its ResNet-B
-    (also known as ResNet v1.5), with the stride-2 on a bottleneck's
-    $3\times3$ where the original has it on the first $1\times1$.
+    running statistics decay at $0.9$; and for ResNet-50 in Chapter~\ref{chap:imagenet} the network is its
+    ResNet-B (also known as ResNet v1.5), with the stride-2 on a
+    bottleneck's $3\times3$ where the original has it on the first
+    $1\times1$.
 \end{itemize}
 
 \noindent\textbf{Five things in Bag of Tricks are not taken,} each a
@@ -8435,7 +8431,8 @@ because it trains at $160^2$. It lands on the paper's $78.1\%$, and $0.09$
 over the $78.05\%$ that \texttt{timm}'s own \texttt{resnet50.a3\_in1k}
 weights score under this protocol.
 
-A3 starts far lower and stays behind for most of the schedule: its whole first
+A3 starts far lower and stays behind for most of the schedule
+(Figure~\ref{fig:r50_paths_curves} has both curves): its whole first
 epoch runs at \texttt{timm}'s warmup start of $10^{-4}$, an eightieth of
 the peak, and BCE over mixup targets gives almost no signal until the
 logits separate. The schedules are different lengths, so at a shared
@@ -8761,7 +8758,7 @@ lake run imagenet                # every row's plan, in chapter order; runs noth
 lake run imagenet start          # the rows in order, each resuming from its checkpoint
 \end{verbatim}
 
-\noindent \texttt{lake run imagenet} is the tier itself, the ladder's top rung.
+\noindent \texttt{lake run imagenet} is the tier itself.
 With no arguments it only plans, because its fourteen rows --- the seven of
 Table~\ref{tab:track4_runners} and the seven side quests of
 Table~\ref{tab:track4_side_quests} --- are weeks of four-card time;
@@ -8771,7 +8768,7 @@ Table~\ref{tab:track4_side_quests} --- are weeks of four-card time;
 \label{sec:in_all}
 
 
-The imagenet rung of Table~\ref{tab:getting_started_tracks}, the scale tier. Six
+Six
 networks train on full ImageNet-1k off the same certified renderer as their
 Imagenette counterparts, in the chapter order the \texttt{imagenette} tier uses. Every row trains
 on four 16\,GB cards; a 12\,GB card runs all but ConvNeXt-B and ViT-B, whose
@@ -8797,7 +8794,8 @@ the job's own name.
 \end{table}
 
 \noindent Every row has run. Table~\ref{tab:track4_results} is the seven
-pairs in one place, each row's chapter table the source.
+pairs in one place, each row's chapter table the source; the pairs of
+Chapters~\ref{chap:depthwise}--\ref{chap:attention} are collected here ahead of their chapters.
 
 \begin{table}[H]
 \centering
@@ -9080,7 +9078,8 @@ to matter. The theorem that folds this run's backward into a single statement
 about the whole network, Theorem~\ref{thm:mobilenetv2FullHasVJP}, is
 pointwise: it holds at a given input, and it carries one side condition per
 activation site, thirty-five per example, saying that the value entering
-relu6 is neither $0$ nor $6$. relu6 has two corners, the network is not
+relu6 is neither $0$ nor $6$. relu6 is ReLU with a ceiling,
+$\min(\max(x, 0), 6)$; it has two corners, the network is not
 differentiable at them, and a statement quantified over all inputs would be
 false. Chapter~\ref{chap:se} folds EfficientNet-B0 over all inputs because
 swish is smooth everywhere; what moved here was the depth, from two blocks
@@ -9191,8 +9190,8 @@ happens at the wide point.
 
 \prosesection{The verified trainer}
 
-\S\ref{sec:verified_trainer_pattern} is the pattern and this is the
-first chapter to reuse it, so read the two together. Everything that
+\S\ref{sec:verified_trainer_pattern} is the pattern and this
+chapter reuses it, so read the two together. Everything that
 matters there matters here too, and only the
 \texttt{layers} list and the \texttt{bnChannels} that follows from it
 are new:
@@ -10467,12 +10466,6 @@ $\Delta$              & $-0.07$ & $-0.16$ & $-0.23$ & $-0.20$ & $-0.21$ & $-0.35
 \label{fig:mnv2_paths_curve}
 \end{figure}
 
-The general pattern is deeper and narrower, with a per-channel conv
-between surrounding $1 \times 1$ expansions, and it carries forward to
-MobileNetV3 and the EfficientNet family. All of those add their own
-small modifications on top (SE blocks, Swish activations, compound
-scaling) but the core depthwise-separable scaffolding is exactly what
-this chapter formalized.
 \section{Side quest: MobileNetV4}
 \label{sec:mnv4_side_quest}
 
@@ -10531,8 +10524,7 @@ EMA           & $0.9999$               & none                          & the pap
 \end{tabular}
 \end{table}
 
-\noindent The trend matches the recipe tables of
-Chapters~\ref{chap:se} and~\ref{chap:layernorm}: by 2024 the mobile
+\noindent The trend matches the recipe tables the next two chapters build: by 2024 the mobile
 lineage has converged on the same transformer-era training
 recipe as everything else (AdamW at large effective batch,
 cosine, heavy selective decay, RandAugment) while the block
@@ -10809,6 +10801,12 @@ the same block, and the recipe table between them is six years of training
 practice in one page: by 2024 the mobile line trains the way everything
 else does.
 
+The block itself carries forward. MobileNetV3 and the EfficientNet family
+keep the per-channel conv between $1 \times 1$ expansions and add their
+own small modifications on top (SE blocks, Swish activations, compound
+scaling); the depthwise-separable scaffolding under them is what this
+chapter formalized.
+
 MobileNetV4's paper tier ran its five hundred epochs on both paths, and the
 two tie at the paper's number. The next block keeps the depthwise convolution and adds a gate
 around it, a learned per-channel gain computed from the map itself, which
@@ -10936,8 +10934,9 @@ Result & 89.96\% top-1, 98.22\% top-5; the five seeds span 0.7 points of top-1 \
 \label{sec:se_efficientnet_example}
 
 
-EfficientNet-B0 is the MobileNetV2 column with Squeeze-and-Excitation
-in every block: the same $3 \times 3$ stride-2 stem, seven stages of
+EfficientNet-B0 (Tan \& Le 2019,
+\href{https://arxiv.org/abs/1905.11946}{arXiv:1905.11946}) is the
+MobileNetV2 column with Squeeze-and-Excitation in every block: the same $3 \times 3$ stride-2 stem, seven stages of
 MBConv blocks (kernel sizes mixing $3 \times 3$ and
 $5 \times 5$ depthwise), the $1 \times 1$ lift to 1280, global average
 pool, and dense head. Figure~\ref{fig:efficientnet_b0_arch} is the network, and
@@ -11104,10 +11103,7 @@ choice is made once and visibly.
 \noindent Same \texttt{mid != ic} conditional as
 Chapter~\ref{chap:depthwise}'s, with four tensors inserted in the middle:
 \texttt{[mid,r]} down to the squeeze width and \texttt{[r,mid]} back up,
-each with a bias. Those two are the only convs in the block that
-keep their biases, because they are not BN-followed --- the gate
-ends in a sigmoid, not a normalizer. That asymmetry is visible in the
-arm and nowhere else in the spec.
+each with a bias.
 
 \textbf{There is no stride argument, and that is deliberate.} B0's
 downsampling pattern is fixed by the architecture rather than chosen per
@@ -11133,12 +11129,6 @@ absorbs it. SE's two $1 \times 1$s are followed by a sigmoid gate rather
 than a BatchNorm, so nothing absorbs theirs and they are kept. The rule
 is about what comes after a convolution, not about the
 convolution.
-
-Every SE block multiplies the input by the sigmoid output of its
-two-layer MLP: that is exactly Theorem~\ref{thm:seBlockHasVJP} composed
-with Theorem~\ref{thm:elemwiseProductHasVJP} and the dense VJP
-(Theorem~\ref{thm:denseHasVJP}). No new math in this chapter beyond the SE
-block itself.
 
 \section{The new layer and its VJP}
 \label{sec:enet_vjp}
@@ -11213,9 +11203,8 @@ else.
 
 \prosesection{EfficientNet-B0: MobileNetV2 with SE everywhere}
 
-EfficientNet-B0 (Tan \& Le 2019,
-\href{https://arxiv.org/abs/1905.11946}{arXiv:1905.11946}) is, at
-the architectural level, MobileNetV2 with two changes:
+EfficientNet-B0 is, at the architectural level, MobileNetV2 with two
+changes:
 
 \begin{enumerate}
 \item Every MBConv block contains an SE sub-module after
@@ -11288,9 +11277,6 @@ Figure~\ref{fig:depgraph_se} is the dependency graph of the chapter's statements
 \end{enumerate}
 \end{proof}
 
-The ladder for EfficientNet-B0: the VJP, the chain, the step, the loss
-gradient and the data-parallel tie; no seal.
-
 \noindent In Lean the whole proof is the product rule applied to the identity and
 the gate:
 
@@ -11301,6 +11287,9 @@ noncomputable def seBlockHasVJP {n : Nat}
   elemwiseProductHasVJP (fun x => x) gate
     differentiable_id hg_diff (identityHasVJP n) hg
 \end{verbatim}
+
+The ladder for EfficientNet-B0: the VJP, the chain, the step, the loss
+gradient and the data-parallel tie; no seal.
 
 \begin{theorem}[EfficientNet-B0 at batch \(N\): VJP and graph]
   \label{thm:efficientnetFullHasVJP}
@@ -11393,8 +11382,8 @@ concrete gate (the GAP--dense--swish--dense--sigmoid chain) and
 
 \medskip\noindent\textbf{The gap and how we close it.} The emitted graph
 realizes \texttt{seBlockHasVJP}'s product-rule backward in full, both
-terms, with each piece of the gate carrying the swish, sigmoid and dense
-bridges of the earlier chapters. Here it is in
+terms, with each piece of the gate carrying its own bridge: the dense one of
+the earlier chapters, and swish's and the sigmoid's. Here it is in
 \texttt{verified\_mlir/efficientnet\_adam\_train\_step.mlir} at the
 sixteenth MBConv block (1152 mid-channels, 48 in the squeeze,
 $7\times7$, batch 32), with the swish backward between the two dense
@@ -12184,7 +12173,7 @@ Result & 83.75\% top-1, 96.10\% top-5; the five seeds span 2.0 points of top-1 \
 \label{sec:convnext_example}
 
 
-ConvNeXt-T replaces the convolutional stages with
+ConvNeXt-T is a stack of
 \texttt{.convNextBlockCh} blocks at four widths ($96, 192, 384, 768$)
 and depths ($3, 3, 9, 3$), glued by downsample transitions
 (a \texttt{.layerNorm} $+$ a $2 \times 2$ stride-2 \texttt{.conv}). A $4 \times 4$ stride-4
@@ -12361,7 +12350,7 @@ value because it is the paper's and the JAX reference's, and
 \S\ref{sec:convnext_results} counts it among the reasons this run lands where
 it does.
 
-\textbf{The stem and the downsamples are spelled out, not packaged.} A
+\textbf{The stem and the downsamples are spelled out, not packaged.} The reference's
 \texttt{.convNextDownsample 96 192} is two entries here, a
 \texttt{.layerNorm 96} and a \texttt{.conv 96 192 2 2}, and the patchify
 stem is likewise a \texttt{.conv} followed by a \texttt{.layerNorm}. The
@@ -12412,7 +12401,7 @@ soft-gate behavior near zero that empirically helps transformers
 (and, it turns out, modernized CNNs). Diagonal activation Jacobian,
 same family as ReLU's diagonal, just with a smooth scalar derivative
 instead of an indicator. It comes in two forms: the tanh approximation
-(Definition~\ref{ax:geluScalar}), which the Imagenette tier below trained
+(Definition~\ref{ax:geluScalar}), which the Imagenette run above trained
 on both paths, and the exact \(x \cdot \Phi(x)\)
 (Definition~\ref{ax:geluErfScalar}), which the paper's code and the
 ImageNet pairs compute. Definition~\ref{def:geluForm} names the choice,
@@ -12454,11 +12443,8 @@ the block as \texttt{.convNextBlockCh} and the downsample as a
 \prosesection{ConvNeXt-T is four stages, ResNet-style}
 
 The full ConvNeXt-T spec is the same stem--stages--head template
-as ResNet-34. A $4 \times 4$ stride-4 ``patchify'' stem replaces
-the $7 \times 7$ stride-2 stem. Four stages with block counts
-\((3, 3, 9, 3)\) at channel widths \((96, 192, 384, 768)\) replace
-the ResNet stages. A final global-average-pool, LayerNorm and 768-to-10
-dense replace the head. Total: 27.8M parameters, comparable to
+as ResNet-34, each of the three swapped for the piece described above.
+Total: 27.8M parameters, comparable to
 ResNet-50. Every architectural primitive in the spec is now
 codegen-backed and has a proved VJP. None of the math in this
 chapter is genuinely new beyond the LayerNorm-axis rotation and
@@ -13117,7 +13103,8 @@ per $128$, so agreement there is distributional.
 \prosesection{The reference (JAX)}
 
 The reference port wires the three ConvNeXt-specific layers
-(\texttt{.convNextStem} and the two above) into the JAX codegen. That path
+(\texttt{.convNextStem}, \texttt{.convNextStage} and
+\texttt{.convNextDownsample}) into the JAX codegen. That path
 differentiates with \texttt{jax.value\_and\_grad}, so only the forward had
 to be written. The trainer is \texttt{jax/MainConvNeXtImagenet.lean}, and
 its config is the recipe row for row:
@@ -13315,7 +13302,7 @@ same images, both paths get $39{,}347$ right and $7{,}280$ wrong; $1{,}647$
 are right only on the reference and $1{,}726$ only on the verified path.
 McNemar's exact test on those $3{,}373$ discordant images gives $p = 0.18$
 (\texttt{scripts/demos/\allowbreak mcnemar.py}), and the live weights say
-the same, $1{,}801$ against $1{,}830$ at $p = 0.64$. Like ViT, ConvNeXt has
+the same, $1{,}801$ against $1{,}830$ at $p = 0.64$. Like the next chapter's ViT, ConvNeXt has
 no BatchNorm to normalize over a different group, and both arms score the
 same averaged weights, so this is a one-variable pair: the lowering.
 
@@ -13723,7 +13710,7 @@ into $14 \times 14 = 196$ non-overlapping patches and projects each to
 primitive is the point: a patch embedding is a strided
 convolution whose kernel equals its stride, so it reuses the conv2d backward (Theorem~\ref{ax:conv2dHasVJP3}) and needs
 nothing new. The separate name only marks its bias for the initializer
-(\S\ref{sec:vit_sb}); the denotation is the same convolution.
+(\S\ref{sec:vit_imagenet}); the denotation is the same convolution.
 
 \textbf{The CLS token and the positional embedding are
 \texttt{.param} entries.} They are learned weights that no layer
@@ -13847,7 +13834,8 @@ Chapter~\ref{chap:calculus}, proved via the row-projection
 \(\mathrm{ContinuousLinearMap}\) and the existing chain rule. Prove
 each lift once, reuse it forever.
 
-The second section (\textbf{Attention proofs}, twenty-seven theorems)
+The second section (\textbf{Attention proofs}, twenty-five theorems, with two more in
+\S\ref{sec:vit_step})
 applies the matrix machinery to the actual attention math. Row-wise
 softmax (a per-row softmax applied to the \(N \times N\) score
 matrix) has the well-known closed-form Jacobian \(p_j(\delta_{ij}
@@ -13872,13 +13860,6 @@ the trainer steps on, the sentence ``the gradient computed by this
 trainer is the mathematically correct one'' is no longer a hope or a
 folklore result. It is a theorem the Lean kernel verifies on every
 build.
-
-The empirical-side result comes after the theorems, in the Example
-section: ViT-Tiny trained on Imagenette underperforms the
-convnets, fairly dramatically, because 9{,}469 training images is
-too small for a transformer's lack of inductive bias. That's
-informative on its own terms: the data-hungry-transformer story
-made concrete.
 
 
 \subsection{Matrix-level machinery}
@@ -14410,6 +14391,30 @@ instantiated at \(g = \mathrm{softmax}\):
 \end{enumerate}
 \end{proof}
 
+\begin{theorem}[Row-wise softmax smoothness]
+  \label{ax:rowSoftmax_flat_differentiable}
+  \lean{Proofs.rowSoftmax_flat_differentiable}
+  \leanok
+  \Prove{} the flattened \(\mathrm{rowSoftmax}\) is
+  \(\Differentiable\).
+\end{theorem}
+
+\begin{proof}
+\leanok
+\begin{enumerate}
+  \item Each output row is \(\mathrm{softmax}\) of the corresponding input
+    row, and \(\mathrm{softmax}\) is differentiable
+    (\texttt{softmax\_differentiable}: the denominator is a positive finite
+    sum, \texttt{Real.exp\_pos} and \texttt{Finset.sum\_pos}, so the inverse
+    is smooth; at \(n = 0\) the map is constant and the same lemma covers
+    it).
+  \item \Qed{}
+    \pf{Flatten, unflatten and row extraction are continuous linear
+    maps, so the composite is differentiable; \texttt{fun\_prop}
+    discharges it from 1.}
+\end{enumerate}
+\end{proof}
+
 \begin{theorem}[SDPA backward wrt Q]
   \label{thm:sdpaBackQ_correct}
   \lean{Proofs.sdpaBackQ_correct}
@@ -14729,30 +14734,6 @@ differentiability witness. Elementwise activation: the Jacobian is
 diagonal both across rows and within a row. \Qed{}
 \end{proof}
 
-\begin{theorem}[Row-wise softmax smoothness]
-  \label{ax:rowSoftmax_flat_differentiable}
-  \lean{Proofs.rowSoftmax_flat_differentiable}
-  \leanok
-  \Prove{} the flattened \(\mathrm{rowSoftmax}\) is
-  \(\Differentiable\).
-\end{theorem}
-
-\begin{proof}
-\leanok
-\begin{enumerate}
-  \item Each output row is \(\mathrm{softmax}\) of the corresponding input
-    row, and \(\mathrm{softmax}\) is differentiable
-    (\texttt{softmax\_differentiable}: the denominator is a positive finite
-    sum, \texttt{Real.exp\_pos} and \texttt{Finset.sum\_pos}, so the inverse
-    is smooth; at \(n = 0\) the map is constant and the same lemma covers
-    it).
-  \item \Qed{}
-    \pf{Flatten, unflatten and row extraction are continuous linear
-    maps, so the composite is differentiable; \texttt{fun\_prop}
-    discharges it from 1.}
-\end{enumerate}
-\end{proof}
-
 \begin{theorem}[Transformer MLP sublayer VJP]
   \label{thm:transformerMlpHasVJPMat}
   \lean{Proofs.transformerMlpHasVJPMat}
@@ -14927,8 +14908,8 @@ Theorem~\ref{thm:vitForwardKVHasVJP}, next. \Qed{}
 \end{proof}
 
 The ladder for the transformer: the tower's VJP at every depth, the typed
-graph that denotes it, ViT-Tiny's whole chain, and then the batched rungs ---
-the rendered backward, the emitted step, the loss gradient.
+graph that denotes it, ViT-Tiny's whole chain, and then the first batched rung, the rendered backward. The emitted step
+and the loss gradient are \S\ref{sec:vit_step}.
 
 \begin{theorem}[The depth-\(k\) network has a VJP]
   \label{thm:vitForwardKVHasVJP}
@@ -15225,26 +15206,6 @@ of the lifted block and the head (those take \(\varepsilon > 0\); the tie
 itself does not); see \leandocref{Proofs.ViTTieGB.vit\_net\_tiedGB}.
 \end{proof}
 
-\medskip\noindent\textbf{Stated at one replica, and what the data-parallel
-render adds.} As for ConvNeXt: the \texttt{replicas} $> 1$ renders wrap
-each of these 200 nodes in an all-reduce mean, which denotes the mean of
-the replicas' nodes (\leandocref{Proofs.den\_allReduceMeanF\_eq\_dpMean});
-ViT has no BatchNorm, so no statistic has to cross the replicas: a
-replica's forward is its shard of the forward at the combined batch, and
-the mean of the replicas' losses is one device's loss at \(R \cdot N\).
-The composition is a theorem for every parameter slot
-(\leandocref{Proofs.ViTTieGB.vit\_dp\_node\_lossGrad}): if each replica's
-node is the gradient of its own shard's loss, which
-Theorem~\ref{thm:vit_loss_grad} proves at each of the 200, the all-reduced
-node is the gradient of the single-device loss at the combined batch. The
-optimizer and the shadow ride on it
-(\leandocref{Proofs.ViTTieGB.vit\_dp\_step}): the emitted AdamW triple is
-the AdamW step at that gradient, and the EMA node is
-\(d\,e + (1 - d)\,\theta'\) at the weight that step produced. That the
-replicas hold the same weights and that their shards are cut from one
-host batch stay the driver's, gated by the checks of
-\S\ref{sec:vit_imagenet}.
-
 \begin{theorem}[Every ViT-Tiny gradient node is the loss's derivative]
   \label{thm:vit_loss_grad}
   \lean{Proofs.ViTTieGB.vit_net_lossGrad, Proofs.ViTTieGB.vit_net_lossGrad_smoothedCE, Proofs.ViTTieGB.vitNetB_eq_vitForwardKV,
@@ -15283,10 +15244,31 @@ backwards (Theorem~\ref{thm:hasGradAt_comp}, once per stage); see
 \leandocref{Proofs.ViTTieGB.vit\_net\_lossGrad}.
 \end{proof}
 
+\medskip\noindent\textbf{Stated at one replica, and what the data-parallel
+render adds.} As for ConvNeXt: the \texttt{replicas} $> 1$ renders wrap
+each of these 200 nodes in an all-reduce mean, which denotes the mean of
+the replicas' nodes (\leandocref{Proofs.den\_allReduceMeanF\_eq\_dpMean});
+ViT has no BatchNorm, so no statistic has to cross the replicas: a
+replica's forward is its shard of the forward at the combined batch, and
+the mean of the replicas' losses is one device's loss at \(R \cdot N\).
+The composition is a theorem for every parameter slot
+(\leandocref{Proofs.ViTTieGB.vit\_dp\_node\_lossGrad}): if each replica's
+node is the gradient of its own shard's loss, which
+Theorem~\ref{thm:vit_loss_grad} proves at each of the 200, the all-reduced
+node is the gradient of the single-device loss at the combined batch. The
+optimizer and the shadow ride on it
+(\leandocref{Proofs.ViTTieGB.vit\_dp\_step}): the emitted AdamW triple is
+the AdamW step at that gradient, and the EMA node is
+\(d\,e + (1 - d)\,\theta'\) at the weight that step produced. That the
+replicas hold the same weights and that their shards are cut from one
+host batch stay the driver's, gated by the checks of
+\S\ref{sec:vit_imagenet}.
+
 \section{Results}
 \label{sec:vit_results}
 
-ViT-Tiny is the fastest network in the column, by a tenth of a step over
+ViT-Tiny is the fastest of the five networks in
+Table~\ref{tab:imagenette_five}, by a tenth of a step over
 the next one, and the least accurate by fifteen points.
 That gap is the data-hunger effect: 9,469 training images is tiny for a
 transformer. The ViT paper reached ImageNet-competitive accuracy only when
@@ -16537,9 +16519,9 @@ parameters. ResNet's gain came from simplifying away $T$, but the underlying
 calculus is identical --- product + additive fan-in either way.
 
 \subsection*{ResNet (\texttt{Bestiary/ResNet.lean})}
-\emph{Zero} new primitives: Chapter~\ref{chap:residual} proves and
-trains both block forms, the basic block as ResNet-34 and the bottleneck
-as ResNet-50, so \texttt{.bottleneckBlock} is a chapter net's primitive
+\emph{Zero} new primitives: Chapter~\ref{chap:residual} proves both
+block forms and trains the basic one as ResNet-34, and
+Chapter~\ref{chap:imagenet} trains the bottleneck as ResNet-50, so \texttt{.bottleneckBlock} is a chapter net's primitive
 rather than the bestiary's. This entry catalogs the standard ResNet
 family (He et al.\ 2015,
 \href{https://arxiv.org/abs/1512.03385}{arXiv:1512.03385}). The
@@ -16574,8 +16556,8 @@ GAP + single-FC head; the basic variants run the stages at
 $64 \to 128 \to 256 \to 512$ channels, the bottleneck ones at
 $256 \to 512 \to 1024 \to 2048$. They differ only in block type and
 stage block-counts. The listing is the ImageNet ResNet-50 of
-\texttt{LeanMlir/Verified/NetsCore.lean}, the spec Chapter~\ref{chap:residual}
-trains; \texttt{Bestiary/ResNet.lean} holds the five variants of the table.
+\texttt{jax/MainResnet50Imagenet.lean}, the spec
+Chapter~\ref{chap:imagenet}'s reference trains; \texttt{Bestiary/ResNet.lean} holds the five variants of the table.
 
 \begin{verbatim}
 def resnet50Imagenet : NetSpec where
@@ -17190,8 +17172,8 @@ pieces: ResNet-FPN backbone, RPN for anchor-box proposals, ROI-Align
 for per-proposal feature extraction (an orchestration step, not a
 layer), a 2-layer FC box head for classification + bbox regression,
 and a 4-conv + transposed-conv mask head for per-class $28 \times
-28$ masks. Shown as separate NetSpecs per head (SAM-style
-decomposition). Param totals: backbone+FPN 45.8M, box head 14.3M,
+28$ masks. Shown as separate NetSpecs per head, as the SAM entry
+below also is. Param totals: backbone+FPN 45.8M, box head 14.3M,
 mask head 2.6M, RPN 0.6M --- $\sim$63M in total. The
 FPN cross-scale add is the one thing that demanded a new bundled
 primitive; everything else reuses existing ResNet / conv / dense
@@ -17393,8 +17375,8 @@ the numbering, which a release without signer ids cannot separate.
 32-way output, $0.58$\,M parameters at the native $64\times64$, and nothing
 in the code generation changes. Thirty epochs with no flip (a mirrored hand
 is a different sign for some letters) are five minutes on one card
-(\texttt{demos/MainAraslSigns.lean}, \texttt{arasl-signs}). The chapter's
-linear and MLP rungs run through the same loop as the bracket, and the net at
+(\texttt{demos/MainAraslSigns.lean}, \texttt{arasl-signs}). Chapters~\ref{chap:tensor}
+and~\ref{chap:mlp}'s linear and MLP nets run through the same loop as the bracket, and the net at
 its own $32\times32$ input checks that resolution is not the story.
 Table~\ref{tab:arasl_results} is every arm under both splits, and
 Figure~\ref{fig:arasl_signs} is the alphabet, the nearest neighbors under
@@ -18642,7 +18624,7 @@ Our simplified backbone undercounts vs paper (paper DDPM adds
 residual blocks, GroupNorm, attention-at-low-res, and per-block
 time-embedding projection on top of the UNet); the spec's value is
 showing the architectural shape, not an exact param match. The
-lesson is the same one CLIP and NeRF taught: the novelty lives in
+lesson is the same one CLIP and NeRF teach below: the novelty lives in
 the training procedure, not in layer design.
 
 \begin{verbatim}
@@ -19233,7 +19215,7 @@ The flow-matching version, which is what this book trains, is the demo's
 velocity net verbatim; the exact log-density comes from the continuity
 equation instead of the coupling scales. Variants: the velocity net (18k),
 one RealNVP conditioner at alanine dipeptide's width (25k), tiny fixture.
-The lesson is the one CLIP, NeRF and DDPM taught: the novelty is in what
+The lesson is DDPM's, and CLIP and NeRF repeat it below: the novelty is in what
 the model is asked to produce --- a density, not a picture --- and what is
 done with it afterwards. The architecture is an MLP.
 
@@ -20763,7 +20745,8 @@ imagenet   & \cellleft \texttt{lake run imagenet}    & \cellleft four cards, Pyt
 \end{tabular}
 \end{table}
 
-Everything in Part~1 of this book is the MNIST, CIFAR and Imagenette rungs.
+Everything in Part~1 of this book outside Chapter~\ref{chap:imagenet} and the
+chapters' ImageNet recipe sections is the MNIST, CIFAR and Imagenette rungs.
 Nothing runs through an
 interpreter at training time: you download one shared library and run a Lean
 binary. Python appears twice before that, as the \texttt{pip} that fetches
@@ -20972,7 +20955,8 @@ one SGD step decreases the loss. A theorem that
 only restates a counted one at fixed dimensions or over the committed
 spec is not counted again. Across Chapters~\ref{chap:calculus}--\ref{chap:attention} there are \textbf{44 contracts},
 \textbf{9 witnesses} and \textbf{45 step certificates}. Chapter~\ref{chap:calculus} is the one chapter of pure scaffolding, and its
-toolkit is used straight away by Chapter~\ref{chap:tensor}'s proven model.
+toolkit is used straight away by Chapter~\ref{chap:tensor}'s proven model;
+Chapter~\ref{chap:imagenet} adds a run and no statement.
 
 \clearpage
 \begin{table}[H]
@@ -21035,11 +21019,6 @@ scorecards. From ResNet-34 up, a net carries its VJP contracts, its step
 tie and the JAX cross-check, and nothing more.
 
 
-Every chapter's theorems section opens with its own dependency graph,
-every box a Lean theorem and a link, and the full clickable graph is the
-blueprint web view. The rest of this appendix is how those claims get
-checked: the audits, the bridge theorems, and the hardware oracles.
-
 \prosesection{How to read a theorem's name}
 \label{sec:theorem_names}
 
@@ -21068,6 +21047,12 @@ axis differed from that network's first version, so ResNet-34's tie is a
 \cellleft \texttt{\_net\_lossGrad} & \cellleft each gradient node is the loss's derivative in its parameter; \texttt{\_CE} and \texttt{\_smoothedCE} name the loss & \cellleft \texttt{mlp\_net\_lossGrad\_CE} \\
 \end{tabular}
 \end{table}
+
+Each chapter's ``The new layer and its VJP'' section carries its own
+dependency graph,
+every box a Lean theorem and a link, and the full clickable graph is the
+blueprint web view. The rest of this appendix is how those claims get
+checked: the audits, the bridge theorems, and the hardware oracles.
 
 \section{Proven: the math is right}
 
@@ -21137,7 +21122,8 @@ wrappers, which cannot be phrased without the network in scope. Once the
 \texttt{fderiv} pin and the structural rules are checked over Mathlib
 alone, these are applications of them, and what you must additionally
 trust is the forward functions. The last 59 are \texttt{ChallengeTier.lean},
-the layer the second half of the book rests on: the step ties, the codegen
+the layer the verified trainers of
+Chapters~\ref{chap:tensor}--\ref{chap:attention} rest on: the step ties, the codegen
 faithfulness results, the whole-net back-chains, the data-parallel
 results, the float bridge and the four certificate theorems, printed from
 each declaration's own type rather than transcribed. With the three already
@@ -21150,8 +21136,8 @@ book puts forward and the calculus foundation they rest on.
 
 \subsection{A measurement becomes a theorem}
 
-The smoothing scorecard is the one place a measured count becomes a proved
-bound. The driver takes the first hundred test images, draws $n = 10112$
+A randomized-smoothing scorecard is the one place a measured count becomes
+a proved bound. The driver takes the first hundred test images, draws $n = 10112$
 Gaussian forwards per image at $\sigma = 0.5$ through the net's committed
 forward, and counts the votes for the top class. That count is the
 hypothesis of a kernel-checked binomial-tail lemma
@@ -21179,7 +21165,7 @@ training program. A code generator can be handed a correct proof and still
 emit an operation that contracts the wrong axis, transposes backwards, or
 silently drops a term, and the only thing traditionally linking the proof
 to the emitted string is a code comment. The ``MLIR: \emph{operator}''
-section in each chapter closes that gap for one operator, and this section
+section in each architecture chapter closes that gap for one operator, and this section
 describes the machinery they share.
 
 \medskip\noindent\textbf{Two pieces.} The link from a proof to the GPU is
@@ -21522,7 +21508,7 @@ finite precision. The empirical layer closes that gap to float32
 precision, where the oracles agree. A theorem layer closes part of it
 exactly, and it has two halves of different reach; keeping them apart
 matters, as does keeping the layer's generality apart from its usefulness
-(\S\ref{par:precision_reach}).
+(the paragraph on reach, below).
 The \emph{closeness} half
 (\(|\,\text{float op} - \text{real op}\,| \le\) budget) is
 per-operator: the files under \texttt{LeanMlir/Proofs/Float/} budget
