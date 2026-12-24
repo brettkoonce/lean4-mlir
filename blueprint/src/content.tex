@@ -545,7 +545,7 @@ The three times are XLA wall-clocks on one consumer card, resident; the fourth
 tier is weeks of four-card time and has Chapter~\ref{chap:imagenet} to
 itself. The Imagenette figure is the five chapter nets at their chapters'
 times, about 4.3 hours between them, plus ResNet-50 (an hour and twenty
-minutes) and MobileNetV4 (forty-three minutes), which ride in the same tier. Each tier
+minutes) and MobileNetV4 (forty-three minutes), which ride in the same tier. Each of the first three tiers
 also has an \texttt{-iree} twin, which is Appendix~\ref{app:getting_started}'s
 business. The tiers bundle these targets, and \texttt{lake run train}
 runs any one of them on its own:
@@ -710,7 +710,7 @@ not.
 
 These conventions are
 invoked by ReLU, by maxPool and by ReLU6, which is to say by
-Chapters~\ref{chap:tensor}--\ref{chap:depthwise}, and a whole-network theorem in those chapters names an input
+Chapters~\ref{chap:mlp}--\ref{chap:depthwise}, and a whole-network theorem in those chapters names an input
 and assumes every activation stayed off its corner there. From EfficientNet
 on, every activation in Part~1 is smooth --- swish, the sigmoid of a
 squeeze-and-excitation gate, GELU, softmax --- and there is no max-pool, so
@@ -748,7 +748,7 @@ vector to the chain on the left:
 \[
   (\nabla \mathcal{L})^T \cdot J_L \cdot J_{L-1} \cdots J_1.
 \]
-Read this right-to-left. Start with one $n$-dimensional vector.
+Read this left to right. Start with one $n$-dimensional vector.
 Multiply on the right by $J_L$, get a vector. Multiply by $J_{L-1}$,
 get a vector. Continue. At every step you carry a vector and never a
 matrix, and its dimension matches the layer's input or output
@@ -771,7 +771,7 @@ is the \textbf{backward function}, and together with $f$ itself it
 implements one layer's contribution to backpropagation.
 
 This is what reverse-mode automatic differentiation does, mechanically,
-for any program. It's the same right-to-left vector-pass story: forward
+for any program. It's the same vector-pass story: forward
 to compute activations, backward to compute gradients, both linear in
 the number of layers.
 
@@ -1335,7 +1335,7 @@ chapter so far is about it. The derivative, the VJP and the
 
 \emph{Training} adds one step to the forward pass. Pick a loss
 \(\mathcal{L}\) that scores the prediction against the label. After the
-forward pass, run the backward pass of the previous section: the
+forward pass, run the backward pass described above: the
 cotangent \(\nabla\mathcal{L}\) enters at the output and each layer's
 VJP carries it one layer down, until every parameter has its gradient.
 Then move each parameter a small step against its gradient. Forward,
@@ -1460,7 +1460,7 @@ them out. The one exception is BatchNorm, which normalizes
 each example by statistics of the whole batch, so the batch enters the
 function itself and the per-example theorem no longer describes it.
 Chapter~\ref{chap:bn} proves it twice, per example and at batch
-statistics, which is why the budget table counts those as two functions,
+statistics, which is why Table~\ref{tab:theorem_budget} counts those as two functions,
 and trains it twice, so the two forms meet on one net. From
 Chapter~\ref{chap:residual} on every BatchNorm net is the batch form,
 which is why each of those five nets carries a data-parallel theorem of
@@ -1559,7 +1559,7 @@ against each other.
 
 \begin{table}[H]
 \centering
-\caption{The linear classifier's run, in the fields each of the first three chapters reports.}
+\caption{The linear classifier's run, in the fields each of Chapters~\ref{chap:tensor}--\ref{chap:bn} reports.}
 \label{tab:linear_run}
 \small
 \begin{tabular}{@{}p{3.4cm} p{10.2cm}@{}}
@@ -1590,7 +1590,7 @@ about half a point is not yet a result.
 
 This chapter's accuracy is also the one that does not move. Trained five
 times over, the linear model finishes at 92.10\% every time. It is
-zero-initialized rather than randomly, so the initializer takes no
+initialized at zero rather than at random, so the initializer takes no
 seed, and the only variation left is the order in which
 the GPU accumulates its sums --- one image's difference at epochs 3 and 9,
 and nothing at all by epoch 12. Every later chapter has a real spread
@@ -1601,7 +1601,7 @@ the cleanest baseline in the book to start from.
 
 The smallest network that learns: a single dense layer mapping
 784-dim images to 10-dim logits, trained with softmax cross-entropy
-and plain SGD. About 7,850 parameters. \(\sim\)92\% test accuracy
+and plain SGD. 7,850 parameters. \(\sim\)92\% test accuracy
 in seconds. Figure~\ref{fig:mnist_linear_arch} is the whole network.
 
 \begin{figure}[H]
@@ -1738,7 +1738,7 @@ Chapter~\ref{chap:calculus} is machinery. Here is the first layer it is used on,
 and the one every network in this book ends in.
 Table~\ref{tab:linear_notation} is the notation it adds to the calculus,
 and Figure~\ref{fig:depgraph_tensor} is the dependency graph of the chapter's
-statements, these and the train step's.
+statements, this section's and the train step's.
 
 \begin{figure}[H]
 \centering
@@ -2488,7 +2488,7 @@ three operations; and the loop around them counts epochs and slices
 batches, nothing more.
 
 Everything else in this book scales that one move up. Each architecture
-chapter closes with an ``MLIR: operator'' section that takes the
+chapter has an ``MLIR: operator'' section that takes the
 chapter's new operator, cuts the operations computing its backward out of
 the committed artifact of the chapter's trained network, and names the
 theorem under which that text denotes a proven derivative. Those
@@ -2720,6 +2720,7 @@ printed text is trusted to compute what its node denotes
 network's. A single dense layer is a linear map, and a linear map can only
 cut pixel space with flat boundaries, so the next chapter puts a
 non-linearity between two of them and applies the chain rule twice.
+
 \chapter{MNIST: 1D MLP}
 \label{chap:mlp}
 
@@ -3017,7 +3018,7 @@ record \texttt{mlpHasVJP}, with the \(\pdiv\)-derived backward
 (Definition~\ref{ax:mlpHasVJP}), is the object later chapters name; the
 theorem is what makes naming it a claim.
 
-Figure~\ref{fig:depgraph_mlp} is the dependency graph of the chapter's statements, these and the train step's.
+Figure~\ref{fig:depgraph_mlp} is the dependency graph of the chapter's statements, this section's and the train step's.
 
 \begin{figure}[H]
 \centering
@@ -3470,8 +3471,8 @@ layer is a bottleneck, and width behind it cannot recover signal that the
 narrow layer already discarded.
 
 That point is also the one place in this sweep where three runs would
-have been misleading, which is worth seeing once. Seeds 2, 3 and 4
-land between 93.14 and 93.70\%, a tight and plausible-looking range; seed 1
+have been misleading, which is worth seeing once. Seeds 1, 2 and 3
+land between 93.14 and 93.70\%, a tight and plausible-looking range; seed 4
 comes in at 94.53\%, most of a point above the top of it. Three
 observations of a quantity with this much spread will happily agree with
 each other and still be wrong about where the next one falls. The
@@ -3502,6 +3503,7 @@ was flattened to a vector, so two pixels that were neighbors on the page
 are unrelated coordinates to a dense layer. The next chapter keeps the
 structure, and the cost is a second convention, one whose excluded
 set is not null.
+
 \chapter{MNIST: 2D CNN}
 \label{chap:cnn}
 
@@ -3752,7 +3754,7 @@ are their own entries here rather than a field on the layer that
 precedes them. That is why Chapter~\ref{chap:mlp}'s five-entry list
 became eleven and not seven.
 
-The \texttt{.conv2d} backward pass is the next section's
+The \texttt{conv2d} backward pass is the next section's
 theorem (Theorem~\ref{ax:conv2dHasVJP3}): the input VJP is
 another convolution, using the kernel reversed along both spatial
 axes. The max-pool backward (Definition~\ref{ax:maxPool2HasVJP3}) routes
@@ -3954,7 +3956,7 @@ max-pool backward, conv2d backward $\times 2$. Each piece is its
 own theorem, and together they form a working trainer for MNIST that
 respects the image's 2-D structure.
 
-Figure~\ref{fig:depgraph_cnn} is the dependency graph of the chapter's statements, these and the train step's.
+Figure~\ref{fig:depgraph_cnn} is the dependency graph of the chapter's statements, this section's and the train step's.
 
 \begin{figure}[H]
 \centering
@@ -4391,7 +4393,7 @@ enters. The cotangent each convolution's weight update is stated at is
 the slice of these emitted operations, not a hand-named value beside
 them. In printing, this per-example renderer writes
 \texttt{transpose} then \texttt{reverse}, and the batched renderers of
-Chapters~\ref{chap:residual} onward write \texttt{reverse} then
+Chapters~\ref{chap:bn} onward write \texttt{reverse} then
 \texttt{transpose}. The two kernels are the same tensor, since swapping
 the channel axes and flipping the spatial ones commute, and the batched
 graph Theorem~\ref{thm:cnn_fold} reads this file at carries a descriptor
@@ -4708,7 +4710,7 @@ of the network, and a convolution's is higher than a dense stack's. The
 early epochs of a conv net are not a measurement; the last one is, and
 even then not from a single run.
 
-\medskip\noindent The whole CNN curve sits about a point above the MLP's, and it is flat
+\medskip\noindent The whole CNN curve sits a point or more above the MLP's, and it is flat
 across the entire range: an 8-wide head already reaches 98.2\% at 60K
 parameters, beating the widest 4096-wide MLP. So the 3.2M-parameter
 $6272{\to}512$ layer is not adding accuracy, because shrinking the head
@@ -4738,6 +4740,7 @@ the head barely matters once the features are good. Going deeper, on a
 harder dataset, is where two things start to matter that nothing so far has
 needed, a normalization inside the stack and a choice of optimizer. The next
 chapter adds the one operator whose gradient needs real analysis to bound.
+
 \chapter{CIFAR with BatchNorm}
 \label{chap:bn}
 
@@ -4770,7 +4773,7 @@ them}. The takeaways are concrete:
 \begin{itemize}
 \item BN's gradient has a closed-form 3-term formula
   (Theorem~\ref{thm:bnNormalizeHasVJP}).
-\item The formula needs \(\varepsilon > 0\) to stay bounded
+\item The formula needs \(\varepsilon > 0\) to stay differentiable
   (Theorem~\ref{ax:bnIstdBroadcast_differentiable}).
 \item What BN gives is speed and accuracy: a deeper network reaches a
   given accuracy in far fewer epochs with it than without, and finishes
@@ -5270,7 +5273,7 @@ chain rule we already had.
 
 
 Figures~\ref{fig:depgraph_bn_1} and~\ref{fig:depgraph_bn_2} are the
-dependency graph of the chapter's statements, these and the train step's, in two halves.
+dependency graph of the chapter's statements, this section's and the train step's, in two halves.
 
 \begin{figure}[H]
 \centering
@@ -5615,7 +5618,7 @@ noncomputable def bnHasVJP (n : Nat) (ε γ β : ℝ) (hε : 0 < ε) :
 \end{enumerate}
 \end{proof}
 
-The network, at two depths: the two-convolution CIFAR net's fold and loss
+The network, at two depths: the two-stage CIFAR net's fold and loss
 gradient, BatchNorm's two updates, then the eight-convolution net with and
 without BatchNorm --- its fused step, the packed steps this chapter's runs
 train (the same backward chain handing each gradient to a separate
@@ -6152,7 +6155,7 @@ flip) and one constant learning rate. The findings, stated up front:
 
 \item \textbf{The head barely matters.} This 2$\times$512 head carries
   about 25$\times$ the parameters of a narrow 64-wide one, yet trains to
-  within a point of it. The convolutional body is doing the work. That is also why we can borrow MNIST's head
+  within a point and a half of it. The convolutional body is doing the work. That is also why we can borrow MNIST's head
   wholesale: it was never the bottleneck.
 \end{itemize}
 
@@ -6269,7 +6272,7 @@ something on the un-normalized net and nothing once BN is doing the
 conditioning.
 
 \medskip\noindent\textbf{Reading down the columns recovers Lever~1, and
-this time it recovers it everywhere.} Batch statistics are ahead in all
+it recovers it everywhere.} Batch statistics are ahead in all
 three --- $+7.6$ under SGD, $+3.7$ under momentum, $+2.9$ under AdamW ---
 and the per-image form by $+5.6$, $+2.7$ and $+1.4$. The benefit shrinks
 as the optimizer gets stronger, which is the familiar reading: a better
@@ -6604,7 +6607,7 @@ the five in \texttt{runs/2026-10-29-imagenette-seeds/}; the log is
 \texttt{resnet34\_s4.log}. XLA's
 banner, the compile timings, the artifact list and the resident-parameter
 notice are removed, the network description line is wrapped, each interval is
-wrapped onto an indented continuation, and epochs 5 through 75 are elided:
+wrapped onto an indented continuation, and epochs 5 through 75, 77 and 78 are elided:
 \end{sloppypar}
 
 \begin{verbatim}
@@ -6670,7 +6673,7 @@ Network & ResNet-34: a stem, sixteen residual blocks in four stages, global aver
 Parameters & 21.29M \\[3pt]
 Epochs & 80 \\[3pt]
 Batch size & 32 \\[3pt]
-Optimizer & Adam at rate $0.001$, cosine decay after a 3-epoch warmup \\[3pt]
+Optimizer & AdamW at rate $0.001$, cosine decay after a 3-epoch warmup \\[3pt]
 Initialization & He, seeded \\[3pt]
 Hardware & one RTX 3060 \\[3pt]
 Time & about 40 seconds an epoch, 53 minutes \\[3pt]
@@ -6870,7 +6873,7 @@ post-2015 vision architecture in the bestiary.
 
 \prosesection{The residual block: ask for the difference, not the function}
 
-Their fix was a one-line architectural change. Instead of asking
+He et al.'s fix was a one-line architectural change. Instead of asking
 each block to learn a function \(y = f(x)\), ask it to learn a
 function \(y = f(x) + x\). The block's job is no longer to
 become the new representation. Its job is to learn what to
@@ -6951,7 +6954,7 @@ replaces the whole convolutional spine with patches and attention. The stem-stag
 fan-in pattern, persist.
 
 
-Figure~\ref{fig:depgraph_residual} is the dependency graph of the chapter's statements, these and the train step's.
+Figure~\ref{fig:depgraph_residual} is the dependency graph of the chapter's statements, this section's and the train step's.
 
 \begin{figure}[H]
 \centering
@@ -8018,8 +8021,8 @@ built was the data path.
 
 \textbf{The \texttt{\#guard}s pin it to the Imagenette net.} The 1000-class
 spec must be the 10-class one with a different head, and the three guards fail
-the build if any other parameter shape moves. That is what licenses reading the
-Imagenette chapter's theorems as being about this network's body.
+the build if any other parameter shape moves. That is what licenses reading
+this chapter's theorems as being about this network's body.
 
 \textbf{The \texttt{shimScript} is per-net and decides the data.} It names this
 net's own generated augmentation shim, the same shim the reference
@@ -8079,7 +8082,7 @@ Figure~\ref{fig:r34_paths_curve} the curve at every epoch.
 \hline
 lowering            & JAX $\to$ XLA            & \texttt{pretty(provenGraph)} $\to$ XLA \\
 Python in the step  & yes                      & none \\
-evaluation forward  & bf16                     & fp32 \\
+evaluation forward, in training & bf16           & fp32 \\
 \hline
 precision           & bf16 convolutions        & bf16 convolutions \\
 classifier head     & fp32                     & fp32 \\
@@ -8332,10 +8335,10 @@ is diffed against.
 \subsubsection*{What A3 changes from the 2018 recipe}
 \label{sec:r50_a3_vs_2018}
 
-The 2018 row below is the original paper's SGD-with-momentum plus the
+The 2018 column below is the original paper's SGD-with-momentum plus the
 ``bag of tricks'' polish (cosine schedule, warmup, label smoothing,
 random-resized-crop). RSB-A3 is the 2021 ``ResNet Strikes Back'' recipe
-(Wightman et al.). Both rows are ResNet-50, so every knob that
+(Wightman et al.). Both columns are ResNet-50, so every knob that
 A3 sets differently is one lever of the three-year jump in how these networks
 are trained, and holding the architecture fixed is what stops the comparison
 confounding the recipe with the backbone. The backbone and the entry point
@@ -8368,12 +8371,12 @@ BN statistics & global over batch      & Ghost-BN over 512             & side-ef
 \end{table}
 
 \noindent What carries over unchanged: cosine LR decay, the 5-epoch
-warmup, the base augmentation in the row above, zero-$\gamma$
+warmup, the base augmentation of the table above, zero-$\gamma$
 initialization, bf16 convolution under an fp32 classifier head, and
 running-BN evaluation. The common thread
 of the 2018$\to$2021 shift is ``regularize harder, train bigger'':
 heavier augmentation (RandAugment + Mixup + CutMix), a loss that accepts
-soft targets (BCE), an order-of-magnitude more weight decay applied
+soft targets (BCE), two orders of magnitude more weight decay applied
 selectively, and a large-batch optimizer (LAMB) to make the longer,
 noisier training converge, with FixRes recovering the compute the
 extra epochs would cost. On the reference every one of these is a
@@ -9099,7 +9102,7 @@ Network & MobileNetV2: seventeen inverted-residual blocks between a stem and a d
 Parameters & 2.24M \\[3pt]
 Epochs & 80 \\[3pt]
 Batch size & 32 \\[3pt]
-Optimizer & Adam at rate $0.001$, cosine decay after a 3-epoch warmup \\[3pt]
+Optimizer & AdamW at rate $0.001$, cosine decay after a 3-epoch warmup \\[3pt]
 Initialization & He, seeded \\[3pt]
 Hardware & one RTX 3060 \\[3pt]
 Time & about 28 seconds an epoch, 38 minutes \\[3pt]
@@ -9284,7 +9287,7 @@ Chapter~\ref{chap:tensor}'s \texttt{toSpecs}, and the $t{=}1$ exception
 above is not prose --- it is the conditional:
 
 \begin{verbatim}
-  | invertedResidualNB ic mid oc _ =>          -- Ch. 6
+  | invertedResidualNB ic mid oc _ =>
     (if mid != ic then #[(#[mid,ic,1,1],0),(#[mid],1),(#[mid],2)] else #[])
     ++ #[(#[mid,1,3,3],0),(#[mid],1),(#[mid],2),      -- depthwise 3x3 + BN
          (#[oc,mid,1,1],0),(#[oc],1),(#[oc],2)]       -- project 1x1 + BN
@@ -9421,7 +9424,7 @@ measured in this book, five seeds each). For mobile and embedded deployment that
 trade is the whole reason MobileNet exists.
 
 
-Figure~\ref{fig:depgraph_depthwise} is the dependency graph of the chapter's statements, these and the train step's.
+Figure~\ref{fig:depgraph_depthwise} is the dependency graph of the chapter's statements, this section's and the train step's.
 
 \begin{figure}[H]
 \centering
@@ -9861,7 +9864,7 @@ of the four block kinds, the stem and the head; see
   numeric ties are built to see: as the second moment vanishes the textbook
   placement \(g / (\sqrt{s'} + \varepsilon)\) exceeds the rendered
   \(g / \sqrt{s' + \varepsilon}\) by a factor that tends to
-  \(1/\sqrt{\varepsilon}\), about \(30\times\) at B0's
+  \(1/\sqrt{\varepsilon}\), about \(30\times\) at EfficientNet-B0's
   \(\varepsilon = 10^{-3}\) --- the Lean statement is the two placements at
   \(s' = 0\), \(g/\varepsilon\) against \(g/\sqrt{\varepsilon}\); and a buffer built
   at rate \(\mathrm{lr}_0\) and stepped at \(\mathrm{lr}_1\) lands
@@ -10305,7 +10308,7 @@ distinguishable from the README's number. That is the claim here, and it is
 a weaker one than closing a gap by a measured amount.
 
 The wall-clock gain over the $6.2\times$-larger ResNet-34 is real and
-sub-proportional, as \S\ref{sec:mnv2_runit} measured at small scale:
+sub-proportional, as \S\ref{sec:mnv2_results} measured at small scale:
 depthwise convolution is memory-bound, so an order of magnitude fewer FLOPs
 gives a factor of two or three on this hardware. The RMSProp peak of $0.12$
 started without instability, because $\varepsilon=1.0$ keeps the adaptive
@@ -10520,7 +10523,7 @@ Peak LR       & $0.12$ @ 256 ($0.045$ per 96) & $0.004$ @ 4096                & 
 LR schedule   & exponential, $\times0.98$ per $2.5$ epochs & cosine, 5-epoch warmup & the anneal every post-2020 recipe in this book uses \\
 Epochs        & $420$                  & 500                           & the family's long-haul habit, taken further \\
 Weight decay  & $4\times10^{-5}$, kernels only & $0.1$, skip norm/bias         & $2500\times$ stronger, applied selectively, because AdamW makes heavy decay usable \\
-Augmentation  & slim's crop + hflip + color & RRC + RandAugment (N2, m15, p0.7) & heavy learned augmentation, and still no Mixup/CutMix for Conv-M \\
+Augmentation  & slim's crop + hflip + color & RRC + RandAugment (N2, m15, p0.7) & heavy randomized augmentation, and still no Mixup/CutMix for Conv-M \\
 Label smoothing & $0.1$                & $0.1$                         & unchanged \\
 Stochastic depth & none                & drop-path $0.075$             & linear ramp over the 21 UIB blocks, applied at the 18 that carry a skip \\
 EMA           & $0.9999$               & none                          & the paper tier scores the live weights \\
@@ -10903,7 +10906,7 @@ done (trained EfficientNet-B0 adam + cosine/warmup via packed threading).
 Eighty epochs at about 32 seconds each, forty-three minutes in total, and
 \textbf{89.96\%} top-1 with \textbf{98.22\%} top-5 (98.32 at the five-seed
 median) on Imagenette's 3,925-image validation split.
-\S\ref{sec:enet_results} sets it against the two chapters before it.
+\S\ref{sec:enet_results} sets it against ResNet-34 and MobileNetV2.
 
 Table~\ref{tab:enet_run} is the run in Chapter~\ref{chap:residual}'s fields.
 
@@ -10921,7 +10924,7 @@ Network & EfficientNet-B0: sixteen MBConv blocks, each with squeeze-and-excitati
 Parameters & 4.02M \\[3pt]
 Epochs & 80 \\[3pt]
 Batch size & 32 \\[3pt]
-Optimizer & Adam at rate $0.001$, cosine decay after a 3-epoch warmup \\[3pt]
+Optimizer & AdamW at rate $0.001$, cosine decay after a 3-epoch warmup \\[3pt]
 Initialization & He, seeded \\[3pt]
 Hardware & one RTX 3060 \\[3pt]
 Time & about 32 seconds an epoch, 43 minutes \\[3pt]
@@ -11234,7 +11237,7 @@ fit on Imagenette because the dataset is too small for the
 gain from scaling to show up.
 
 
-Figure~\ref{fig:depgraph_se} is the dependency graph of the chapter's statements, these and the train step's.
+Figure~\ref{fig:depgraph_se} is the dependency graph of the chapter's statements, this section's and the train step's.
 
 \begin{figure}[H]
 \centering
@@ -11638,8 +11641,8 @@ evaluation window, and \texttt{autoaugment.py} for the policy, op for op.
 The ResNet-34 trainer of Chapter~\ref{chap:residual} is the 2018-era recipe:
 SGD with momentum plus the ``bag of tricks'' polish (cosine schedule, warmup,
 label smoothing, random-resized-crop). Table~\ref{tab:enet_vs_2018} is the
-2019 rung of the same ladder (Tan \& Le). Chapter~\ref{chap:residual}'s
-RSB-A3 side quest shows what 2021 does to the 2018 baseline, and
+2019 rung of the same ladder (Tan \& Le). Chapter~\ref{chap:imagenet}'s
+RSB-A3 run shows what 2021 does to the 2018 baseline, and
 Chapter~\ref{chap:layernorm}'s recipe table is 2022's version. The
 \texttt{trainAdamSched} entry point is identical in both columns, and every
 row is a one-line change to the \texttt{VerifiedNetSpec}, the
@@ -11817,7 +11820,7 @@ is precision-sensitive. The result is the same $\sim2\times$ block speedup
 MobileNet sees.
 
 \textbf{Augmentation.} The base is random-resized-crop through TensorFlow's
-sampler (10--100\% of the image area at a 3/4--4/3 aspect ratio, falling
+sampler (8--100\% of the image area at a 3/4--4/3 aspect ratio, falling
 back to the center crop), resized to $224\times224$ by TF~1's bicubic
 kernel, plus a random horizontal flip. Validation is TensorFlow's
 \texttt{\_decode\_and\_center\_crop}, $224/256$ of the shorter side and then
@@ -12139,11 +12142,11 @@ done (trained ConvNeXt-T adam + cosine/warmup via packed threading).
 Eighty epochs at about 68 seconds each, an hour and a half in total, and
 \textbf{83.75\%} top-1 with \textbf{96.10\%} top-5 on Imagenette's
 3,925-image validation split. That is the lowest top-1 of the convnets in
-this book's Imagenette column, from much the largest network among them,
+this book's Imagenette column, from the largest network among them,
 and \S\ref{sec:convnext_results} is about why that is the expected answer.
 
-\medskip\noindent\textbf{Two compile lines, where the previous three
-chapters each had three.} ResNet-34, MobileNetV2 and EfficientNet-B0 all
+\medskip\noindent\textbf{Two compile lines, where the three BatchNorm
+networks before it each had three.} ResNet-34, MobileNetV2 and EfficientNet-B0 all
 emit a third artifact, \texttt{<slug>\_fwd\_eval}, because BatchNorm
 behaves differently in training and in evaluation and the evaluation
 forward has to read frozen running statistics. ConvNeXt has no
@@ -12169,7 +12172,7 @@ Network & ConvNeXt-T: eighteen blocks in four stages \\[3pt]
 Parameters & 27.83M \\[3pt]
 Epochs & 80 \\[3pt]
 Batch size & 32 \\[3pt]
-Optimizer & Adam at rate $0.001$, cosine decay after a 3-epoch warmup \\[3pt]
+Optimizer & AdamW at rate $0.001$, cosine decay after a 3-epoch warmup \\[3pt]
 Initialization & He, seeded \\[3pt]
 Hardware & one RTX 3060 \\[3pt]
 Time & about 68 seconds an epoch, 90 minutes \\[3pt]
@@ -12454,8 +12457,8 @@ The full ConvNeXt-T spec is the same stem--stages--head template
 as ResNet-34. A $4 \times 4$ stride-4 ``patchify'' stem replaces
 the $7 \times 7$ stride-2 stem. Four stages with block counts
 \((3, 3, 9, 3)\) at channel widths \((96, 192, 384, 768)\) replace
-the ResNet stages. A final global-average-pool plus 768-to-10
-dense replaces the head. Total: 27.8M parameters, comparable to
+the ResNet stages. A final global-average-pool, LayerNorm and 768-to-10
+dense replace the head. Total: 27.8M parameters, comparable to
 ResNet-50. Every architectural primitive in the spec is now
 codegen-backed and has a proved VJP. None of the math in this
 chapter is genuinely new beyond the LayerNorm-axis rotation and
@@ -12471,7 +12474,7 @@ Chapter~\ref{chap:residual}, knob by knob: the four-year jump in
 how convnets are trained, on one page.
 
 
-Figure~\ref{fig:depgraph_layernorm} is the dependency graph of the chapter's statements, these and the train step's.
+Figure~\ref{fig:depgraph_layernorm} is the dependency graph of the chapter's statements, this section's and the train step's.
 
 \begin{figure}[H]
 \centering
@@ -13463,7 +13466,7 @@ anywhere else in the book.
 
 \prosesection{Where Part 1 has been heading}
 
-Every previous chapter has introduced a new architectural primitive
+Every architecture chapter so far has introduced a new architectural primitive
 and proved its backward pass. Each one slotted into the
 \texttt{VerifiedNetSpec} type and earned its own \texttt{hasVJP}
 theorem, and that includes convolution, BatchNorm, residual,
@@ -13474,7 +13477,7 @@ proved so far into one machine-checked backward pass over a
 complete state-of-the-art image classifier.
 
 The destination is Theorem~\ref{thm:vitTinyHasVJP_correct} at the
-end of the chapter. It says: the whole ViT-Tiny's hand-written
+end of \S\ref{sec:vit_vjp}. It says: the whole ViT-Tiny's hand-written
 input-gradient chain --- through the patch embedding, twelve transformer
 blocks with their own parameters, final LayerNorm and head, each slot the
 certified backward of its op at its own saved activation --- equals the
@@ -13564,7 +13567,7 @@ Network & ViT-Tiny: a patch-16 embedding, twelve transformer blocks, a dense hea
 Parameters & 5.53M \\[3pt]
 Epochs & 80 \\[3pt]
 Batch size & 32 \\[3pt]
-Optimizer & Adam at rate $0.0003$, cosine decay after a 5-epoch warmup \\[3pt]
+Optimizer & AdamW at rate $0.0003$, cosine decay after a 5-epoch warmup \\[3pt]
 Initialization & He, seeded \\[3pt]
 Hardware & one RTX 3060 \\[3pt]
 Time & about 26 seconds an epoch, 35 minutes \\[3pt]
@@ -15414,7 +15417,7 @@ Knob & ViT (2020) & DeiT (2021) & What the DeiT choice gives \\
 Optimizer     & Adam, weight decay $0.3$ & AdamW, $0.05$ excluding norms, biases, tokens & a sixth of the decay, decoupled and selective; the regularization moves out of the optimizer \\
 Effective batch & 4096                 & 1024                          & one optimizer step on four cards, and the rate scales with it \\
 Peak LR       & $3 \times 10^{-3}$ at 4096 & $10^{-3}$ at 1024          & within a third of each other per image \\
-Warmup        & 10k steps, about 32 epochs & 5 epochs, from $10^{-6}$   & a tenth of the ramp, once the augmentation carries the early stability \\
+Warmup        & 10k steps, about 32 epochs & 5 epochs, from $10^{-6}$   & a sixth of the ramp, once the augmentation carries the early stability \\
 LR schedule   & cosine                 & cosine per epoch, floor $10^{-5}$ & the same family \\
 Epochs        & 300                    & 300                           & unchanged \\
 Dropout       & $0.1$ after every dense layer & none                   & replaced by the row below \\
@@ -15697,7 +15700,7 @@ verified ImageNet run in this book.
 
 \medskip\noindent\textbf{The two paths tie.} The verified path is $-0.03$
 on top-1 and $-0.03$ on top-5: at epoch~300 the two score $35{,}819$ and
-$35{,}806$ images correct, thirteen apart, a tenth of one run's $\pm0.39$
+$35{,}806$ images correct, thirteen apart, under a tenth of one run's $\pm0.39$
 Wilson half-width at $n = 50{,}000$. Both runs score the same images, so
 the comparison can also be made image by image, as \S\ref{sec:r34_pjrt}
 does. The reference arm of that test is its final checkpoint rescored on
@@ -15871,13 +15874,13 @@ response, the solved game.
 \label{chap:bestiary}
 
 Part 1 introduced a small set of \texttt{NetSpec} primitives across
-Chapters~\ref{chap:calculus}--\ref{chap:attention} and proved each one's backward pass:
+Chapters~\ref{chap:tensor}--\ref{chap:attention} and proved each one's backward pass:
 
 \begin{itemize}
   \item Atomic ops: \texttt{.dense}, \texttt{.flatten},
     \texttt{.conv2d}, \texttt{.maxPool}, \texttt{.convBn},
     \texttt{.globalAvgPool}, plus the \texttt{Activation} enum
-    (Chapters~\ref{chap:calculus}--\ref{chap:residual}).
+    (Chapters~\ref{chap:tensor}--\ref{chap:residual}).
   \item \texttt{.residualBlock} (Chapter~\ref{chap:residual}, ResNet-34).
   \item \texttt{.invertedResidual} (Chapter~\ref{chap:depthwise}, MobileNetV2).
   \item \texttt{.mbConv} with optional Squeeze-and-Excitation
@@ -15972,7 +15975,7 @@ inventory.
 \colorlet{dotg}{green!60!black}\colorlet{doty}{yellow!82!orange}\colorlet{dotr}{red!72!black}
 \def\PA{3.35}\def\PB{10.1}
 \node[font=\sffamily\bfseries\normalsize] at (8.7,0.95) {Operation inventory --- verified spine vs.\ bestiary primitives};
-\node[hdr] at (5.6,0.25)  {PART 1 --- Verified spine\\\footnotesize MLP $\to$ ViT (ch~\ref{chap:calculus}--\ref{chap:attention})};
+\node[hdr] at (5.6,0.25)  {PART 1 --- Verified spine\\\footnotesize MLP $\to$ ViT (ch~\ref{chap:tensor}--\ref{chap:attention})};
 \node[hdr] at (12.35,0.25) {PART 2 --- Bestiary primitives\\\footnotesize ch~\ref{chap:bestiary} (bundled blocks)};
 \draw[gray!55, line width=0.8pt] (9.05,0.55) -- (9.05,-11.8);
 \node[catlbl] at (2.15,-1.1) {Dense /\\linear};
@@ -16242,7 +16245,7 @@ runs.
   model's contact map, a template distogram --- follow the two blocks in
   the host input and are concatenated as the map's last $K$ channels.
   Codegen-backed: the
-  structure demo trains through it, and its two weight VJPs are
+  structure demo trains through it, and its two weight VJPs are in
   \texttt{LeanMlir/Proofs/Foundation/PairTile.lean}. Signature: \texttt{pairTile (seqLen inDim outDim : Nat)
   (pairIn : Nat := 0)}.
 \end{definition}
@@ -18414,8 +18417,8 @@ def gpt2Small : NetSpec where
 \subsection*{QANet (\texttt{Bestiary/QANet.lean})}
 \emph{One} new primitive (\texttt{.separableConv}). The 2018 reading-comprehension
 architecture that displaced the BiLSTM for SQuAD-style tasks (Yu et al.\ 2018,
-\href{https://arxiv.org/abs/1804.09541}{arXiv:1804.09541}). Core contribution: an encoder block combining 4 depthwise-
-separable convs (local context) with a self-attention + FFN
+\href{https://arxiv.org/abs/1804.09541}{arXiv:1804.09541}). Core contribution: an encoder block combining 4
+depthwise-separable convs (local context) with a self-attention + FFN
 transformer block (global context) --- the ``conv + attention
 hybrid'' shape MobileViT and ConvNeXt rediscovered in 2022.
 Expressed with primitives we already have: 4
@@ -18423,13 +18426,13 @@ Expressed with primitives we already have: 4
 \texttt{.transformerEncoder 128 8 512 1} per block. Per-block count:
 $\sim$270K for the embedding-encoder block; the model-encoder blocks carry
 two separable convs rather than four, and the paper's seven-block stack
-comes to $\sim$1.6M, repeated 3 times in the full architecture. The BiDAF-
-style context-query attention and character/word embedding tables
+comes to $\sim$1.6M, repeated 3 times in the full architecture. The
+BiDAF-style context-query attention and character/word embedding tables
 are omitted from the spec; described in prose. QANet's main
 result was \textbf{3--4$\times$ training speedup} over BiLSTM-based
 competitors, a clean example of hardware (parallelization of convs
 vs. sequential RNN roll-outs) forcing an architectural choice.
-BERT landing 7 months later ended the SQuAD-as-benchmark era, but
+BERT landing six months later ended the SQuAD-as-benchmark era, but
 QANet's hybrid shape lived on --- showed up repeatedly in vision
 4 years later.
 
@@ -18545,7 +18548,7 @@ unstructured pixels                &  4/10 & $58.47\%$ & $0.3674$ \;($231\times$
 \noindent The instrument scores $98.66\%$ on the real split, which is the check
 that its weights loaded. A checkpoint that writes pixels outside $[0,1]$
 fails the bracket before anyone looks at a grid.
-$\triangleright$ And read the confidence column against the others: noise still
+And read the confidence column against the others: noise still
 scores $58\%$, so the usable range is $58$--$99$ rather than $0$--$100$, and on
 its own it is the metric most likely to mislead.
 
@@ -18710,7 +18713,7 @@ def sdUNet15 : NetSpec where
 Networks that make images rather than read them. A tenth of the X-ray dose
 gives a chest CT a tenth of the photons, and the reconstruction turns the
 shortfall into grain and streaks; the task the vendors sell is to hand the
-radiologist back the routine-dose image. The demo trains the Part~1 UNet to
+radiologist back the routine-dose image. The demo trains Chapter~\ref{chap:bestiary_nets}'s UNet to
 do that three ways, scores each the way the field does, and then asks the
 two questions that score does not answer: does the output still
 \emph{look like a CT scan}, and what does the same network do on a scanner
@@ -18784,8 +18787,8 @@ the scanned slice itself       &   0   & 1.00 & 1.00 & 100 / 100 & --- & 0 & 0 &
 \end{tabular}
 \end{table}
 
-\medskip\noindent \textbf{The left block is the first result.} The learned
-denoisers beat every filter by twenty HU and keep the nodules: $94\%$ of
+\medskip\noindent \textbf{The left block is the first result.} The regression
+net beats every filter by twenty HU and keeps the nodules: $94\%$ of
 the contrast on the sub-3\,mm marks, where the filters keep $49$--$76\%$.
 What a classical filter smooths away first is the finding a reader is
 looking for. But the MSE net blurs. Its output carries $56\%$ of the
@@ -18853,7 +18856,7 @@ noise-to-signal ratio, a hundred at the chain's start. Inside the training
 distribution the next step corrects it; outside, each error makes the next
 one larger. No sampler setting reaches this, because the error is the
 net's: clipping $\hat x_0$ to the HU range at every step, the usual guard,
-bounds the output and leaves the same 41\,\% of Mayo's slices worse than
+bounds the output and still leaves 41\,\% of Mayo's slices worse than
 their input.
 
 \medskip\noindent \textbf{So predict the slice.} With the loss on the
@@ -18955,7 +18958,7 @@ def dcganGenerator : NetSpec where
 
 \subsection*{Pix2Pix (\texttt{Bestiary/Pix2Pix.lean})}
 \emph{Two} new primitives (Definition~\ref{layer:unetDown}, Definition~\ref{layer:unetUp}). The paired-data ancestor of CycleGAN,
-from the same lab 9 months earlier (Isola et al.\ 2017,
+from the same lab four months earlier (Isola et al.\ 2017,
 \href{https://arxiv.org/abs/1611.07004}{arXiv:1611.07004}). UNet
 generator (8 levels, $\sim$62M vs paper $\sim$54M --- our
 \texttt{.unetDown} / \texttt{.unetUp} use 2 convs per level where
@@ -19416,7 +19419,7 @@ constant-Q spectrogram of each detector's whitened window (64 log-spaced
 bands over 20--500\,Hz, 128 frames). Six epochs are under two minutes on one
 card, and nothing in the codegen moved. BatchNorm is scored on each test
 batch's own statistics, the form of that chapter's main rows, and the
-sign-language, leaf and band demos inherit the same net.
+sign-language and band demos use the same net.
 
 \proseparagraph{Scored against the theorem.} Table~\ref{tab:gw_gaussian} is
 detection probability by injected network SNR on the Gaussian set, with every
@@ -19599,7 +19602,7 @@ change relative to the TinyGPT demo:
     \partial_\theta \log \psi(\sigma)$, is one host weight $w_\sigma$ per
     configuration. That weight enters the train step through the rank-2
     squared-error block of the diffusion demo
-    (\S\ref{sec:bestiary_diffusion}) with the target set to
+    (\S\ref{sec:bestiary_boltzmann}) with the target set to
     $\mathrm{out} - M w / 2$, so the block's output cotangent is exactly
     $w$: the Pong DQN's trick (\S\ref{sec:game_pong}) with a
     physical target, and zero new codegen. At $N = 12$ the sum runs over all
@@ -19719,7 +19722,7 @@ the $J_1$--$J_2$ chain and every table are
 
 \subsection*{NeRF (\texttt{Bestiary/NeRF.lean})}
 \emph{Two} new primitives (Definition~\ref{layer:positionalEncoding},
-Definition~\ref{layer:nerfMLP}). The "it's literally just an MLP" paper
+Definition~\ref{layer:nerfMLP}). The ``it's literally just an MLP'' paper
 (Mildenhall et al.\ 2020,
 \href{https://arxiv.org/abs/2003.08934}{arXiv:2003.08934}). Under 600K params at canonical
 config; the architectural novelty is nonexistent. What makes NeRF work
@@ -19772,8 +19775,8 @@ vision-language pattern (Liu et al.\ 2023,
 \href{https://arxiv.org/abs/2304.08485}{arXiv:2304.08485}; LLaVA-1.5:
 \href{https://arxiv.org/abs/2310.03744}{arXiv:2310.03744}): frozen CLIP ViT encoder + small MLP
 projector + (mostly) frozen LLaMA/Vicuna language model. Trained in
-two stages --- projector-only pretrain, then joint instruction fine-
-tune. Shown as separate NetSpecs per component: vision encoder
+two stages --- projector-only pretrain, then joint instruction
+fine-tune. Shown as separate NetSpecs per component: vision encoder
 (303M, matching CLIP ViT-L/14), LLaVA-1 single-linear projector
 (4M), LLaVA-1.5 two-layer MLP projector (21M), LLM backbones at 7B
 and 13B. The LLM specs undercount real LLaMA by $\sim$23\% because
@@ -19781,7 +19784,7 @@ our \texttt{.transformerEncoder} uses a standard 2-projection FFN
 while LLaMA uses SwiGLU (3 projections); depth / width / heads still
 match. Key ratio: the projector is \textbf{0.3\%} of total LLaVA-1.5
 7B parameters --- the entire interesting work of the model lives in
-~21M of trainable adapter between two pretrained backbones. BLIP-2,
+$\sim$21M of trainable adapter between two pretrained backbones. BLIP-2,
 Flamingo, and every modern VLM demo generalize this template with
 fancier adapters (Q-Former, Perceiver resampler, gated xattn-dense),
 but the frozen-backbone-plus-adapter shape is the same.
@@ -20840,7 +20843,7 @@ bash /opt/lean4-mlir/deploy/vast/onstart.sh
   \item \textbf{Read it, then destroy it.} On boot the instance measures
     itself: the step time and peak memory per card of each net, and the hours
     a verified pass would take at that step. With the tfds ImageNet tree
-    copied on (144\,GB) it also measures the data loader and each net on both
+    copied on (144\,GB) it also measures the data loader and four of the nets on both
     paths. Copy the results directory off and destroy the instance, because
     nothing in the image stops the rental.
 \end{itemize}
@@ -21715,8 +21718,7 @@ datasets span the book's whole range:
 
 \begin{itemize}
   \item \textbf{MNIST} and \textbf{CIFAR-10} drive the verified-codegen
-    chapters of Part~1 (Chapters~\ref{chap:tensor}--\ref{chap:cnn}
-    and~\ref{chap:bn}).
+    chapters of Part~1 (Chapters~\ref{chap:tensor}--\ref{chap:bn}).
   \item \textbf{Imagenette}, a ten-class subset of ImageNet at
     $224\times224$, is the recipe of Chapters~\ref{chap:residual}--\ref{chap:attention},
     first met in \S\ref{sec:residual_r34_example}.
@@ -21754,10 +21756,9 @@ ImageNet-1k & IN1K & Deng et al., 2009 &
 (\nolinkurl{storage.googleapis.com/cvdf-datasets/mnist}), and the homepage
 column is the canonical reference.
 \textsuperscript{*}ImageNet-1k is license-gated and not redistributable,
-so the repository ships no fetch script. See the build notes below.
+so the repository ships no fetch script. Building the TFDS dataset from
+the two tarballs is \S\ref{sec:in_data}.
 \normalsize
-
-\medskip\noindent Building the ImageNet-1k TFDS dataset from the two tarballs is \S\ref{sec:in_data}.
 
 \section*{Demo datasets}
 
