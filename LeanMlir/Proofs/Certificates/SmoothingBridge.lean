@@ -3,8 +3,6 @@ module
 public import LeanMlir.Proofs.Certificates.Smoothing.Gaussian
 public import LeanMlir.Proofs.Certificates.Smoothing.PhiBounds
 public import LeanMlir.Proofs.Certificates.Smoothing.CP
-public import TauCeti.Probability.Distributions.Gaussian.Quantile
-public import TauCeti.Probability.RandomizedSmoothing.CertifiedRadius
 public import TauCeti.Probability.RandomizedSmoothing.Lipschitz
 public import TauCeti.Probability.RandomizedSmoothing.MonteCarlo
 

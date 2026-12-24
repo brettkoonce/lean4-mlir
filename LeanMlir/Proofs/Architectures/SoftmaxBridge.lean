@@ -1,6 +1,5 @@
 module
 
-public import LeanMlir.Proofs.Architectures.Softmax
 public import LeanMlir.Proofs.Architectures.Attention
 public import TauCeti.Analysis.SpecialFunctions.Softmax.CrossEntropy
 public import TauCeti.Analysis.SpecialFunctions.Softmax.Attention
