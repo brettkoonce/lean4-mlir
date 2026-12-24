@@ -253,23 +253,22 @@ and the CPU at 1.73 GHz — MAXN_SUPER's clocks, although `nvpmodel -q` read `25
 net at a time through `lake run imagenette-orin <net>`, with at least 10 minutes and ≤ 50 °C
 between nets (`~/pjrt/tools/imagenette_orin_cooled.sh`; every cooldown hit 48 °C at the
 10-minute floor). The first six took 20 h 13 m with no failed row. ConvNeXt-T ran on 10-27 once
-its `acc4x` render existed, and it took 8 h 38 m on one attempt. CUDA is the same five seeds per net that
-[ARC_B50.md § Measured](ARC_B50.md#measured) compares against:
+its `acc4x` render existed, and it took 8 h 38 m on one attempt. CUDA is the five-seed sweep of 2026-10-29,
+[`runs/2026-10-29-imagenette-seeds/`](../runs/2026-10-29-imagenette-seeds/RESULTS.md):
 
 | net | top-1 (best, epoch) | top-5 | CUDA, 5 seeds | B50 | wall | attempts | peak °C | run |
 |---|---|---|---|---|---|---|---|---|
-| ViT-Tiny | 67.97 % (69.20, 41) | 90.39 % | 67.82–69.17 | 68.46 % | 1 h 35 | 1 | 65 | [`2026-10-27-vit-…`](../runs/2026-10-27-vit-verified-adam-orin/) |
-| MobileNetV2 | 88.54 % (88.66, 75) | 98.47 % | 88.74–89.32 (0.20 under) | 88.71 % | 2 h 26 | 1 | 63 | [`2026-10-26-mobilenetv2-…`](../runs/2026-10-26-mobilenetv2-verified-adam-orin/) |
-| MobileNetV4-Conv-M | 86.29 % (86.34, 77) | 96.59 % | 85.15–86.90¹ | 86.06 % | 3 h 03 | 1 | 62 | [`2026-10-26-mobilenetv4-…`](../runs/2026-10-26-mobilenetv4-verified-adam-orin/) |
-| EfficientNet-B0 | 90.09 % (= final) | 98.47 % | 89.45–90.50 | 90.55 % | 3 h 00 | 1 | 63 | [`2026-10-27-efficientnet-…`](../runs/2026-10-27-efficientnet-verified-adam-orin/) |
-| ResNet-34 | 90.32 % (= final) | 98.42 % | 89.68–90.37 | 89.68 % | 2 h 59 | 1 | 65 | [`2026-10-26-resnet34-…`](../runs/2026-10-26-resnet34-verified-adam-orin/) |
-| ConvNeXt-T, `acc4x` | 83.03 % (83.13, 74) | 96.15 % | 82.27 (one run)² | 82.65 % | 8 h 38 | 1 | 64 | [`2026-10-27-convnext-…`](../runs/2026-10-27-convnext-verified-adam-orin/) |
-| ResNet-50, `acc2x16` | 89.55 % (89.68, 72) | 98.78 % | 89.58–89.96 (0.03 under) | 89.61 % | 6 h 19 | 2 | 64 | [`2026-10-26-resnet50-…`](../runs/2026-10-26-resnet50-verified-adam-orin/) |
+| ViT-Tiny | 67.97 % (69.20, 41) | 90.39 % | 67.87–68.99 | 68.46 % | 1 h 35 | 1 | 65 | [`2026-10-27-vit-…`](../runs/2026-10-27-vit-verified-adam-orin/) |
+| MobileNetV2 | 88.54 % (88.66, 75) | 98.47 % | 88.74–89.12 (0.20 under) | 88.71 % | 2 h 26 | 1 | 63 | [`2026-10-26-mobilenetv2-…`](../runs/2026-10-26-mobilenetv2-verified-adam-orin/) |
+| MobileNetV4-Conv-M | 86.29 % (86.34, 77) | 96.59 % | 85.71–86.27 (0.02 over) | 86.06 % | 3 h 03 | 1 | 62 | [`2026-10-26-mobilenetv4-…`](../runs/2026-10-26-mobilenetv4-verified-adam-orin/) |
+| EfficientNet-B0 | 90.09 % (= final) | 98.47 % | 89.40–90.09 | 90.55 % | 3 h 00 | 1 | 63 | [`2026-10-27-efficientnet-…`](../runs/2026-10-27-efficientnet-verified-adam-orin/) |
+| ResNet-34 | 90.32 % (= final) | 98.42 % | 89.68–90.22 (0.10 over) | 89.68 % | 2 h 59 | 1 | 65 | [`2026-10-26-resnet34-…`](../runs/2026-10-26-resnet34-verified-adam-orin/) |
+| ConvNeXt-T, `acc4x` | 83.03 % (83.13, 74) | 96.15 % | 82.04–84.03 | 82.65 % | 8 h 38 | 1 | 64 | [`2026-10-27-convnext-…`](../runs/2026-10-27-convnext-verified-adam-orin/) |
+| ResNet-50, `acc2x16` | 89.55 % (89.68, 72) | 98.78 % | 89.27–90.06 | 89.61 % | 6 h 19 | 2 | 64 | [`2026-10-26-resnet50-…`](../runs/2026-10-26-resnet50-verified-adam-orin/) |
 
-¹ As on the B50, CUDA's MobileNetV4 seeds predate 90e4af7e. ² CUDA has one ConvNeXt run, not five
-seeds (ARC_B50.md's ³). ConvNeXt is 0.76 above it and 0.38 above the B50, at batch 8 × 4. Four of
-the six seeded finals are inside CUDA's range. ResNet-50's best epoch is inside it and its final is one image short. MobileNetV2's
-final is 0.20 under, eight images, the same side the B50 landed on (one image under). That is
+Four of the seven finals are inside CUDA's range, ConvNeXt's among them at batch 8 × 4, and
+EfficientNet-B0's is its top. MobileNetV4's is one image over and ResNet-34's four. MobileNetV2's
+final is 0.20 under, eight images, the same side the B50 landed on. That is
 one seed, and a second seed has not been run. Wall clock is 2–3.5× the B50's, and 4.6× for
 ConvNeXt at micro-batch 8. Every row the September sweep estimated beat its 80-epoch estimate.
 

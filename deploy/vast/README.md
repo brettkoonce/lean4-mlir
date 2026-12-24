@@ -79,3 +79,18 @@ the tree is read once into page cache, the loader is measured alone at 8-64 work
 
 ⚠ The job confs' `SHIM_WORKERS` (4 or 8) are ares's; on cards several times faster the fed rows
 will read loader-bound until those are raised. The loader sweep above is what says to what.
+
+## 5. Training on the instance
+
+The image is the whole tree with the eight ImageNet trainers built, so a run is the command it is
+on any box. With `imagenet2012` under `$TFDS_DATA_DIR` (§4), over SSH:
+
+    cd /opt/lean4-mlir
+    lake run imagenet                 # every row's plan; runs nothing
+    lake run imagenet start a2        # one row, supervised: resumes from its checkpoint
+
+Logs go to `runs/<date>-<job>/` and the checkpoint to `.lake/build/`, one file per render, written
+every epoch; a relaunch after an interruption resumes from it. The tree in the image is not a git
+checkout, and `supervise.sh` rebuilds the trainer from source at every launch, so a source edit on
+the instance takes effect at the next launch. Copy `runs/` and the checkpoint off before destroying
+the instance.

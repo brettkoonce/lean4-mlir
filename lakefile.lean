@@ -932,7 +932,7 @@ lean_exe «ablation» where
   root := `apps.ablation.MainAblation
   moreLinkArgs := lowererLink
 
--- ── §4.3 "Lever 3: precision": the wide-head (d1=512) 3×3 sweep ──
+-- ── Chapter 5, "Lever 3: the arithmetic": the wide-head (d1=512) 3×3 sweep ──
 -- One net (the one Levers 1-2 measure), three optimizers, three precisions, three binaries.
 -- f32 and bf16 come from ONE renderer (`c8wbPacked`) differing only in the emit; fp8 is
 -- host-side E4M3 and rides the f32 graph, which is why it needs no artifact of its own.
@@ -941,7 +941,7 @@ lean_exe «ablation» where
 -- chapter's claim, not to go faster. Each binary runs its three optimizers in sequence, so
 -- the nine cells of the lever are three invocations: `runs/2026-09-01-cifar8w-6arm-constlr/`.
 -- The per-arm narrow-head renders stay committed and gated in .github/workflows/proofs.yml,
--- the §4.1/§5.2 provenance.
+-- as provenance.
 lean_exe «cifar8wb-ablation» where
   root := `apps.ablation.MainCifar8WideBatchedAblation
   moreLinkArgs := lowererLink
@@ -2325,8 +2325,8 @@ script «mnist-iree» do
     binaries as `lake run cifar`.
 
     These are the WIDE-head (`d1 = 512`) nets, because those are what Chapter 5
-    actually runs and quotes: `cifar8w-bn-ablation` is the binary behind §4.1's
-    listing and `runs/2026-08-12-cifar8w-6arm-xla-cuda/`. The narrow `d1 = 64`
+    actually runs and quotes: `cifar8w-bn-ablation` is the binary behind
+    Chapter 5's optimizer table and `runs/2026-08-12-cifar8w-6arm-xla-cuda/`. The narrow `d1 = 64`
     nets are still built and still proved — `cifarCnn8HasVJPAt` is parametric in
     the head width, so neither needs its own proof — they are just not what
     `lake run cifar` shows.
@@ -2408,7 +2408,7 @@ script mnist do
     BatchNorm at batch statistics with running-stat eval, the layer Chapter 6 onward trains —
     with the one compile flag its bf16 arms need, per that script's note). All three run
     the WIDE head so the demo trains the nets Chapter 5 reports on; wide costs more wall-clock per
-    epoch than narrow and buys no accuracy — §4.3's head-width sweep is exactly that finding —
+    epoch than narrow and buys no accuracy — Chapter 5's head-width sweep is exactly that finding —
     but matching the chapter is worth the minutes. -/
 script cifar do
   runDemoGroup cifarNets (xla := true)

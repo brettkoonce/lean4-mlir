@@ -48,8 +48,8 @@ Lean → StableHLO → JAX pipeline on ImageNet-1k with the timm *ResNet Strikes
 Back* **A3** recipe (LAMB at effective batch 2048 via gradient accumulation,
 BCE + mixup/cutmix + RandAugment, 100 epochs, train @160 / eval @224; the
 RSB-A3 paper reports 78.1 top-1). The run's top-1 / top-5, against the
-torchvision and RSB-A3 figures, is in the book's bestiary chapter (section
-"Bestiary entries: the chapter nets at work", the ResNet entry). Config
+torchvision and RSB-A3 figures, is in the book's Chapter 7 ("ImageNet, once").
+Config
 `resnet50ImagenetConfigRSBFaithful` in `jax/MainResnet50Imagenet.lean`
 (recipe: `resnet50-imagenet rsb-faithful`).
 

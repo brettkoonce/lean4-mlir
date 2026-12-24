@@ -84,7 +84,7 @@ architectures that want the inductive biases of both. Second, it's
 a clean case of \textbf{hardware forcing a design choice}: the
 primary argument for QANet vs BiDAF wasn't accuracy (comparable),
 it was training speed. The paper explicitly frames the contribution
-as ``3--4x speedup on the same hardware,'' and the architectural
+as a 3--13x training speedup on the same hardware, and the architectural
 decisions (no recurrence, heavy use of parallelizable convs, self-
 attention instead of LSTM gating) all trace back to that constraint.
 
@@ -218,7 +218,7 @@ def main : IO Unit := do
   IO.println "    model encoder stack × 3 (the qanetModelEncoderStack spec"
   IO.println "    above is one of these three copies)."
   IO.println "  • The paper's headline number was training speed, not accuracy:"
-  IO.println "    3-4× speedup over BiDAF on the same hardware. Reading comp"
+  IO.println "    3-13× speedup over BiDAF on the same hardware. Reading comp"
   IO.println "    didn't get substantially better; training got much faster."
   IO.println "    Hardware-driven design choice in the purest form."
   IO.println "  • The 'conv + attention hybrid' shape later became fashionable"

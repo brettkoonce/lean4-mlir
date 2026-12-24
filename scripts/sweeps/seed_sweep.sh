@@ -17,11 +17,10 @@
 #   `cifar8wb_bbn`, running-stat eval). planning/cifar-batch-bn-rerender.md.
 #
 # ⭐ CIFAR is the WIDE head (`cifar8w-{,bn-}ablation`, d1=512), not the narrow `cifar-{,bn-}verified`
-#   this suite first pointed at. Chapter 5 quotes the wide net — §5.1's 75.94% listing
-#   (`runs/2026-09-01-cifar8w-bn-xla-cuda/`) and §4.2's `runs/2026-09-01-cifar8w-6arm-constlr/`
-#   medians are both `cifar8w-bn-ablation`, at the constant lr the binaries have run since
+#   this suite first pointed at. Chapter 5 quotes the wide net — `runs/2026-09-01-cifar8w-bn-xla-cuda/` and the
+#   `runs/2026-09-01-cifar8w-6arm-constlr/` medians are both `cifar8w-bn-ablation`, at the constant lr the binaries have run since
 #   2026-09-01 — so the narrow pair produced seed statistics for a net the chapter never reports.
-#   The wide head is ~1.6x the wall clock per epoch and buys no accuracy (§4.3's head-width sweep is
+#   The wide head is ~1.6x the wall clock per epoch and buys no accuracy (Chapter 5's head-width sweep is
 #   exactly that finding); it is run anyway because it is the net the chapter bridges MNIST to
 #   ResNet with.
 #
@@ -32,7 +31,7 @@
 # ⚠ Under the cosine schedule the binaries ran until 2026-09-01, the no-BN wide net's MOMENTUM arm
 #   diverged to exactly 10.00% in 3 of 5 seeds (`runs/2026-08-12-cifar8w-6arm-xla-cuda/`). At the
 #   constant lr no arm diverges, but 3 of 5 no-BN AdamW seeds print loss=NaN and still score ~73%
-#   (§4.2's published finding). Either is a RESULT, not a runner failure, so a job containing a
+#   (Chapter 5's published finding). Either is a RESULT, not a runner failure, so a job containing a
 #   diverged arm still counts as done.
 #
 # `planning/archive/imagenette_error_intervals.md` §2. Seven trainers x 3 seeds = 21 runs, LPT-packed

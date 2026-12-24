@@ -3476,7 +3476,7 @@ def VerifiedNet.trainLinear (net : VerifiedNet) (cfg : VerifiedConfig) (dataDir 
     b0 := packed.extract (d0 * d1 * 4) pBytes
     let params := packed
     -- Written out rather than through `evalScore`: this is the loop the book's "What's inside
-    -- `.train`?" listing quotes (scripts/book/book_listings.py checks it against this file).
+    -- `.trainLinear`?" listing quotes (scripts/book/book_listings.py checks it against this file).
     let mut correct := 0
     for bi in [0:nbt] do
       let xb := F32.sliceImagesPad evalImg (bi * bs) bs d0 nEval

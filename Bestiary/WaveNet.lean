@@ -191,6 +191,6 @@ def main : IO Unit := do
   IO.println "    bestiary simplification — the parameter count is correct,"
   IO.println "    the receptive-field geometry differs in a way that matters"
   IO.println "    for training but not for param accounting."
-  IO.println "  • Descendants: PixelCNN (2D causal pixel generation),"
+  IO.println "  • Ancestor: PixelCNN (2D causal pixel generation). Descendants:"
   IO.println "    Parallel WaveNet (fast sampling via IAF), TTS vocoders"
   IO.println "    (WaveRNN / WaveGlow / HiFi-GAN). Same trick in each case."
