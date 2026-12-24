@@ -480,6 +480,10 @@ Chapter~\ref{chap:imagenet}.
 curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh \
   -sSf | sh
 \end{verbatim}
+    Then clone the repository; every later step runs from inside it:
+\begin{verbatim}
+git clone https://github.com/brettkoonce/lean4-mlir.git && cd lean4-mlir
+\end{verbatim}
 
   \item \textbf{Get an XLA PJRT plugin}, one prebuilt shared library. It
     ships as a JAX wheel because that is where XLA's GPU plugins are packaged,
@@ -3268,6 +3272,10 @@ at two widths.
 
 \section{The train step}
 \label{sec:mlp_step}
+
+Chapter~\ref{chap:tensor}'s three certificates, for the MLP: the emitted
+step is the certified step, each gradient node is the loss's derivative in
+its parameter, and one SGD step decreases the loss.
 
 \begin{theorem}[Emitted train step is the certified step]
   \label{thm:mlp_fold}
@@ -9601,6 +9609,11 @@ The same argument as the conv2d bias VJP
 \end{enumerate}
 \end{proof}
 
+The strided blocks need nothing new. A stride-2 depthwise convolution is
+the stride-1 one followed by a decimation, and the chain rule
+(Theorem~\ref{thm:vjpComp}) gives its three VJPs from the three above;
+the input one is \leandocref{Proofs.depthwiseStride2FlatHasVJP}.
+
 The ladder of Chapter~\ref{chap:residual}, twice: MobileNetV2 and
 MobileNetV4-Conv-M take each of the six rungs in turn.
 
@@ -10216,7 +10229,7 @@ One thing is reproduced on neither path. Sandler et al.\ trained
 asynchronously on sixteen workers of $96$ images each, and this run is four
 synchronous replicas of $64$.
 
-Nothing in the TensorFlow lineage's recipe regularizes harder. It is the SGD recipe's
+The TensorFlow lineage's recipe is the SGD recipe's
 contemporary, tuned for a network $1/6$ the size, and its distinctive knobs
 (the adaptive optimizer, the staircase, a tiny weight decay on the kernels
 alone, the weight average) are the ones EfficientNet inherits and ConvNeXt
@@ -15983,7 +15996,7 @@ inventory.
 \node[font=\sffamily\bfseries\normalsize] at (8.7,0.95) {Operation inventory --- verified spine vs.\ bestiary primitives};
 \node[hdr] at (5.6,0.25)  {PART 1 --- Verified spine\\\footnotesize MLP $\to$ ViT (ch~\ref{chap:tensor}--\ref{chap:attention})};
 \node[hdr] at (12.35,0.25) {PART 2 --- Bestiary primitives\\\footnotesize ch~\ref{chap:bestiary} (bundled blocks)};
-\draw[gray!55, line width=0.8pt] (9.05,0.55) -- (9.05,-11.8);
+\draw[gray!55, line width=0.8pt] (9.05,0.55) -- (9.05,-12.3);
 \node[catlbl] at (2.15,-1.1) {Dense /\\linear};
 \opchiprowD{cOr}{\PA}{-1.1}{dense/g}
 \opchiprow{cOr}{\PB}{-1.1}{detrHeads, nerfMLP}
@@ -16006,20 +16019,20 @@ inventory.
 \draw[band] (0,-8.85) -- (15.7,-8.85);
 \node[catlbl] at (2.15,-9.5) {Multi-branch\\parallel};
 \opchiprowD{cVi}{\PA}{-9.2}{squeeze-excite/y}
-\opchiprow{cVi}{\PB}{-9.2}{inception, fire, aspp, shuffle}
+\opchiprow{cVi}{\PB}{-9.2}{inception, fire, aspp, shuffle, shuffleV2}
 \draw[band] (0,-10.35) -- (15.7,-10.35);
 \node[catlbl] at (2.15,-11.0) {Attention $\cdot$ transf.\\sequence};
 \opchiprowD{cRd}{\PA}{-10.7}{MHSA/r, SDPA/r, tfEncoder/r}
-\opchiprow{cRd}{\PB}{-10.7}{swin, tfDecoder, mobileViT, mamba, waveNet, evoformer}
-\node[font=\sffamily\scriptsize\itshape, gray!55!black, anchor=west] at (0,-12.3)
+\opchiprow{cRd}{\PB}{-10.7}{swin, tfDecoder, mobileViT, mamba, waveNet, evoformer, structure}
+\node[font=\sffamily\scriptsize\itshape, gray!55!black, anchor=west] at (0,-12.8)
   {box color $=$ op-type (orange weights $\cdot$ gray activation $\cdot$ teal norm/reshape $\cdot$ brown skip $\cdot$ violet multi-branch $\cdot$ red attention) \quad column $=$ Part 1 vs Part 2};
-\node[font=\sffamily\bfseries\scriptsize, anchor=west] at (0,-12.85) {Part-1 dot $=$ first appears by:};
-\path[fill,dotg] (0.6,-13.45) circle (0.082); \draw[black!45,line width=0.25pt] (0.6,-13.45) circle (0.082);
-\node[font=\sffamily\scriptsize, anchor=west] at (0.77,-13.45) {ResNet-34 (ch~\ref{chap:calculus}--\ref{chap:residual})};
-\path[fill,doty] (5.3,-13.45) circle (0.082); \draw[black!45,line width=0.25pt] (5.3,-13.45) circle (0.082);
-\node[font=\sffamily\scriptsize, anchor=west] at (5.47,-13.45) {MobileNetV2 $\to$ EfficientNet (ch~\ref{chap:depthwise}--\ref{chap:se})};
-\path[fill,dotr] (10.9,-13.45) circle (0.082); \draw[black!45,line width=0.25pt] (10.9,-13.45) circle (0.082);
-\node[font=\sffamily\scriptsize, anchor=west] at (11.07,-13.45) {ConvNeXt $\to$ ViT (ch~\ref{chap:layernorm}--\ref{chap:attention})};
+\node[font=\sffamily\bfseries\scriptsize, anchor=west] at (0,-13.35) {Part-1 dot $=$ first appears by:};
+\path[fill,dotg] (0.6,-13.95) circle (0.082); \draw[black!45,line width=0.25pt] (0.6,-13.95) circle (0.082);
+\node[font=\sffamily\scriptsize, anchor=west] at (0.77,-13.95) {ResNet-34 (ch~\ref{chap:calculus}--\ref{chap:residual})};
+\path[fill,doty] (5.3,-13.95) circle (0.082); \draw[black!45,line width=0.25pt] (5.3,-13.95) circle (0.082);
+\node[font=\sffamily\scriptsize, anchor=west] at (5.47,-13.95) {MobileNetV2 $\to$ EfficientNet (ch~\ref{chap:depthwise}--\ref{chap:se})};
+\path[fill,dotr] (10.9,-13.95) circle (0.082); \draw[black!45,line width=0.25pt] (10.9,-13.95) circle (0.082);
+\node[font=\sffamily\scriptsize, anchor=west] at (11.07,-13.95) {ConvNeXt $\to$ ViT (ch~\ref{chap:layernorm}--\ref{chap:attention})};
 \end{tikzpicture}%
 \caption{The operations of the verified spine (Chapters~\ref{chap:calculus}--\ref{chap:attention}) against the primitives the bestiary adds.}
 \label{fig:operation_inventory}
@@ -18721,7 +18734,7 @@ Networks that make images rather than read them. A tenth of the X-ray dose
 gives a chest CT a tenth of the photons, and the reconstruction turns the
 shortfall into grain and streaks; the task the vendors sell is to hand the
 radiologist back the routine-dose image. The demo trains Chapter~\ref{chap:bestiary_nets}'s UNet to
-do that three ways, scores each the way the field does, and then asks the
+do that two ways, scores each the way the field does, and then asks the
 two questions that score does not answer: does the output still
 \emph{look like a CT scan}, and what does the same network do on a scanner
 it has never seen.
@@ -18741,10 +18754,8 @@ $-1000$ and water is $0$.
 
 \textbf{The arms.} The network is the BraTS UNet of
 \S\ref{sec:bestiary_segmentation} at one channel in and one out
-(\texttt{lidc-denoise-train}, 7.85M parameters), trained three ways on
-$256^2$ crops. The MSE arm regresses to the scanned slice. Noise2Noise
-(Lehtinen et al.\ 2018) regresses to a \emph{second} low-dose realization
-of the same slice and never sees a clean one. The generator is the same
+(\texttt{lidc-denoise-train}, 7.85M parameters), trained two ways on
+$256^2$ crops. The MSE arm regresses to the scanned slice. The generator is the same
 layers under the DDPM step of \S\ref{sec:bestiary_diffusion}, predicting
 the noise added to the residual between the two slices with the low-dose
 slice as a conditioning channel, sampled in 50 steps
@@ -18801,8 +18812,7 @@ What a classical filter smooths away first is the finding a reader is
 looking for. But the MSE net blurs. Its output carries $56\%$ of the
 scanned slice's grain variance, because squared error trains the posterior
 \emph{mean}, and the mean of many plausible scans is smoother than any one
-of them. Noise2Noise, which never sees a clean slice, arrives at the same
-net, so the blur did not come from the target. The generator puts the grain
+of them. The generator puts the grain
 back, at $110\%$ of the scan's variance and $97\%$ of its frequency, and
 keeps the nodules as the regression net does. The cost is what a draw from
 the posterior must cost: an RMSE at least $\sqrt{2}$ times the mean's, and 42
@@ -20836,7 +20846,7 @@ rented box is the CUDA row on someone else's hardware, and
 \texttt{deploy/vast/} is this tree as a vast.ai image: Ubuntu 24.04 with the
 pinned CUDA 12.9 environment, the PJRT shim, the Lean toolchain, Mathlib's
 cache and the ImageNet trainers already built, so nothing is set up on the
-instance. It takes three steps.
+instance. It takes four steps.
 \begin{itemize}
   \item \textbf{Build and push.} \texttt{deploy/vast/build.sh} builds the image
     on any box with Docker and about 70\,GB free, no GPU needed; push it to a
@@ -20849,12 +20859,17 @@ bash /opt/lean4-mlir/deploy/vast/onstart.sh
 \end{verbatim}
     The renders are the four-card jobs' own, so pick an instance with four
     cards of 16\,GB or more.
-  \item \textbf{Read it, then destroy it.} On boot the instance measures
+  \item \textbf{Read it.} On boot the instance measures
     itself: the step time and peak memory per card of each net, and the hours
     a verified pass would take at that step. With the tfds ImageNet tree
     copied on (144\,GB) it also measures the data loader and four of the nets on both
-    paths. Copy the results directory off and destroy the instance, because
-    nothing in the image stops the rental.
+    paths.
+  \item \textbf{Train, then destroy it.} A run is the command it is on your
+    own box: from \texttt{/opt/lean4-mlir}, \texttt{lake run imagenet start}
+    and a row's name, which resumes from its checkpoint if the instance is
+    interrupted. Logs land under \texttt{runs/} and checkpoints under
+    \texttt{.lake/build/}. Copy them and the results directory off and
+    destroy the instance: it does not shut down automatically.
 \end{itemize}
 \noindent \texttt{deploy/vast/README.md} is its runbook.
 
@@ -21840,8 +21855,8 @@ its own:
     patients' routine-dose and vendor-simulated low-dose reconstructions of
     the same scans --- other patients, another institution's scanners and
     kernels, never trained on. The BraTS UNet's layers at one channel in and
-    out (\texttt{lidc-denoise-train}) learn the noise as the MSE and
-    Noise2Noise arms, and the same layers under the MNIST DDPM's diffusion
+    out (\texttt{lidc-denoise-train}) learn the noise as the MSE
+    arm, and the same layers under the MNIST DDPM's diffusion
     step of \S\ref{sec:bestiary_diffusion} (\texttt{--arm=diff},
     \texttt{lidc-denoise-sample}) are the generator: given the low-dose
     slice, draw the full-dose one.
@@ -22218,7 +22233,7 @@ disk. The split is by patient, seed 0, 240/60; training patients give 40
 slices each, every nodule slice first, validation patients every nodule
 slice and every fourth: $9{,}600$ and $4{,}282$ records of the scanned
 slice, $N$ low-dose realizations and the mask as uint16 HU and uint8,
-$N = 2$ at a quarter of the dose (Noise2Noise trains on the pair) in
+$N = 2$ at a quarter of the dose in
 \texttt{data/lidc/}, $N = 1$ at a tenth (Mayo's) in \texttt{data/lidc10/},
 25 and 18\,GB, four hours on 30 cores. Named simplifications: parallel-beam
 geometry, no bowtie filter, one $\mu_{\mathrm{water}}$, one apodization
