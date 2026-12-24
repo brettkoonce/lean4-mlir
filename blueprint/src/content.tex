@@ -43,7 +43,7 @@ weren't ready. Lean 4 was still in development, MLIR was a research
 project, and driving a GPU still meant going through Python. All three
 have shipped. The thing I wished for now sits in a GitHub repo: ten years
 of networks, ResNet through the Vision Transformer, trained on ImageNet
-on a consumer GPU, with every gradient checked by Lean.
+on four consumer GPUs, with every gradient checked by Lean.
 
 \section*{What this book is about}
 
@@ -209,6 +209,16 @@ anything the proofs can say. The pretraining data is too large to rerun
 and the number at the end depends on the vocabulary, so two labs with
 different tokenizers are not measuring the same thing.
 
+Imagenette is the backbone. It is ten classes of ImageNet at full
+resolution, small enough that every network from ResNet-34 to ViT trains
+on one card in an hour or so, and each of those chapters opens on that
+run. ImageNet itself is run once, in Chapter~\ref{chap:imagenet}:
+ResNet-50, four consumer cards, about a day. Think of it as the hello
+world of training at scale. Nothing in it is new mathematics. It is the
+same proved step with more data behind it, and once you have run it, the
+ImageNet recipe each later chapter carries is the same thing again, only
+bigger.
+
 We start with MNIST (digits, $28 \times 28$ grayscale) and work up
 through CIFAR-10 (color, $32 \times 32$) to Imagenette and then full
 ImageNet-1k (real photos, $224 \times 224$). The architectures form a
@@ -355,40 +365,19 @@ If you're unsure: read Chapters~\ref{chap:calculus} and~\ref{chap:tensor} carefu
 interest, and follow its row. You can always extend the list later as new
 architectures catch your eye.
 
-\section*{A reasonable stopping point}
-
-ResNet-34 is a great stopping point. It was state of the art for years
-and still routinely gets 90\% on Imagenette, and its bigger brother
+ResNet-34 is a reasonable place to stop. It was state of the art for
+years and still routinely gets 90\% on Imagenette, and its bigger brother
 ResNet-50 is the standard benchmark for production image classification.
 If your destination is a real image classifier that works,
-Chapters~\ref{chap:calculus}--\ref{chap:imagenet} are the whole reading list and
-Chapters~\ref{chap:depthwise}--\ref{chap:attention} are optional.
-
-For the fastest path through this book, the route is roughly:
-
-\begin{itemize}
-  \item \emph{Getting started} and Ch~\ref{chap:calculus}--\ref{chap:tensor}: framework setup (mandatory context).
-  \item Ch~\ref{chap:mlp}--\ref{chap:cnn}: MLP and CNN worked examples, the simplest cases
-    of the framework reaching real architectures.
-  \item Skim Ch~\ref{chap:bn} (BatchNorm). It's structurally the
-    hardest chapter and the prose says so up front. The math is
-    right (\texttt{pdiv\_bnNormalize}'s three-term cancellation is
-    formalized and matches the codegen), but it's not the place to
-    spend time if you're not specifically interested in BN. Spend
-    time running as many MNIST and CIFAR demos as possible.
-  \item Read Chapter~\ref{chap:residual} (ResNet-34).
-    Residual blocks are where the chain rule shows it can carry
-    composition through arbitrarily deep architectures, and the proof
-    reduces to one additive-fan-in lemma you've already seen. Then run
-    Chapter~\ref{chap:imagenet}'s ResNet-50 RSB-A3 ImageNet training demo
-    (\S\ref{sec:in_runit}; about a day on four cards).
-  \item Stop here. Assume Chapters \ref{chap:depthwise}--\ref{chap:attention}
-    (MobileNet, EfficientNet, ConvNeXt, ViT) and the Bestiary
-    (Chapters~\ref{chap:bestiary}--\ref{chap:bestiary_games}) are correct, because they all reuse the
-    same framework with new operators slotting into the same proof
-    tree. Appendix~\ref{app:verification} walks through how that
-    claim is auditable if you ever want to spot-check it.
-\end{itemize}
+Chapters~\ref{chap:calculus}--\ref{chap:imagenet} are the whole reading
+list. Read Chapters~\ref{chap:calculus} and~\ref{chap:tensor} closely,
+take the MLP and the CNN as the worked examples, skim BatchNorm, which is
+the hardest proof in the book, read ResNet-34, and run
+Chapter~\ref{chap:imagenet}'s ImageNet demo (\S\ref{sec:in_runit}; about a
+day on four cards). Chapters~\ref{chap:depthwise}--\ref{chap:attention}
+and the bestiary reuse the same framework with new operators in the same
+proof tree, and Appendix~\ref{app:verification} is how to audit that claim
+instead of taking it.
 
 \section*{For readers of the first book}
 
@@ -399,33 +388,18 @@ even on the forward-pass side. I shipped the final draft of the first
 book in July 2020. In late August the rumors started that
 something attention-shaped was coming, and the ViT paper landed on arXiv
 that October. Everything here that looks like a transformer postdates the
-first book: LayerNorm, GELU, multi-head attention. Otherwise this is the
-same architectures, with the backward pass now formally checked.
+first book.
 
-What changes for you:
-
-\begin{itemize}
-\item \textbf{Chapter~\ref{chap:calculus} is the new material.} The
-  calculus every later chapter composes is what the first book didn't
-  have. If you read one chapter thoroughly, make it this one.
-\item \textbf{The architecture introductions in Chapters~\ref{chap:mlp}--\ref{chap:se} will feel
-  redundant.} Head for the \texttt{*HasVJP} theorems and the
-  \texttt{\textbackslash uses\{\}} annotations that pin down the backward
-  pass.
-\item \textbf{The training recipe is modern.} Adam, cosine decay, warmup,
-  weight decay, label smoothing and augmentation, assembled and ablated
-  in Chapter~\ref{chap:residual} and run as the common Imagenette
-  baseline; the ImageNet recipes keep each paper's own optimizer.
-\item \textbf{The codegen is new.} Lean 4 \(\to\) StableHLO \(\to\) XLA
-  \(\to\) GPU replaces Swift for TensorFlow. The math is unchanged; the
-  gradients are now computed at codegen time in Lean rather than at
-  runtime by a framework.
-\end{itemize}
-
-Practical reading style: work through Chapters~\ref{chap:calculus}
-and~\ref{chap:tensor} slowly, then skim the rest at the pace of ``forward pass I know
-\(\to\) new \texttt{*HasVJP} theorem \(\to\) see what theorems it
-cites \(\to\) move on.'' The dependency DAG is your friend.
+What changes for you is the backward pass. Chapter~\ref{chap:calculus}'s
+calculus is what the first book didn't have, and if you read one chapter
+thoroughly, make it that one. In
+Chapters~\ref{chap:mlp}--\ref{chap:se} skip the architecture
+introductions and head for the \texttt{*HasVJP} theorems and what they
+cite. The training recipe is modern: Adam, cosine decay, warmup, weight
+decay, label smoothing and augmentation, assembled and ablated in
+Chapter~\ref{chap:residual}. And Lean 4 \(\to\) StableHLO \(\to\) XLA
+\(\to\) GPU replaces Swift for TensorFlow, so the gradients are computed
+at codegen time in Lean, not at runtime by a framework.
 
 \section*{Let's go}
 
