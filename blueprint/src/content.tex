@@ -110,8 +110,8 @@ but exploitably structured:
 That's it. Three rules, five tricks. Every architecture in this book is
 some combination of those eight things: the MLP, the CNN, ResNet,
 MobileNet, EfficientNet, ConvNeXt, and the Vision Transformer. So is
-everything in the bestiary of Chapters~\ref{chap:bestiary}--\ref{chap:bestiary_games}: U-Net, YOLO,
-Mamba, GAN, VAE, diffusion, CLIP, and GPT-style decoders. There is no
+everything in Part~3 (Chapters~\ref{chap:bestiary_nets}--\ref{chap:bestiary_games}): the detector, the U-Net,
+the diffusion model, the GPT-style decoder and the game players. There is no
 ninth.
 
 I didn't set out to prove this. I set out to train a ResNet with verified
@@ -221,10 +221,9 @@ Each one adds a new layer, two at most. By ViT you've seen every
 primitive in modern vision, and every primitive in modern language models
 too, because a transformer is the same architecture in both.
 
-The bestiary of Chapters~\ref{chap:bestiary}--\ref{chap:bestiary_games} shows the same primitives
-covering detection (YOLO), segmentation (U-Net), generation (diffusion
-models), vision--language models (CLIP, LLaVA), and sequence modeling
-(Mamba). Image recognition is the way in. The whole
+Part~3 (Chapters~\ref{chap:bestiary_nets}--\ref{chap:bestiary_games}) shows the same primitives
+covering detection, segmentation (U-Net), generation (diffusion
+models) and sequence modeling. Image recognition is the way in. The whole
 modern stack is the destination.
 
 \section*{Why Lean}
@@ -302,20 +301,16 @@ Chapters~\ref{chap:mobilenet_scale} through~\ref{chap:vit_scale} run MobileNetV2
 and ViT-Tiny under their papers' recipes, and scale to MobileNetV4,
 ConvNeXt-S and B, and ViT-S and B. Chapter~\ref{chap:in_all} is every run in one table.
 
-\textbf{Part 3: Your problem (Chapters~\ref{chap:bestiary}--\ref{chap:bestiary_games}).} Forty-six further
-architectures, from U-Net to Mamba to Stable Diffusion, each written as
-a \texttt{NetSpec} in about fifteen lines of Lean and led by how many new
-primitives it needs beyond Part 1: none for VGG or AlphaZero, one for
-Mamba, never more than three. Chapter~\ref{chap:bestiary} is the kit,
-the primitives the bestiary adds. The entries are then grouped by what
-they are for, from vision classifiers through detection, segmentation,
-language, generation, physics and signal processing, and thirteen of the
-groups carry a demo trained on data from that field: recognition in
-Chapter~\ref{chap:bestiary_nets}, everything else in
-Chapter~\ref{chap:bestiary_beyond}. A closing chapter on game theory
+\textbf{Part 3: Applications (Chapters~\ref{chap:bestiary_nets}--\ref{chap:bestiary_games}).}
+The networks of Part~1 on real problems. Chapter~\ref{chap:bestiary_nets}
+is recognition in the field: crops, detection from
+drones, steel inspection, sign language, satellite images and brain
+scans, each a demo trained on that field's public data.
+Chapter~\ref{chap:bestiary_beyond} leaves recognition for language,
+diffusion, CT, physics, gravitational waves, quantum states and protein
+structure. A closing chapter
 trains Pong, Leduc poker and tic-tac-toe, the last two against their
-exact solutions,
-each section closing on the paper's network at the scale that made it famous.
+exact solutions.
 
 \textbf{Appendices.} The rest of the toolchain and the GPU platforms
 (A), how every claim is checked, with the tally of what each chapter
@@ -371,7 +366,7 @@ take the MLP and the CNN as the worked examples, skim BatchNorm, which is
 the hardest proof in the book, read ResNet-34, and run
 Chapter~\ref{chap:imagenet}'s ImageNet demo (\S\ref{sec:in_runit}; about a
 day on four cards). Chapters~\ref{chap:depthwise}--\ref{chap:attention}
-and the bestiary reuse the same framework with new operators in the same
+and Part~3 reuse the same framework with new operators in the same
 proof tree, and Appendix~\ref{app:verification} is how to audit that claim
 instead of taking it.
 
@@ -6917,7 +6912,7 @@ from it alone. By 2015 it was standard equipment, which is why ResNet uses it
 without argument. We'll see GAP
 again as the ``Squeeze'' step inside the squeeze-and-excitation
 block in Chapter~\ref{chap:se}, and at the head of every
-post-2015 vision architecture in the bestiary.
+post-2015 vision architecture.
 
 Every chapter after this one is a variation on this template.
 MobileNetV2 swaps in depthwise-separable blocks. EfficientNet adds
@@ -13507,9 +13502,8 @@ composition rules, chain, additive fan-in and multiplicative fan-in, and
 five Jacobian shapes, diagonal, sparse Toeplitz, binary selection,
 rank-one correction and outer product, are the whole framework.
 Part~\ref{part:scale} takes these networks to ImageNet at full size.
-Part~3 puts them to work. The kit names the layers the bestiary's
-architectures compose from; the chapter networks go to detection,
-inspection, sign language, field leaves, remote sensing and segmentation;
+Part~3 puts them to work: the chapter networks go to field leaves,
+detection, inspection, sign language, remote sensing and segmentation;
 the same primitives then carry language, diffusion, CT synthesis, a Boltzmann
 generator, gravitational-wave strain, a quantum spin chain and protein
 structure; and the last chapter plays Pong, poker and tic-tac-toe, each
@@ -15989,313 +15983,174 @@ Each row's section says where it stands.
 
 
 
-\part{Your problem}
+\part{Applications}
 
-\chapter{The kit}
-\label{chap:bestiary}
+\chapter{In the field}
+\label{chap:bestiary_nets}
 
-Part 1 introduced a small set of \texttt{NetSpec} primitives across
-Chapters~\ref{chap:tensor}--\ref{chap:attention} and proved each one's backward pass:
+This chapter takes the networks of Part~1 out of the benchmark: to a
+leaf, a drone camera, a steel line, a hand sign, a satellite chip and a
+brain scan. Each section is one field, one public dataset
+and one trained network, scored against that field's own baseline.
+Chapter~\ref{chap:bestiary_beyond} leaves recognition behind, and
+Chapter~\ref{chap:bestiary_games} plays games against their exact
+solutions.
 
-\begin{itemize}
-  \item Atomic ops: \texttt{.dense}, \texttt{.flatten},
-    \texttt{.conv2d}, \texttt{.maxPool}, \texttt{.convBn},
-    \texttt{.globalAvgPool}, plus the \texttt{Activation} enum
-    (Chapters~\ref{chap:tensor}--\ref{chap:residual}).
-  \item \texttt{.residualBlock} and \texttt{.bottleneckBlock}
-    (Chapter~\ref{chap:residual}, ResNet-34 and ResNet-50).
-  \item \texttt{.invertedResidual} (Chapter~\ref{chap:depthwise}, MobileNetV2).
-  \item \texttt{.mbConv} with optional Squeeze-and-Excitation
-    (Chapter~\ref{chap:se}, EfficientNet-B0).
-  \item \texttt{.convNextStage} + \texttt{.convNextDownsample}
-    (Chapter~\ref{chap:layernorm}, ConvNeXt-T).
-  \item \texttt{.patchEmbed} + \texttt{.transformerEncoder}
-    (Chapter~\ref{chap:attention}, ViT-Tiny).
-\end{itemize}
+Most sections start from weights this book already trained, and the
+chapter opens on the plainest case. The plant demo
+(\S\ref{sec:bestiary_agriculture}) takes Chapter~\ref{chap:imagenet}'s
+ResNet-34 from its ImageNet weights, gives it a new head, and trains it
+for ten epochs, forty minutes on one card. It adds no layer. That is the
+step most readers will take with their own data.
 
-Call this the \emph{primary-sequence toolbox}. The \textbf{bestiary}
-is Part 3: a catalog of famous architectures expressed as pure
-\texttt{NetSpec} values, no training runs, no VJP commitments, just
-``here's what this architecture looks like in $\sim$15 lines of Lean''
---- and, beside the catalog, thirteen demos that do train, through the
-chapter nets and the four codegen-backed primitives of
-\S\ref{sec:bestiary_primitives}, and the games of
-Chapter~\ref{chap:bestiary_games}.
+\section{Agriculture: lab leaves to field leaves on PlantVillage and PlantDoc}
+\label{sec:bestiary_agriculture}
 
-\proseparagraph{What ``\(N\) new primitives'' means.}
-Every bestiary entry leads with how many new \texttt{Layer}
-constructors it asks the reader to absorb on top of Part~1's.
-A new primitive is a new name, never a new rule: its backward is still
-built from the three rules and five Jacobian shapes of the Introduction.
+Networks that look at crops. The demo trains a leaf-disease classifier on
+the dataset the agriculture literature uses most, reproduces its famous
+number, and then asks the two questions that number does not answer: what
+does the same net score on a photograph taken in a field, and what was it
+looking at.
 
-\begin{itemize}
-  \item \emph{Zero new primitives} means the architecture composes
-    entirely from things you already know --- VGG (just $3\times 3$
-    conv stacks), AlphaZero (\texttt{convBn} + \texttt{residualBlock}),
-    Highway Networks (two parallel \texttt{dense} paths plus a blend
-    that's just product rule + additive fan-in from Chapter~\ref{chap:calculus}).
-  \item \emph{One new primitive} means one bundled architectural
-    idiom that wasn't in Part 1 --- \texttt{.fireModule} for SqueezeNet,
-    \texttt{.mambaBlock} for Mamba, etc. The primitive is bundled
-    at the right abstraction level (a whole Mamba block, a stage of
-    Swin attention) so reading it is one chunk, not twenty
-    sub-ops.
-  \item \emph{Two or three new primitives} are reserved for
-    architectures that genuinely combine multiple novel idioms ---
-    DETR (\texttt{.transformerDecoder} + \texttt{.detrHeads}),
-    DenseNet (\texttt{.denseBlock} + \texttt{.transitionLayer}),
-    Stable Diffusion (\texttt{.unetDown} + \texttt{.unetUp} +
-    \texttt{.transformerDecoder}). At most three; if you'd need
-    more, the architecture probably warranted its own chapter.
-\end{itemize}
+\textbf{The data.} PlantVillage (Hughes \& Salath\'e 2015; Mohanty, Hughes
+\& Salath\'e 2016; CC~BY-SA~3.0) is $54{,}305$ photographs of single picked
+leaves laid on a gray background in a laboratory: 38 classes over 14 crops
+--- apple scab, tomato early blight, corn rust, grape black rot, and the
+healthy leaf of each crop. Published classifiers score $99$--$99.7\%$ on a
+random split of it. PlantDoc (Singh et al.\ 2020; CC~BY~4.0) is $2{,}578$
+photographs of the same crops and diseases taken where they grow --- leaves
+on the plant, several per frame, soil and sky behind them, phone lighting
+--- in 28 classes that all map onto PlantVillage's; those are the counts of the
+GitHub release \texttt{download\_plant.sh} fetches and checks, where the paper
+reports $2{,}598$ in 27. The net here is
+Chapter~\ref{chap:residual}'s ResNet-34 from the ImageNet weights of
+Chapter~\ref{chap:imagenet}, with a 38-way head, ten epochs on PlantVillage, forty minutes on one card
+(\texttt{demos/MainPlantLeaf.lean}, \texttt{plant-leaf}; \texttt{runs/2026-09-17-plant/}); PlantDoc
+is never seen in training except by the three field-label rows of
+Table~\ref{tab:plantvillage_results}, which
+learn from it five-fold and are scored only on field images they did not
+train on. (A near-duplicate audit of PlantVillage finds almost none, and the
+maintainers' own leaf-grouped split gives the same number as a random one;
+whatever the lab number hides, it is not a repeated frame.)
 
-The count is against Part~1 in every entry, so each entry reads on its
-own.
-Formalizing every sub-op of every modern architecture is a goal this book
-does not attempt. Figure~\ref{fig:operation_inventory} is the
-inventory.
+\begin{table}[H]
+\centering
+\caption{Accuracy on the PlantVillage test split and on the PlantDoc field photographs.}
+\label{tab:plantvillage_results}
+\small
+\begin{tabular}{l c c p{3.9cm}}
+\hline
+& PlantVillage test & PlantDoc, all $2{,}578$ & \\
+\hline
+\textbf{ResNet-34, ImageNet prefix}, 3 seeds & \textbf{99.57} $\pm$ 0.06 & \textbf{17.80} $\pm$ 1.77 & the demo \\
+\quad the same, random split & 99.72 & 16.56 & the papers' split \\
+\quad the same, from scratch & 99.07 & 11.60 & what ImageNet adds \\
++ leaves on Imagenette backgrounds, 3 seeds & 99.44 $\pm$ 0.15 & \textbf{21.48} $\pm$ 1.25 & the diagnosis, attacked \\
++ photometric/geometric augmentation & 99.62 & 19.24 & the modern recipe \\
++ 250 field labels, five-fold & --- & 22.69 & about nine per class \\
++ all field labels, five-fold & --- & 45.00 & $2{,}062$ per fold \\
++ backgrounds, then 250 / all field labels & --- & 26.57 / 42.05 & stack at few labels only \\
+published, PlantVillage random split & 99.35 & --- & Mohanty et al.\ 2016 \\
+published, on images from elsewhere & --- & $\approx 31$ & Mohanty et al.\ 2016 \\
+\hline
+\end{tabular}
+\end{table}
+
+\noindent \textbf{The first two columns are the result.} The net that
+scores $99.6\%$ in the laboratory scores $18\%$ in the field ($2{,}578$
+images, 28 classes, chance $3.6\%$). Nothing was wrong with the training;
+the distribution was. The rest of the section asks the net what it learned,
+with three instruments that need only the trained weights and the leaf mask
+PlantVillage ships with every image. Table~\ref{tab:plantvillage_probes} is
+what they find.
+
+\begin{table}[H]
+\centering
+\caption{What the PlantVillage net responds to: edited test leaves and two explainers, for the base net and the net trained with backgrounds. The black-background cell is the one that moves with the seed; it lists the three seeds behind its mean.}
+\label{tab:plantvillage_probes}
+\small
+\begin{tabular}{l c c}
+\hline
+What the trained net is asked, PlantVillage test ($10{,}709$) & base & + backgrounds \\
+\hline
+the test leaves as photographed & 99.6 & 99.4 \\
+the same leaves on a black background & \textbf{60} (49, 59, 72) & \textbf{96} \\
+the leaf on its own median background color & 94 & 99 \\
+the background only, leaf filled with that color (chance 2.6) & \textbf{25} & 14 \\
+a flat image of that color and nothing else & 4.4 & 2.6 \\
+\hline
+Shapley value: share of the class evidence due to the leaf & 85\% & 96\% \\
+Shapley value: images where the background helps & 88\% & 71\% \\
+class-activation map: share of the map inside the leaf (uniform map: 59\%) & 71\% & 79\% \\
+\hline
+\end{tabular}
+\end{table}
+
+\noindent The upper rows are counterfactuals: the same test leaves, edited.
+The lower rows are the two explainers. The class-activation map is the
+usual heat map --- the class's weights applied to the last feature map ---
+and the number is how much of its heat falls inside the leaf. The Shapley
+value treats the image as a game with two players, the leaf and the
+background, and asks how much of the class score each is responsible for;
+with two players it is exact from four forward passes (the image, the leaf
+alone, the background alone, neither), and the two shares add up to the
+whole score. Both explainers say the same reassuring thing: the evidence is
+mostly the leaf, $85\%$ of the Shapley share and $71\%$ of the map. The counterfactuals say otherwise. Put the same leaf
+on black and the net loses forty points --- 28 to 51, by the seed; show it the background with the
+leaf painted out and it is right one time in four; show it a flat rectangle
+of the background's color and it still beats chance. The background
+helps in nine images out of ten, a little each time. A map of where
+the evidence is heaviest does not say what the net cannot do without.
+Figure~\ref{fig:plant_lab_to_field} is four test leaves under the maps, in the
+laboratory and in the field.
 
 \begin{figure}[H]
 \centering
-\begin{tikzpicture}[scale=0.9277, transform shape,
-  font=\sffamily,
-  chip/.style = {draw, rounded corners=2pt, align=center, minimum height=0.46cm, minimum width=2.0cm, font=\sffamily\scriptsize, inner sep=1pt},
-  cOr/.style  = {chip, draw=orange!65!black, fill=orange!12},
-  cGy/.style  = {chip, draw=gray!60!black,   fill=gray!10},
-  cTe/.style  = {chip, draw=teal!60!black,   fill=teal!10},
-  cBr/.style  = {chip, draw=brown!60!black,  fill=brown!12},
-  cVi/.style  = {chip, draw=violet!60!black, fill=violet!10},
-  cRd/.style  = {chip, draw=red!55!black,    fill=red!10},
-  catlbl/.style = {font=\sffamily\bfseries\footnotesize, align=right, anchor=east},
-  hdr/.style  = {font=\sffamily\bfseries\small, align=center},
-  emptylbl/.style = {font=\sffamily\scriptsize\itshape, gray!55!black, anchor=west},
-  band/.style = {gray!30, line width=0.4pt},
-]
-% wrapping row of chips (3 per row): #1 colorstyle  #2 x0  #3 y0  #4 comma list
-\newcommand{\opchiprow}[4]{%
-  \foreach \lbl [count=\i from 0] in {#4}{%
-    \pgfmathtruncatemacro\col{mod(\i,3)}%
-    \pgfmathtruncatemacro\rw{int(\i/3)}%
-    \pgfmathsetmacro\cx{#2 + \col*2.25}%
-    \pgfmathsetmacro\cy{#3 - \rw*0.6}%
-    \node[#1] at (\cx,\cy) {\lbl};%
-  }%
-}
-% Part-1 variant: each item is "label/status"; stamps a build-order dot.
-\newcommand{\opchiprowD}[4]{%
-  \foreach \lbl/\st [count=\i from 0] in {#4}{%
-    \pgfmathtruncatemacro\col{mod(\i,3)}%
-    \pgfmathtruncatemacro\rw{int(\i/3)}%
-    \pgfmathsetmacro\cx{#2 + \col*2.25}%
-    \pgfmathsetmacro\cy{#3 - \rw*0.6}%
-    \node[#1] at (\cx,\cy) {\lbl};%
-    \path[fill,dot\st] ({\cx+0.9},{\cy+0.155}) circle (0.082);%
-    \draw[black!45, line width=0.25pt] ({\cx+0.9},{\cy+0.155}) circle (0.082);%
-  }%
-}
-\colorlet{dotg}{green!60!black}\colorlet{doty}{yellow!82!orange}\colorlet{dotr}{red!72!black}
-\def\PA{3.35}\def\PB{10.1}
-\node[font=\sffamily\bfseries\normalsize] at (8.7,0.95) {Operation inventory --- verified spine vs.\ bestiary primitives};
-\node[hdr] at (5.6,0.25)  {PART 1 --- Verified spine\\\footnotesize MLP $\to$ ViT (ch~\ref{chap:tensor}--\ref{chap:attention})};
-\node[hdr] at (12.35,0.25) {PART 2 --- Bestiary primitives\\\footnotesize ch~\ref{chap:bestiary} (bundled blocks)};
-\draw[gray!55, line width=0.8pt] (9.05,0.55) -- (9.05,-12.3);
-\node[catlbl] at (2.15,-1.1) {Dense /\\linear};
-\opchiprowD{cOr}{\PA}{-1.1}{dense/g}
-\opchiprow{cOr}{\PB}{-1.1}{detrHeads, nerfMLP}
-\draw[band] (0,-1.65) -- (15.7,-1.65);
-\node[catlbl] at (2.15,-2.3) {Activation};
-\opchiprowD{cGy}{\PA}{-2.0}{relu/g, softmax-CE/g, relu6/y, sigmoid/y, SiLU (swish)/y, gelu/r}
-\node[emptylbl] at (\PB,-2.3) {--- recomposes Part 1 (zero new ops)};
-\draw[band] (0,-3.15) -- (15.7,-3.15);
-\node[catlbl] at (2.15,-3.8) {Convolution};
-\opchiprowD{cOr}{\PA}{-3.5}{conv2d/g, convBn/g, depthwise/y, $1{\times}1$ conv/g}
-\opchiprow{cOr}{\PB}{-3.5}{sepConv, darknet}
-\draw[band] (0,-4.65) -- (15.7,-4.65);
-\node[catlbl] at (2.15,-5.6) {Norm $\cdot$ pool\\reshape $\cdot$ embed};
-\opchiprowD{cTe}{\PA}{-5.0}{batchNorm/g, maxPool/g, globalAvgPool/g, flatten/g, layerNorm/r, patchEmbed/r}
-\opchiprow{cTe}{\PB}{-5.0}{patchMerge, transition, posEncode, pairTile}
-\draw[band] (0,-6.75) -- (15.7,-6.75);
-\node[catlbl] at (2.15,-7.7) {Residual\\skip $\cdot$ merge};
-\opchiprowD{cBr}{\PA}{-7.1}{residual/g, invResidual/y, layerScale/r}
-\opchiprow{cBr}{\PB}{-7.1}{denseBlock, cspBlock, fpn, fpnDetect, unetDown, unetUp}
-\draw[band] (0,-8.85) -- (15.7,-8.85);
-\node[catlbl] at (2.15,-9.5) {Multi-branch\\parallel};
-\opchiprowD{cVi}{\PA}{-9.2}{squeeze-excite/y}
-\opchiprow{cVi}{\PB}{-9.2}{inception, fire, aspp, shuffle, shuffleV2}
-\draw[band] (0,-10.35) -- (15.7,-10.35);
-\node[catlbl] at (2.15,-11.0) {Attention $\cdot$ transf.\\sequence};
-\opchiprowD{cRd}{\PA}{-10.7}{MHSA/r, SDPA/r, tfEncoder/r}
-\opchiprow{cRd}{\PB}{-10.7}{swin, tfDecoder, mobileViT, mamba, waveNet, evoformer, structure}
-\node[font=\sffamily\scriptsize\itshape, gray!55!black, anchor=west] at (0,-12.8)
-  {box color $=$ op-type (orange weights $\cdot$ gray activation $\cdot$ teal norm/reshape $\cdot$ brown skip $\cdot$ violet multi-branch $\cdot$ red attention) \quad column $=$ Part 1 vs Part 2};
-\node[font=\sffamily\bfseries\scriptsize, anchor=west] at (0,-13.35) {Part-1 dot $=$ first appears by:};
-\path[fill,dotg] (0.6,-13.95) circle (0.082); \draw[black!45,line width=0.25pt] (0.6,-13.95) circle (0.082);
-\node[font=\sffamily\scriptsize, anchor=west] at (0.77,-13.95) {ResNet-34 (ch~\ref{chap:calculus}--\ref{chap:residual})};
-\path[fill,doty] (5.3,-13.95) circle (0.082); \draw[black!45,line width=0.25pt] (5.3,-13.95) circle (0.082);
-\node[font=\sffamily\scriptsize, anchor=west] at (5.47,-13.95) {MobileNetV2 $\to$ EfficientNet (ch~\ref{chap:depthwise}--\ref{chap:se})};
-\path[fill,dotr] (10.9,-13.95) circle (0.082); \draw[black!45,line width=0.25pt] (10.9,-13.95) circle (0.082);
-\node[font=\sffamily\scriptsize, anchor=west] at (11.07,-13.95) {ConvNeXt $\to$ ViT (ch~\ref{chap:layernorm}--\ref{chap:attention})};
-\end{tikzpicture}%
-\caption{The operations of the verified spine (Chapters~\ref{chap:calculus}--\ref{chap:attention}) against the primitives the bestiary adds.}
-\label{fig:operation_inventory}
+\includegraphics[width=\textwidth]{demos/plant_lab_to_field.png}
+\caption{(a) Four PlantVillage test leaves --- tomato early blight, corn
+leaf blight, apple scab, grape black rot --- with the class-activation map
+and the Shapley map of the base net, and the map after the background fix;
+under each map, the share of it inside the leaf. The heat is on the
+lesions. (b) The same four diseases in PlantDoc field photographs the base
+net misreads, with the map and the prediction of the base net, the
+background-fixed net, and the net after field labels. (c) What the
+background fix trains on: a training leaf and the same leaf pasted onto an
+unrelated photograph.}
+\label{fig:plant_lab_to_field}
 \end{figure}
 
-\section{The bestiary's \texttt{Layer} primitives}
+\noindent \textbf{The fixes.} Pasting every training leaf onto an unrelated
+photograph (the composites of panel c) attacks exactly what the table
+found, and repairs it: the leaves on black go from $60\%$ to $96\%$, the
+background alone falls toward chance, the leaf's Shapley share rises to
+$96\%$. In the field it gains three and a half points, $17.8 \pm 1.8$ to
+$21.5 \pm 1.3$ over three seeds each. Stronger augmentation --- color,
+rotation, erasing --- changes none of the diagnostics and stays inside the
+seed noise. Field labels are what work: nine per class gain five points, all
+two thousand gain twenty-seven, and the two fixes stack only while labels are
+scarce. The laboratory artifact is real and removable, and removing it is
+not what gets the net into the field.
+
+\medskip\noindent What this classifier is not: a diagnosis. It reads one
+leaf at one moment --- no severity, no spread across a field, no symptom
+before the lesion shows --- and the number for even that, on a
+photograph a grower would take, is the right-hand column.
+
+\section{The layers the demos add}
 \label{sec:bestiary_primitives}
 
-The bestiary adds twenty-six \texttt{Layer} constructors. The two
-plain ones, \texttt{.separableConv} (Xception, QANet) and
-\texttt{.fireModule} (SqueezeNet), are described in their entries; the
-twenty-four bundled ones are defined here. Four of these are codegen-backed:
-\texttt{.unetUp}, which the segmentation demo's decoder trains through,
-\texttt{.unetDown} beside it in the diffusion demo, \texttt{.fpnDetect}, the
-detection demos' head, and \texttt{.pairTile}, the structure demo's stem; the
-rest have no emitter, the reference codegen refuses a spec that contains one,
-and their goal is pedagogical shape and parameter accounting, not training
-runs.
-
-\begin{definition}[Inception module]
-  \label{layer:inceptionModule}
-  \lean{Layer.inceptionModule}
-  \leanok
-  The GoogLeNet parallel-branch module (Szegedy et al.\ 2014). Four
-  branches computed in parallel: 1$\times$1 conv (b1 channels); 1$\times$1
-  reduce then 3$\times$3 (b2); 1$\times$1 reduce then 5$\times$5 (b3);
-  3$\times$3 maxPool then 1$\times$1 (b4). Concat along channels for
-  \texttt{b1 + b2 + b3 + b4} outputs. The 1$\times$1 dimension reducers on
-  branches 2 and 3 are the paper's trick --- they make the expensive
-  3$\times$3 and 5$\times$5 convs operate on reduced channel counts.
-  Signature: \texttt{inceptionModule (ic b1out b2reduce b2out b3reduce b3out b4out : Nat)}.
-\end{definition}
-
-\begin{definition}[DenseNet dense block]
-  \label{layer:denseBlock}
-  \lean{Layer.denseBlock}
-  \leanok
-  DenseNet's bundled dense block (Huang et al.\ 2017). \texttt{nLayers}
-  BN-ReLU-1$\times$1-BN-ReLU-3$\times$3 sub-stacks, each adding
-  \texttt{growthRate} channels to the running concatenation of
-  preceding outputs. Input has \texttt{ic} channels; output has
-  \texttt{ic + nLayers $\cdot$ growthRate}. Bundled because each
-  sub-layer reads a growing concat of all preceding sub-layers,
-  which doesn't fit a linear NetSpec at sub-layer granularity.
-  Signature: \texttt{denseBlock (ic growthRate nLayers : Nat)}.
-\end{definition}
-
-\begin{definition}[DenseNet transition layer]
-  \label{layer:transitionLayer}
-  \lean{Layer.transitionLayer}
-  \leanok
-  Inter-block downsample for DenseNet. BN + 1$\times$1 conv
-  (\texttt{ic $\to$ oc}) + 2$\times$2 average-pool stride 2.
-  Halves spatial resolution and (typically) halves channel count
-  via the 1$\times$1 conv to compress feature reuse between dense
-  blocks. Signature: \texttt{transitionLayer (ic oc : Nat)}.
-\end{definition}
-
-\begin{definition}[ShuffleNet v1 stage]
-  \label{layer:shuffleBlock}
-  \lean{Layer.shuffleBlock}
-  \leanok
-  Grouped 1$\times$1 conv + channel-shuffle permutation + 3$\times$3
-  depthwise + grouped 1$\times$1 conv, for \texttt{nUnits} units
-  (first downsampling, rest residual). The shuffle is parameter-free;
-  grouping reduces 1$\times$1 cost by $g$. Signature:
-  \texttt{shuffleBlock (ic oc groups nUnits : Nat)}.
-\end{definition}
-
-\begin{definition}[ShuffleNet v2 stage]
-  \label{layer:shuffleV2Block}
-  \lean{Layer.shuffleV2Block}
-  \leanok
-  \texttt{nUnits} v2 units (Ma et al.\ 2018). Basic unit (stride 1):
-  channel-split $[X_1, X_2]$, leave $X_1$ alone, run $X_2$ through
-  $1\times 1 \to 3\times 3$ DW $\to 1\times 1$ at half-width, concat, then
-  channel-shuffle. Downsample unit (stride 2): both branches see the
-  full input; left does DW-3$\times$3-stride-2 $+$ 1$\times$1, right does
-  1$\times$1 $+$ DW-3$\times$3-stride-2 $+$ 1$\times$1; concat doubles
-  channels. v2 throws out v1's grouped 1$\times$1 convs (G2) and
-  skip-add (G4) per the paper's practical guidelines. Signature:
-  \texttt{shuffleV2Block (ic oc nUnits : Nat)}.
-\end{definition}
-
-\begin{definition}[MobileViT block]
-  \label{layer:mobileVitBlock}
-  \lean{Layer.mobileVitBlock}
-  \leanok
-  Hybrid local-conv + patch-level transformer (Mehta \& Rastegari
-  2022). Local 3$\times$3 conv $\to$ 1$\times$1 projection to transformer
-  dim $\to$ unfold into patches $\to$ $L$ transformer blocks across
-  patches $\to$ fold back $\to$ 1$\times$1 projection back $\to$ concat
-  with input $\to$ 3$\times$3 fusion. Signature:
-  \texttt{mobileVitBlock (ic dim heads mlpDim nTxBlocks : Nat)}.
-  The unfold/fold operations are \texttt{pdiv\_reindex}-style shape
-  transformations; all the genuinely new math is already covered by
-  the transformer proof chapter.
-\end{definition}
-
-\begin{definition}[Swin Transformer stage]
-  \label{layer:swinStage}
-  \lean{Layer.swinStage}
-  \leanok
-  Windowed multi-head self-attention at fixed spatial resolution (Liu
-  et al.\ 2021). Signature:
-  \texttt{swinStage (dim heads mlpDim windowSize nBlocks : Nat)}. Internal
-  blocks alternate W-MSA and SW-MSA (shifted-window) to let information
-  cross window boundaries.
-\end{definition}
-
-\begin{definition}[Patch merging]
-  \label{layer:patchMerging}
-  \lean{Layer.patchMerging}
-  \leanok
-  Swin's 2$\times$2 spatial downsample + linear channel projection
-  (\texttt{inDim $\to$ outDim}). Transformer-side analog of a stride-2
-  conv.
-\end{definition}
-
-\begin{definition}[Darknet residual block]
-  \label{layer:darknetBlock}
-  \lean{Layer.darknetBlock}
-  \leanok
-  YOLOv3's Darknet-53 residual stack (Redmon \& Farhadi 2018).
-  \texttt{nBlocks} residual blocks at fixed \texttt{channels}, each
-  being 1$\times$1 conv ($c \to c/2$) $+$ 3$\times$3 conv ($c/2 \to c$)
-  $+$ residual add. At equal width, heavier than a ResNet bottleneck
-  ($5c^2$ against about $c^2$) and lighter than a ResNet-18 basic block
-  ($18c^2$). Signature:
-  \texttt{darknetBlock (channels nBlocks : Nat)}.
-\end{definition}
-
-\begin{definition}[Cross-Stage Partial block]
-  \label{layer:cspBlock}
-  \lean{Layer.cspBlock}
-  \leanok
-  CSP (Wang et al.\ 2019), used by YOLOv4 onward. Splits input into two
-  halves, processes one half through a stack of residual blocks, then
-  concatenates with the untouched half and 1$\times$1-projects to
-  \texttt{oc}. The specific inner block varies across YOLO versions (C3
-  in v5, C2f in v8, C3k2 in v11); this primitive approximates all three
-  at the same abstraction level. Signature:
-  \texttt{cspBlock (ic oc nBlocks : Nat)}.
-\end{definition}
-
-\begin{definition}[Feature Pyramid Network]
-  \label{layer:fpnModule}
-  \lean{Layer.fpnModule}
-  \leanok
-  Lin et al.\ 2017. Takes the four stage outputs of a CNN backbone
-  (channels \texttt{c2}/\texttt{c3}/\texttt{c4}/\texttt{c5} at strides
-  $4/8/16/32$), projects each to \texttt{target} channels with a
-  $1\times 1$ lateral conv, merges them top-down (upsample-2$\times$
-  then elementwise add), and applies a $3\times 3$ smoothing conv at
-  each merged level. Output: four feature maps, each
-  \texttt{target}-wide, at the original spatial resolutions. Bundled
-  because the cross-scale add doesn't fit a linear NetSpec. Standard
-  kit in 2-stage detectors (Mask R-CNN, Cascade R-CNN) and
-  single-stage detectors (RetinaNet). Signature:
-  \texttt{fpnModule (c2 c3 c4 c5 target : Nat)}.
-\end{definition}
+The plant demo needed nothing Part~1 had not proved. The rest of this
+part trains through the Part~1 layers and five more.
+Four of the five have their own emitter: \texttt{.fpnDetect}, the
+detection demos' head; \texttt{.unetUp}, which the segmentation demo's
+decoder trains through, and \texttt{.unetDown} beside it in the diffusion
+demo; and \texttt{.pairTile}, the structure demo's stem. The fifth,
+\texttt{.positionalEncoding}, has no parameters. Each is a new name and
+not a new rule: its backward is built from the rules of
+Chapter~\ref{chap:calculus}. The repository's \texttt{Bestiary/} directory
+carries forty-six further architectures written as specs in the same
+vocabulary, from U-Net to Mamba to Stable Diffusion; they are not
+trained and not described here.
 
 \begin{definition}[FPN detection head]
   \label{layer:fpnDetect}
@@ -16312,26 +16167,6 @@ runs.
   Codegen-backed, forward and backward: the cross-scale join is the one
   place a linear \texttt{NetSpec} reaches back to earlier layers, and the
   emitter owns it. Signature: \texttt{fpnDetect (oc c3 c4 c5 g5 A tower : Nat)}.
-\end{definition}
-
-\begin{definition}[Transformer decoder (DETR-style)]
-  \label{layer:transformerDecoder}
-  \lean{Layer.transformerDecoder}
-  \leanok
-  \texttt{nBlocks} blocks of self-attention over
-  \texttt{nQueries} learned object queries + cross-attention against an
-  encoder output + FFN. The query embedding is part of the layer's
-  parameters. Signature:
-  \texttt{transformerDecoder (dim heads mlpDim nBlocks nQueries : Nat)}.
-\end{definition}
-
-\begin{definition}[DETR prediction heads]
-  \label{layer:detrHeads}
-  \lean{Layer.detrHeads}
-  \leanok
-  Per-query class head (linear \texttt{dim $\to$ nClasses+1} with the
-  ``no object'' slot) + box head (3-layer MLP to 4 scalars
-  \texttt{(cx, cy, w, h)}). Signature: \texttt{detrHeads (dim nClasses : Nat)}.
 \end{definition}
 
 \begin{definition}[UNet encoder stage]
@@ -16371,49 +16206,6 @@ runs.
   (pairIn : Nat := 0)}.
 \end{definition}
 
-\begin{definition}[Atrous Spatial Pyramid Pooling]
-  \label{layer:asppModule}
-  \lean{Layer.asppModule}
-  \leanok
-  DeepLab v3+'s defining module (Chen et al.\ 2018). Five parallel
-  branches emitting \texttt{oc} channels each: (1) 1$\times$1 conv, (2--4)
-  3$\times$3 atrous convs at dilation rates 6 / 12 / 18, (5) global avg-pool
-  + 1$\times$1 conv + bilinear upsample. Concatenate, then a 1$\times$1
-  fusion conv back to \texttt{oc}. All branches include BN + ReLU.
-  Atrous rates widen the effective receptive field without changing
-  param count; the pool branch supplies image-level context. Signature:
-  \texttt{asppModule (ic oc : Nat)}.
-\end{definition}
-
-\begin{definition}[Mamba block]
-  \label{layer:mambaBlock}
-  \lean{Layer.mambaBlock}
-  \leanok
-  Selective state-space block in the S6 formulation (Gu \& Dao 2023).
-  Signature: \texttt{mambaBlock (dim stateSize expand nBlocks : Nat)}.
-  Bundles RMSNorm + linear expand + depthwise 1D conv + SiLU +
-  selective-scan SSM + gated product + output projection, for
-  \texttt{nBlocks} stacked layers. The selective scan is the one new
-  piece; everything else could be decomposed to existing layers if
-  we cared to unpack the bundle.
-\end{definition}
-
-\begin{definition}[WaveNet block]
-  \label{layer:waveNetBlock}
-  \lean{Layer.waveNetBlock}
-  \leanok
-  One stack of \texttt{nLayers} dilated causal residual blocks with
-  doubling dilation rates $2^0, 2^1, \ldots, 2^{\texttt{nLayers}-1}$
-  (van den Oord et al.\ 2016). Each block: dilated 2-tap causal conv
-  $\to$ gated activation $\tanh(\text{filter}) \odot \sigma(\text{gate})$
-  $\to$ 1$\times$1 project back to \texttt{residualCh} (residual path) +
-  1$\times$1 skip projection to \texttt{skipCh}. Skip outputs across
-  blocks are summed into the final head. Signature:
-  \texttt{waveNetBlock (residualCh skipCh nLayers : Nat)}. Output
-  channels are \texttt{skipCh}: bestiary convention picks the skip path
-  as the "forward" output since it's what feeds the final classifier.
-\end{definition}
-
 \begin{definition}[Positional encoding]
   \label{layer:positionalEncoding}
   \lean{Layer.positionalEncoding}
@@ -16427,727 +16219,12 @@ runs.
   \texttt{positionalEncoding (inputDim numFrequencies : Nat)}.
 \end{definition}
 
-\begin{definition}[NeRF MLP core]
-  \label{layer:nerfMLP}
-  \lean{Layer.nerfMLP}
-  \leanok
-  The whole NeRF network (Mildenhall et al.\ 2020) bundled as one
-  primitive: 8 hidden ReLU-FC layers of \texttt{hiddenDim}, mid-skip
-  concatenating $\gamma(x)$ at layer 5, dual output heads
-  (1-dim volume density $\sigma$ + 3-dim RGB via a direction-conditioned
-  branch). Under 600K parameters at the canonical config. Signature:
-  \texttt{nerfMLP (encodedPosDim encodedDirDim hiddenDim : Nat)}.
-\end{definition}
-
-\begin{definition}[Evoformer block (AlphaFold 2)]
-  \label{layer:evoformerBlock}
-  \lean{Layer.evoformerBlock}
-  \leanok
-  Dual-representation (MSA + pair) joint update: MSA row-attention with
-  pair bias + MSA column-attention + MSA transition +
-  outer-product-mean ($\to$ pair) + triangle multiplicative (outgoing,
-  incoming) + triangle self-attention (starting node, ending node) +
-  pair transition. Signature:
-  \texttt{evoformerBlock (msaChannels pairChannels nBlocks : Nat)}.
-  The triangulation-aware operations are the key inductive bias.
-\end{definition}
-
-\begin{definition}[Structure Module (AlphaFold 2)]
-  \label{layer:structureModule}
-  \lean{Layer.structureModule}
-  \leanok
-  Recurrent Invariant Point Attention + backbone frame update +
-  side-chain $\chi$-angle prediction. \textbf{Weights shared across
-  \texttt{nBlocks} rounds} --- param count does not multiply by
-  \texttt{nBlocks}. Signature:
-  \texttt{structureModule (singleChannels pairChannels nBlocks : Nat)}.
-\end{definition}
-
-\medskip\noindent That is the kit: twenty-four names, and none of them a
-new rule. Four are backed by codegen and train in the demos that follow. The
-rest are shapes, the vocabulary the catalog entries are written in. The next
-three chapters put both to work.
-
-\chapter{The chapter nets at work}
-\label{chap:bestiary_nets}
-
-The entries are grouped by task domain, over three chapters. This one is
-recognition: the chapter nets on pictures, at real-world scale and then on
-real problems --- classification backbones first, where every layer is one
-Part~1 proved, then detection, inspection, sign language, leaves, satellite
-chips and tumors, each with a dataset, the field's own baseline to beat, and beside
-the demo the architectures that field uses. Chapter~\ref{chap:bestiary_beyond}
-leaves recognition behind, and Chapter~\ref{chap:bestiary_games} plays games
-against their exact solutions.
-
-\section{Vision classifiers}
-
-Image-classification backbones built out of conv / pool / batch-norm /
-residual / attention / patch-embed --- the exact layer kit VJP'd in
-Part~1. If a chapter of Part~1 proved it, an entry of this section puts
-it to work.
-
-\subsection*{LeNet (\texttt{Bestiary/LeNet.lean})}
-\emph{Zero} new primitives --- just \texttt{conv2d} $+$ \texttt{maxPool}
-$+$ \texttt{dense}. The 1998 original (LeCun et al.\ 1998,
-\href{http://yann.lecun.com/exdb/publis/pdf/lecun-98.pdf}{IEEE 1998}).
-Variants: LeNet-5 (61K params,
-the canonical CNN) and LeNet-300-100 (266K params, pure-MLP baseline).
-Historical importance; still the ground-truth pattern every later CNN
-builds on.
-
-\begin{verbatim}
-def leNet5 : NetSpec where
-  name   := "LeNet-5"
-  imageH := 32
-  imageW := 32
-  layers := [
-    .conv2d 1 6 5 .valid .relu,           -- 32×32 → 28×28
-    .maxPool 2 2,                         -- 28×28 → 14×14
-    .conv2d 6 16 5 .valid .relu,          -- 14×14 → 10×10
-    .maxPool 2 2,                         -- 10×10 → 5×5
-    .flatten,
-    .dense (16 * 5 * 5) 120 .relu,        -- 400 → 120
-    .dense 120 84 .relu,
-    .dense 84 10 .identity                -- 10-class MNIST output
-  ]
-\end{verbatim}
-
-\subsection*{AlexNet (\texttt{Bestiary/AlexNet.lean})}
-\emph{Zero} new primitives --- five convs, three FCs, pools. The 2012
-ImageNet winner that restarted modern deep learning (Krizhevsky et al.\ 2012,
-\href{https://papers.nips.cc/paper_files/paper/2012/hash/c399862d3b9d6b76c8436e924a68c45b-Abstract.html}{NeurIPS 2012}). Variants:
-AlexNet (62M against the paper's 60M; the first FC's fan-in is pinned to the
-paper's $6 \cdot 6 \cdot 256$, while the spec's own body ends at $7 \times 7$) + tiny CIFAR fixture. $\sim$58M of
-the 62M are in the three FC layers, which is precisely why every
-post-2015 CNN dropped FC stacks for \texttt{globalAvgPool} + one final
-dense. LRN is omitted (replaced in the field by BatchNorm in 2015);
-dropout is training-time only.
-
-Krizhevsky trained on two GTX 580 cards (3 GB each) for $\sim$6 days;
-the two-tower model is a hardware constraint, not a design choice.
-The winning submission averaged seven convnets, each with 10-crop
-test-time averaging.
-
-\begin{verbatim}
-def alexNet : NetSpec where
-  name   := "AlexNet (Krizhevsky 2012)"
-  imageH := 227
-  imageW := 227
-  layers := [
-    .convBn 3 96 11 4 .same,              -- 11×11 stride 4
-    .maxPool 2 2,                         -- 3×3 stride 2 in paper
-    .conv2d 96 256 5 .same .relu,
-    .maxPool 2 2,
-    .conv2d 256 384 3 .same .relu,
-    .conv2d 384 384 3 .same .relu,
-    .conv2d 384 256 3 .same .relu,
-    .maxPool 2 2,
-    .flatten,
-    .dense (6 * 6 * 256) 4096 .relu,      -- 38M of the 62M; the three FCs hold 58M
-    .dense 4096 4096 .relu,
-    .dense 4096 1000 .identity
-  ]
-\end{verbatim}
-
-\subsection*{VGG (\texttt{Bestiary/VGG.lean})}
-\emph{Zero} new primitives --- pure stacks of $3\times 3$ convs +
-max-pool + a heavy dense head. VGG (Simonyan \& Zisserman 2014,
-\href{https://arxiv.org/abs/1409.1556}{arXiv:1409.1556}) was the
-deep-CNN era's reference architecture for two years between AlexNet
-and ResNet. Its design philosophy reduced to one rule: ``always use
-$3\times 3$ kernels and add depth.'' Two stacked $3\times 3$s cover
-the receptive field of a $5\times 5$ with $\sim$30\% fewer params
-and an extra nonlinearity in the middle; three stacked $3\times 3$s
-match a $7\times 7$. The whole architecture is just that
-trick repeated.
-
-Table~\ref{tab:bestiary_vgg} is all four paper variants.
-
-\begin{table}[H]
-\centering
-\caption{The four VGG variants: convolutions per stage and parameter count.}
-\label{tab:bestiary_vgg}
-\begin{tabular}{l c r}
-\hline
-Name    & Per-stage convs    & Params \\
-\hline
-VGG-11  & (1, 1, 2, 2, 2)    & 132.9M \\
-VGG-13  & (2, 2, 2, 2, 2)    & 133.0M \\
-VGG-16  & (2, 2, 3, 3, 3)    & 138.4M \\
-VGG-19  & (2, 2, 4, 4, 4)    & 143.7M \\
-\hline
-\end{tabular}
-\end{table}
-
-All paper-exact. The big numbers come almost entirely from the FC
-head: the first dense layer alone ($7\times 7\times 512 \to 4096$)
-is $\sim$102M of the 138M for VGG-16.
-
-\begin{verbatim}
-def vgg16 : NetSpec where
-  name   := "VGG-16"
-  imageH := 224
-  imageW := 224
-  layers := [
-    .conv2d 3 64 3 .same .relu, .conv2d 64 64 3 .same .relu,    .maxPool 2 2,
-    .conv2d 64 128 3 .same .relu, .conv2d 128 128 3 .same .relu, .maxPool 2 2,
-    .conv2d 128 256 3 .same .relu, .conv2d 256 256 3 .same .relu,
-    .conv2d 256 256 3 .same .relu,                              .maxPool 2 2,
-    .conv2d 256 512 3 .same .relu, .conv2d 512 512 3 .same .relu,
-    .conv2d 512 512 3 .same .relu,                              .maxPool 2 2,
-    .conv2d 512 512 3 .same .relu, .conv2d 512 512 3 .same .relu,
-    .conv2d 512 512 3 .same .relu,                              .maxPool 2 2,
-    .flatten,
-    .dense (7 * 7 * 512) 4096 .relu,
-    .dense 4096 4096 .relu,
-    .dense 4096 1000 .identity
-  ]
-\end{verbatim}
-
-VGG-16 / VGG-19 still appear in production today as feature
-extractors (perceptual loss, style transfer) --- the convolutional
-features turn out to encode useful image structure even after the
-classification head fell out of favor.
-
-\subsection*{Highway Networks (\texttt{Bestiary/Highway.lean})}
-\emph{Zero} new math --- the architecture is built entirely from the
-product rule and additive fan-in (Chapter~\ref{chap:calculus}'s
-toolkit) applied to two parallel dense / conv paths, and \emph{zero}
-new primitives: the two paths are the two \texttt{NetSpec}s listed and the
-gate-blend is prose (Srivastava, Greff, Schmidhuber 2015,
-\href{https://arxiv.org/abs/1505.00387}{arXiv:1505.00387}). Variants:
-one highway layer at the paper's width of 50 units, the same layer at
-width 100, tiny.
-
-A two-headed network: a \emph{main path} $H(x)$ (any transformation,
-typically dense $+$ ReLU) and a \emph{transform gate} $T(x)$ (its own
-dense $+$ sigmoid, output in $[0, 1]$). The output blends the two:
-\[
-  y = T(x) \cdot H(x) + \bigl(1 - T(x)\bigr) \cdot x.
-\]
-$T$ learned per element gives the network a continuous knob between
-``pass through'' ($T \to 0$) and ``transform fully'' ($T \to 1$). The
-gradient through the blend is exactly product rule + additive
-fan-in (Theorems~\ref{thm:elemwiseProductHasVJP}, \ref{thm:biPathHasVJP}),
-so no new derivation is needed.
-
-\begin{verbatim}
-def highway50Main : NetSpec where
-  name   := "Highway-50 — main path H(x)"
-  imageH := 1
-  imageW := 1
-  layers := [
-    .dense 50 50 .relu                           -- H(x)
-  ]
-
-def highway50Gate : NetSpec where
-  name   := "Highway-50 — transform gate T(x)"
-  imageH := 1
-  imageW := 1
-  layers := [
-    .dense 50 50 .identity                       -- T(x), sigmoid applied at blend
-  ]
-\end{verbatim}
-
-The pedagogical hook: ResNet (Chapter~\ref{chap:residual}) drops the
-gate altogether and sums both paths, \(y = H(x) + x\). Highway showed in 2015 that
-some kind of bypass made very deep networks trainable; ResNet showed
-seven months later that the gate could be a constant and you'd save the
-parameters. ResNet's gain came from simplifying away $T$, but the underlying
-calculus is identical --- product + additive fan-in either way.
-
-\subsection*{ResNet (\texttt{Bestiary/ResNet.lean})}
-\emph{Zero} new primitives: Chapter~\ref{chap:residual} proves both
-block forms and trains the basic one as ResNet-34, and
-Chapter~\ref{chap:imagenet} trains the bottleneck as ResNet-50, so \texttt{.bottleneckBlock} is a chapter net's primitive
-rather than the bestiary's. This entry catalogs the standard ResNet
-family (He et al.\ 2015,
-\href{https://arxiv.org/abs/1512.03385}{arXiv:1512.03385}). The
-basic-block variants (R18, R34) stack two $3\times 3$ convs per
-residual unit; the bottleneck variants (R50, R101, R152) use
-$1\times 1$ reduce $\to$ $3\times 3$ work $\to$ $1\times 1$ expand
-around a residual skip --- three convs per block instead of two,
-but the expensive $3\times 3$ now runs at $1/4$ the input channels,
-so per-block parameter count actually drops. Table~\ref{tab:bestiary_resnet} is
-the family.
-
-\begin{table}[H]
-\centering
-\caption{The standard ResNet family: block type, blocks per stage and parameter count.}
-\label{tab:bestiary_resnet}
-\begin{tabular}{l l c r}
-\hline
-Name & Block & Stage block counts & Params \\
-\hline
-ResNet-18  & basic      & (2, 2, 2, 2)  & 11.7M (paper 11.7M) \\
-ResNet-34  & basic      & (3, 4, 6, 3)  & 21.8M (paper 21.8M) \\
-ResNet-50  & bottleneck & (3, 4, 6, 3)  & 25.6M (paper 25.6M) \\
-ResNet-101 & bottleneck & (3, 4, 23, 3) & 44.5M (paper 44.5M) \\
-ResNet-152 & bottleneck & (3, 8, 36, 3) & 60.2M (paper 60.2M) \\
-\hline
-\end{tabular}
-\end{table}
-
-All five share the same stem ($7\times 7$ stride-2 conv +
-$3\times 3$ stride-2 max pool), the same 4-stage layout and the same
-GAP + single-FC head; the basic variants run the stages at
-$64 \to 128 \to 256 \to 512$ channels, the bottleneck ones at
-$256 \to 512 \to 1024 \to 2048$. They differ only in block type and
-stage block-counts. The listing is the ImageNet ResNet-50 of
-\texttt{jax/MainResnet50Imagenet.lean}, the spec
-Chapter~\ref{chap:imagenet}'s reference trains; \texttt{Bestiary/ResNet.lean} holds four of the table's five, and ResNet-34 is Chapter~\ref{chap:residual}'s.
-
-\begin{verbatim}
-def resnet50Imagenet : NetSpec where
-  name := "ResNet-50 (ImageNet)"
-  convPadStyle := .symmetric   -- torchvision's 7x7/s2 stem padding, not XLA SAME
-  imageH := 224
-  imageW := 224
-  layers := [
-    .convBn 3 64 7 2 .same,
-    .maxPool 3 2,
-    .bottleneckBlock  64  256 3 1,             -- stage 1: 3 blocks
-    .bottleneckBlock 256  512 4 2,             -- stage 2: 4
-    .bottleneckBlock 512 1024 6 2,             -- stage 3: 6
-    .bottleneckBlock 1024 2048 3 2,            -- stage 4: 3
-    .globalAvgPool,
-    .dense 2048 1000 .identity
-  ]
-\end{verbatim}
-
-The residual chain rule (Theorem~\ref{thm:residualHasVJP}) applies to
-the bottleneck too --- it composes three convolutions instead of two
-inside the branch --- and Chapter~\ref{chap:residual} carries it to the
-full network: Theorem~\ref{thm:resnet50FullHasVJP} is the backward of
-this exact ResNet-50, with its step tie, seal and data-parallel tie
-(Theorems~\ref{thm:resnet50_step_tie}, \ref{thm:resnet50_seal}
-and~\ref{thm:resnet50_sync_tie}) beside ResNet-34's.
-
-\subsection*{WRN (Wide ResNet) (\texttt{Bestiary/WRN.lean})}
-\emph{Zero} new primitives --- the residual block of
-Chapter~\ref{chap:residual}, just widened. Zagoruyko \& Komodakis
-2016 (\href{https://arxiv.org/abs/1605.07146}{arXiv:1605.07146})
-take the ResNet block and turn the depth knob down (40 layers, from
-1000+) and the width knob up (multiply every channel count
-by $k$, typically 2--10). Result: WRN-40-4 matches the 1001-layer ResNet on CIFAR-10/100 with
-fewer parameters and several times faster training, and WRN-28-10
-(36.5M in the paper) beats it. Width turned out to be a more efficient axis to scale than
-depth. Table~\ref{tab:bestiary_wrn} is the variants here.
-
-\begin{table}[H]
-\centering
-\caption{Wide ResNet variants: depth, widening factor and parameter count.}
-\label{tab:bestiary_wrn}
-\begin{tabular}{l c c r}
-\hline
-Name      & Depth & $k$  & Params \\
-\hline
-WRN-28-10 & 28    & 10   & 36.5M  \\
-WRN-40-2  & 40    & 2    &  2.2M  \\
-WRN-22-8  & 22    & 8    & 17.2M  \\
-\hline
-\end{tabular}
-\end{table}
-
-All paper-exact. The \texttt{N-k} naming follows the paper:
-$N$ is depth (must be $6n+4$ for some $n$ to balance the 3-stage
-design), $k$ is the widening factor that multiplies the
-$16 \to 32 \to 64$ channel sequence to $16k \to 32k \to 64k$.
-
-\begin{verbatim}
-def wrn28_10 : NetSpec where
-  name   := "WRN-28-10"
-  imageH := 32
-  imageW := 32
-  layers := [
-    .convBn 3 16 3 1 .same,                   -- stem
-    .residualBlock 16 160 4 1,                -- stage 1: 4 blocks @ 32×32
-    .residualBlock 160 320 4 2,               -- stage 2: 4 blocks @ 16×16
-    .residualBlock 320 640 4 2,               -- stage 3: 4 blocks @ 8×8
-    .globalAvgPool,
-    .dense 640 10 .identity
-  ]
-\end{verbatim}
-
-The paper also adds dropout between the two convs inside each
-residual block, which we omit (static-graph scope --- no per-step
-masks). The dropout-free WRN variant is also reported in the
-paper and lands within $\sim$0.3\% of the dropout one on CIFAR-10.
-
-\subsection*{SqueezeNet (\texttt{Bestiary/SqueezeNet.lean})}
-\emph{One} new primitive (\texttt{.fireModule}). AlexNet-level accuracy in 1.25M params
-via the fire module (Iandola et al.\ 2016,
-\href{https://arxiv.org/abs/1602.07360}{arXiv:1602.07360}): squeeze 1$\times$1 conv followed by parallel
-expand 1$\times$1 + 3$\times$3 convs concatenated. The early
-efficiency-CNN family alongside MobileNet and ShuffleNet.
-Table~\ref{tab:bestiary_squeezenet} is the two versions.
-
-\begin{table}[H]
-\centering
-\caption{SqueezeNet 1.0 and 1.1: stem and parameter count.}
-\label{tab:bestiary_squeezenet}
-\begin{tabular}{l c r}
-\hline
-Name           & Stem               & Params \\
-\hline
-SqueezeNet 1.0 & 7$\times$7 stride 2 (96 ch) & 1.25M \\
-SqueezeNet 1.1 & 3$\times$3 stride 2 (64 ch), earlier downsample & 1.24M \\
-\hline
-\end{tabular}
-\end{table}
-
-Both paper-exact, plus a tiny fixture. SqueezeNet 1.1 is the
-default for downstream use: same accuracy at $\sim$2.4$\times$
-fewer FLOPs.
-
-\begin{verbatim}
-def squeezeNet1_1 : NetSpec where
-  name   := "SqueezeNet 1.1"
-  imageH := 224
-  imageW := 224
-  layers := [
-    .convBn 3 64 3 2 .same,                     -- 3×3 stride-2 stem (vs 1.0's 7×7)
-    .maxPool 2 2,
-    .fireModule 64  16 64  64,                  -- Fire2  → 128
-    .fireModule 128 16 64  64,                  -- Fire3
-    .maxPool 2 2,                               -- earlier downsample
-    .fireModule 128 32 128 128,                 -- Fire4  → 256
-    .fireModule 256 32 128 128,                 -- Fire5
-    .maxPool 2 2,
-    .fireModule 256 48 192 192,                 -- Fire6  → 384
-    .fireModule 384 48 192 192,                 -- Fire7
-    .fireModule 384 64 256 256,                 -- Fire8  → 512
-    .fireModule 512 64 256 256,                 -- Fire9
-    .conv2d 512 1000 1 .same .relu,             -- 1×1 to classes
-    .globalAvgPool                              -- GAP emits 1000 logits
-  ]
-\end{verbatim}
-
-\subsection*{GoogLeNet / Inception v1 (\texttt{Bestiary/Inception.lean})}
-\emph{One} new primitive (Definition~\ref{layer:inceptionModule}). The
-parallel-branch architecture that won ImageNet 2014 (Szegedy et
-al.\ 2014, \href{https://arxiv.org/abs/1409.4842}{arXiv:1409.4842}).
-Three durable contributions, each still standard kit:
-
-\begin{itemize}
-  \item \textbf{1$\times$1 conv as dimension reducer} --- placed
-    before the expensive 3$\times$3 / 5$\times$5 branches, it
-    keeps parallel-branch FLOPs tractable. This is the move every
-    later efficiency-CNN family (MobileNet, EfficientNet, ResNet
-    bottleneck, ShuffleNet) builds on.
-  \item \textbf{Global average pool replaces the FC head}
-    (idea cited from Network-in-Network 2013, popularized here).
-    GoogLeNet's classifier is one \texttt{globalAvgPool $\to$ dense},
-    not VGG's three-stack of 4096-wide FCs --- the same head
-    pattern Chapter~\ref{chap:residual} onward inherits.
-  \item \textbf{Auxiliary classifiers} branched off the middle of
-    the network at training time, providing intermediate gradient
-    signal. A precursor to deep supervision; the bestiary omits
-    them for spec simplicity.
-\end{itemize}
-
-GoogLeNet ships at 7M parameters --- $\sim$$20\times$ smaller
-than VGG-16 at competitive accuracy on ImageNet 2014.
-
-\begin{verbatim}
-def googLeNet : NetSpec where
-  name   := "GoogLeNet (Inception v1)"
-  imageH := 224
-  imageW := 224
-  layers := [
-    -- Stem
-    .convBn 3 64 7 2 .same,
-    .maxPool 2 2,                               -- 56×56
-    .convBn 64 64 1 1 .same,
-    .convBn 64 192 3 1 .same,
-    .maxPool 2 2,                               -- 28×28
-    -- Inception 3a, 3b
-    .inceptionModule 192 64 96 128 16 32 32,    -- → 256
-    .inceptionModule 256 128 128 192 32 96 64,  -- → 480
-    .maxPool 2 2,                               -- 14×14
-    -- Inception 4a..4e
-    .inceptionModule 480 192 96  208 16 48  64,  -- 512
-    .inceptionModule 512 160 112 224 24 64  64,  -- 512
-    .inceptionModule 512 128 128 256 24 64  64,  -- 512
-    .inceptionModule 512 112 144 288 32 64  64,  -- 528
-    .inceptionModule 528 256 160 320 32 128 128, -- 832
-    .maxPool 2 2,                                -- 7×7
-    -- Inception 5a, 5b
-    .inceptionModule 832 256 160 320 32 128 128, -- 832
-    .inceptionModule 832 384 192 384 48 128 128, -- 1024
-    .globalAvgPool,
-    .dense 1024 1000 .identity
-  ]
-\end{verbatim}
-
-\subsection*{Inception v3 / v4 (\texttt{Bestiary/Inception.lean})}
-\emph{Zero} new primitives --- reuses
-Definition~\ref{layer:inceptionModule}. Inception v3 (Szegedy et al.\ 2015,
-\href{https://arxiv.org/abs/1512.00567}{arXiv:1512.00567}) and v4
-(2016, \href{https://arxiv.org/abs/1602.07261}{arXiv:1602.07261})
-are recipe-and-refinement papers more than architecture papers.
-Three contributions from v3 stand out:
-
-\begin{itemize}
-  \item \textbf{Label smoothing}: the cross-entropy target is
-    $(1 - \varepsilon)\,\mathrm{onehot} + \varepsilon / K$, which puts
-    $1 - \varepsilon + \varepsilon/K$ on the true class ($0.91$ at
-    $\varepsilon = 0.1$, $K = 10$) and $\varepsilon / K$ elsewhere,
-    instead of a hard one-hot. Prevents the softmax from
-    collapsing all probability onto the argmax, which improves
-    calibration and ImageNet accuracy. Standard in most modern
-    recipes (DeiT, ConvNeXt, our own
-    \texttt{TrainConfig.labelSmoothing}).
-  \item \textbf{Asymmetric factorizations}: a 7$\times$1 followed
-    by a 1$\times$7 conv replaces a single 7$\times$7 with the
-    same receptive field at $\sim$$1/3.5$ the FLOPs. Variant
-    blocks include 1$\times$3 + 3$\times$1 pairs.
-  \item \textbf{BN-Aux} on the auxiliary classifier branch ---
-    the auxiliary classifier of v1 was rebranded as a regularizer
-    rather than a gradient-injection mechanism.
-\end{itemize}
-
-Inception v4 layers more refinement on top: a wider initial stem,
-three Inception module variants (A / B / C) specialized per spatial
-resolution, and a residual variant
-(Inception-ResNet) tested in the same paper. Variants here:
-Inception-v3 (23.8M, paper 23M), Inception-v4 (33M, paper 42M ---
-low because our unified \texttt{.inceptionModule} primitive
-approximates v3/v4's richer module catalog).
-
-\subsection*{Xception (\texttt{Bestiary/Xception.lean})}
-\emph{One} new primitive (\texttt{.separableConv}).
-``Extreme Inception'' (Chollet 2017,
-\href{https://arxiv.org/abs/1610.02357}{arXiv:1610.02357}): every conv
-after the two-layer stem is a depthwise-separable conv. The
-design choice MobileNet built on within the year. Variants:
-Xception (21.9M against the paper's 22.9M; the four $1\times1$ residual
-projections are the gap), tiny fixture. Residual skips
-around each block-of-three-sep-convs are implicit in the linear
-NetSpec.
-
-\begin{verbatim}
-def xception : NetSpec where
-  name   := "Xception"
-  imageH := 299
-  imageW := 299
-  layers := [
-    -- Entry flow
-    .convBn 3 32 3 2 .same,
-    .convBn 32 64 3 1 .same,
-    .separableConv 64 128 1, .separableConv 128 128 1,
-    .maxPool 2 2,
-    .separableConv 128 256 1, .separableConv 256 256 1,
-    .maxPool 2 2,
-    .separableConv 256 728 1, .separableConv 728 728 1,
-    .maxPool 2 2,
-    -- Middle flow: 8× (3 sep-convs + implicit residual), linearized
-    .separableConv 728 728 1, .separableConv 728 728 1, .separableConv 728 728 1,
-    .separableConv 728 728 1, .separableConv 728 728 1, .separableConv 728 728 1,
-    .separableConv 728 728 1, .separableConv 728 728 1, .separableConv 728 728 1,
-    .separableConv 728 728 1, .separableConv 728 728 1, .separableConv 728 728 1,
-    .separableConv 728 728 1, .separableConv 728 728 1, .separableConv 728 728 1,
-    .separableConv 728 728 1, .separableConv 728 728 1, .separableConv 728 728 1,
-    .separableConv 728 728 1, .separableConv 728 728 1, .separableConv 728 728 1,
-    .separableConv 728 728 1, .separableConv 728 728 1, .separableConv 728 728 1,
-    -- Exit flow
-    .separableConv 728 728  1,
-    .separableConv 728 1024 1,
-    .maxPool 2 2,
-    .separableConv 1024 1536 1,
-    .separableConv 1536 2048 1,
-    .globalAvgPool,
-    .dense 2048 1000 .identity
-  ]
-\end{verbatim}
-
-\subsection*{DenseNet (\texttt{Bestiary/DenseNet.lean})}
-\emph{Two} new primitives (\texttt{.denseBlock}, \texttt{.transitionLayer}).
-DenseNet (Huang et al.\ 2017,
-\href{https://arxiv.org/abs/1608.06993}{arXiv:1608.06993}) takes the
-ResNet bypass idea to its concatenative extreme: every layer in a
-``dense block'' reads the channel-wise concatenation of all preceding
-layers' outputs. Each layer adds only \texttt{growth\_rate} new
-channels (32 in the paper), so the per-layer parameter count stays
-small while feature reuse compounds. Table~\ref{tab:bestiary_densenet} is the
-variants.
-
-\begin{table}[H]
-\centering
-\caption{DenseNet variants: blocks per stage and parameter count.}
-\label{tab:bestiary_densenet}
-\begin{tabular}{l c r}
-\hline
-Name          & Block counts        & Params              \\
-\hline
-DenseNet-121  & (6, 12, 24, 16)     &  7.0M  \\
-DenseNet-169  & (6, 12, 32, 32)     & 12.5M  \\
-DenseNet-201  & (6, 12, 48, 32)     & 18.1M  \\
-\hline
-\end{tabular}
-\end{table}
-
-These specs end in a 10-class (Imagenette) classifier, so they sit below
-the paper's 1000-class models by that layer. Plus a tiny fixture for
-testing.
-
-The dense connectivity pattern doesn't fit a linear NetSpec at the
-sub-layer granularity (each sub-layer reads a growing concatenation of
-its predecessors), so the block is bundled as a shape-only primitive
-\texttt{Layer.denseBlock ic growthRate nLayers} alongside
-\texttt{Layer.transitionLayer ic oc} (BN + 1$\times$1 conv +
-2$\times$2 avg-pool, halves channels and spatial between blocks).
-Same modeling trick we use for \texttt{mambaBlock}, \texttt{swinStage},
-\texttt{evoformerBlock} --- the architectural novelty is inside the
-bundled op.
-
-\begin{verbatim}
-def denseNet121 : NetSpec where
-  name   := "DenseNet-121"
-  imageH := 224
-  imageW := 224
-  layers := [
-    .convBn 3 64 7 2 .same,                       -- stem 7×7 stride 2
-    .maxPool 3 2,                                  -- 3×3 stride 2 → 56×56
-    .denseBlock 64 32 6,                           -- → 256 channels
-    .transitionLayer 256 128,                      -- → 128 @ 28×28
-    .denseBlock 128 32 12,                         -- → 512 channels
-    .transitionLayer 512 256,                      -- → 256 @ 14×14
-    .denseBlock 256 32 24,                         -- → 1024 channels
-    .transitionLayer 1024 512,                     -- → 512 @ 7×7
-    .denseBlock 512 32 16,                         -- → 1024 channels
-    .globalAvgPool,
-    .dense 1024 10 .identity
-  ]
-\end{verbatim}
-
-The pedagogical hook: DenseNet sits next to ResNet historically (2017
-vs 2015) but architecturally generalizes the bypass primitive ---
-ResNet's $y = f(x) + x$ becomes $y_i = f_i([y_0, \ldots, y_{i-1}])$.
-The cost: activation memory grows quadratically in block depth from
-the concatenation. Modern CNN architectures (EfficientNet, ConvNeXt)
-took the per-layer-parameter-efficiency lesson but dropped the
-all-pairs concatenation in favor of standard residual paths.
-
-\subsection*{ShuffleNet (\texttt{Bestiary/ShuffleNet.lean})}
-\emph{One} new primitive (Definition~\ref{layer:shuffleBlock}). Grouped
-1$\times$1 convs + channel shuffle (Zhang et al.\ 2017,
-\href{https://arxiv.org/abs/1707.01083}{arXiv:1707.01083}).
-Variants: ShuffleNet 0.5$\times$ /
-1.0$\times$ / 2.0$\times$ at $g=3$, plus a tiny fixture.
-
-\begin{verbatim}
-def shuffleNet1x : NetSpec where
-  name   := "ShuffleNet 1.0× (g=3)"
-  imageH := 224
-  imageW := 224
-  layers := [
-    .convBn 3 24 3 2 .same,                     -- stem
-    .maxPool 2 2,
-    .shuffleBlock 24  240 3 4,                  -- stage 2
-    .shuffleBlock 240 480 3 8,                  -- stage 3
-    .shuffleBlock 480 960 3 4,                  -- stage 4
-    .globalAvgPool,
-    .dense 960 1000 .identity
-  ]
-\end{verbatim}
-
-\subsection*{ShuffleNet v2 (\texttt{Bestiary/ShuffleNetV2.lean})}
-\emph{One} new primitive (Definition~\ref{layer:shuffleV2Block}). The
-efficient-CNN paper (Ma et al.\ 2018,
-\href{https://arxiv.org/abs/1807.11164}{arXiv:1807.11164}) that identified
-FLOPs as a bad latency proxy: measured memory-access cost
-(MAC) directly and derived four practical guidelines (equal channel
-widths, avoid grouped convs, avoid fragmentation, avoid element-wise
-ops). v2's architecture removes everything in v1 that violated
-those rules --- no grouped 1$\times$1 convs, no skip-add --- in
-favor of channel-split + identity + concat + channel-shuffle.
-Variants: 0.5$\times$ (1.37M, paper 1.4M), 1.0$\times$ (2.29M, paper
-2.3M), 1.5$\times$ (3.52M, paper 3.5M), 2.0$\times$ (7.41M,
-paper-exact), tiny fixture. All widths within about 2\% of paper.
-
-\begin{verbatim}
-def shuffleV2_1_0 : NetSpec where
-  name   := "ShuffleNet v2 1.0×"
-  imageH := 224
-  imageW := 224
-  layers := [
-    .convBn 3 24 3 2 .same,                     -- stem
-    .maxPool 2 2,
-    .shuffleV2Block  24 116 4,                  -- stage 2
-    .shuffleV2Block 116 232 8,                  -- stage 3
-    .shuffleV2Block 232 464 4,                  -- stage 4
-    .convBn 464 1024 1 1 .same,                 -- 1×1 head conv→BN→ReLU (Conv5)
-    .globalAvgPool,
-    .dense 1024 1000 .identity
-  ]
-\end{verbatim}
-
-\subsection*{MobileViT (\texttt{Bestiary/MobileViT.lean})}
-\emph{One} new primitive (Definition~\ref{layer:mobileVitBlock}); reuses existing
-\texttt{invertedResidual} for the MV2 stages. Hybrid mobile backbone
-(Mehta \& Rastegari 2022,
-\href{https://arxiv.org/abs/2110.02178}{arXiv:2110.02178}):
-MobileNet V2 body with MobileViT blocks replacing some of the deeper
-inverted-residual stages. Variants: MobileViT-S (5.6M, paper-exact),
-XS (2.3M), XXS (1.3M), tiny fixture.
-
-\begin{verbatim}
-def mobileViTS : NetSpec where
-  name   := "MobileViT-S"
-  imageH := 256
-  imageW := 256
-  layers := [
-    .convBn 3 16 3 2 .same,                     -- stem
-    .invertedResidual 16 32 4 1 1,              -- stage 1: MV2
-    .invertedResidual 32 64 4 2 3,              -- stage 2: 3× MV2 + downsample
-    -- Stage 3: MV2 downsample + MobileViT (d=144, L=2)
-    .invertedResidual 64 96 4 2 1,
-    .mobileVitBlock 96 144 4 288 2,
-    -- Stage 4: MV2 downsample + MobileViT (d=192, L=4)
-    .invertedResidual 96 128 4 2 1,
-    .mobileVitBlock 128 192 4 384 4,
-    -- Stage 5: MV2 downsample + MobileViT (d=240, L=3)
-    .invertedResidual 128 160 4 2 1,
-    .mobileVitBlock 160 240 4 480 3,
-    .convBn 160 640 1 1 .same,                  -- 1×1 expansion conv→BN→ReLU
-    .globalAvgPool,
-    .dense 640 1000 .identity
-  ]
-\end{verbatim}
-
-\subsection*{Swin Transformer (\texttt{Bestiary/SwinT.lean})}
-\emph{Two} new primitives (Definition~\ref{layer:swinStage},
-Definition~\ref{layer:patchMerging}). Variants: Swin-T / -S / -B / tiny.
-Swin-T lands at 28.6M params against the paper's 28M (Liu et al.\ 2021,
-\href{https://arxiv.org/abs/2103.14030}{arXiv:2103.14030}).
-
-\begin{verbatim}
-def swinT : NetSpec where
-  name   := "Swin-T"
-  imageH := 224
-  imageW := 224
-  layers := [
-    .patchEmbed 3 96 4 3136,                    -- 56×56 patches, dim 96
-    .swinStage 96 3 384 7 2,                    -- stage 1: 2 blocks
-    .patchMerging 96 192,                       -- 56×56×96 → 28×28×192
-    .swinStage 192 6 768 7 2,                   -- stage 2: 2 blocks
-    .patchMerging 192 384,                      -- 28×28×192 → 14×14×384
-    .swinStage 384 12 1536 7 6,                 -- stage 3: 6 blocks
-    .patchMerging 384 768,                      -- 14×14×384 → 7×7×768
-    .swinStage 768 24 3072 7 2,                 -- stage 4: 2 blocks
-    .globalAvgPool,
-    .dense 768 1000 .identity
-  ]
-\end{verbatim}
-
-\section{Object detection --- demo: R34+FPN on VisDrone}
+\section{Object detection: R34+FPN on VisDrone}
 \label{sec:bestiary_detection}
 
 Localize and classify. Detection heads are where the linear
 \texttt{NetSpec} shape stops fitting: multi-scale FPN outputs need a
-graph, not a list. The catalog entries keep the single-scale view; the
+graph, not a list. The
 demo trains the multi-scale head, \texttt{.fpnDetect}
 (Definition~\ref{layer:fpnDetect}).
 
@@ -17173,8 +16250,7 @@ pack give at this object scale, and what the schedule does to the number.
 Table~\ref{tab:visdrone_results} is the detector at three seeds a row beside
 its ablations, a PyTorch replica and YOLOv8s
 (\texttt{runs/2026-10-27-visdrone-aff30-seeds/},
-\texttt{runs/2026-10-27-visdrone-rows-seeds/}); the YOLO catalog entry keeps
-the paper-exact YOLOv1 shape for the historical record; and
+\texttt{runs/2026-10-27-visdrone-rows-seeds/}), and
 Figure~\ref{fig:visdrone_fpn} is the bold row on four validation frames.
 
 \begin{table}[H]
@@ -17249,125 +16325,7 @@ and no count over a sequence, though the validation records are video. On
 the classes that are small and rare at once the number to read is the
 per-class one, bicycle at $0.036$.
 
-\subsection*{YOLO v1/v3/v5/v8/v11 (\texttt{Bestiary/YOLO.lean})}
-v1 (Redmon et al.\ 2016,
-\href{https://arxiv.org/abs/1506.02640}{arXiv:1506.02640}) uses
-\emph{zero} new primitives (\texttt{conv2d} + \texttt{maxPool} +
-\texttt{flatten} + \texttt{dense}; what makes it YOLO is the loss and
-output reshape, not the architecture). v3 adds Definition~\ref{layer:darknetBlock}
-for the Darknet-53 body. v5/v8/v11 use Definition~\ref{layer:cspBlock} for
-their CSPDarknet backbones. Variants: YOLOv1 (271M, paper-exact; the first FC's fan-in is pinned to the
-paper's $7 \cdot 7 \cdot 1024$, while the spec's own body ends at $28 \times 28$), fast,
-tiny, YOLOv3 (40M backbone), YOLOv5s/m (3M/8M single-scale), YOLOv8n/s
-(0.7M/2.9M single-scale), YOLOv11n/m (backbone only). The entries show a
-single-scale view; the multi-scale head is the demo's \texttt{.fpnDetect}
-(Definition~\ref{layer:fpnDetect}), which taps three backbone stages the
-way \texttt{.unetUp} taps its skips.
-
-\begin{verbatim}
-def yolo : NetSpec where
-  name   := "YOLOv1 (Redmon 2016)"
-  imageH := 448
-  imageW := 448
-  layers := [
-    .conv2d 3 64 7 .same .relu,
-    .maxPool 2 2,
-    .conv2d 64 192 3 .same .relu,
-    .maxPool 2 2,
-    -- Block 3: 1×1 reduce + 3×3 expand
-    .conv2d 192 128 1 .same .relu,
-    .conv2d 128 256 3 .same .relu,
-    .conv2d 256 256 1 .same .relu,
-    .conv2d 256 512 3 .same .relu,
-    .maxPool 2 2,
-    -- Block 4: four 1×1+3×3 pairs, then 1×1 + 3×3
-    .conv2d 512 256 1 .same .relu, .conv2d 256 512 3 .same .relu,
-    .conv2d 512 256 1 .same .relu, .conv2d 256 512 3 .same .relu,
-    .conv2d 512 256 1 .same .relu, .conv2d 256 512 3 .same .relu,
-    .conv2d 512 256 1 .same .relu, .conv2d 256 512 3 .same .relu,
-    .conv2d 512 512 1 .same .relu,
-    .conv2d 512 1024 3 .same .relu,
-    .maxPool 2 2,
-    -- Block 5: two 1×1+3×3 pairs + two more 3×3 convs
-    .conv2d 1024 512 1 .same .relu, .conv2d 512 1024 3 .same .relu,
-    .conv2d 1024 512 1 .same .relu, .conv2d 512 1024 3 .same .relu,
-    .conv2d 1024 1024 3 .same .relu,
-    .conv2d 1024 1024 3 .same .relu,
-    -- Block 6: two 3×3 at 7×7
-    .conv2d 1024 1024 3 .same .relu,
-    .conv2d 1024 1024 3 .same .relu,
-    -- Head: flatten + 2 FC → reshape to (7, 7, 2·5 + 20) = 1470
-    .flatten,
-    .dense (7 * 7 * 1024) 4096 .relu,
-    .dense 4096 yoloHeadSize .identity   -- 7 * 7 * (2 * 5 + 20)
-  ]
-\end{verbatim}
-
-\subsection*{Mask R-CNN (\texttt{Bestiary/MaskRCNN.lean})}
-\emph{One} new primitive (Definition~\ref{layer:fpnModule}); the \texttt{.bottleneckBlock} backbone is built from the block Chapter~\ref{chap:residual} proves for ResNet-50, here at ResNet-101's depth. The canonical two-stage detector +
-instance segmentation reference (He et al.\ 2017,
-\href{https://arxiv.org/abs/1703.06870}{arXiv:1703.06870}). Five architectural
-pieces: ResNet-FPN backbone, RPN for anchor-box proposals, ROI-Align
-for per-proposal feature extraction (an orchestration step, not a
-layer), a 2-layer FC box head for classification + bbox regression,
-and a 4-conv + transposed-conv mask head for per-class $28 \times
-28$ masks. Shown as separate NetSpecs per head, as the SAM entry
-below also is. Param totals: backbone+FPN 45.8M, box head 14.3M,
-mask head 2.6M, RPN 0.6M --- $\sim$63M in total. The
-FPN cross-scale add is the one thing that demanded a new bundled
-primitive; everything else reuses existing ResNet / conv / dense
-primitives. DETR is its end-to-end transformer-era cousin; Mask2Former
-is the DETR-style instance-segmentation successor.
-
-\begin{verbatim}
-def maskRCNNBackboneR101 : NetSpec where
-  name   := "Mask R-CNN backbone (ResNet-101-FPN)"
-  imageH := 800
-  imageW := 800
-  layers := [
-    -- ResNet-101 stem + body (C2..C5)
-    .convBn 3 64 7 2 .same,
-    .maxPool 3 2,
-    .bottleneckBlock 64   256  3  1,            -- C2
-    .bottleneckBlock 256  512  4  2,            -- C3
-    .bottleneckBlock 512  1024 23 2,            -- C4
-    .bottleneckBlock 1024 2048 3  2,            -- C5
-    -- FPN: combines C2–C5 into a 4-level feature pyramid at 256 channels
-    .fpnModule 256 512 1024 2048 256
-  ]
-\end{verbatim}
-
-\subsection*{DETR (\texttt{Bestiary/DETR.lean})}
-\emph{Two} new primitives (Definition~\ref{layer:transformerDecoder},
-Definition~\ref{layer:detrHeads}; Carion et al.\ 2020,
-\href{https://arxiv.org/abs/2005.12872}{arXiv:2005.12872}); reuses
-existing \texttt{bottleneckBlock} (ResNet backbone),
-\texttt{patchEmbed} (absorbs the DETR 1$\times$1 channel reduce), and
-\texttt{transformerEncoder}. Variants: DETR-R50 (41M, paper-exact),
-DETR-R101 (60M), tiny.
-
-\begin{verbatim}
-def detrR50 : NetSpec where
-  name   := "DETR-R50"
-  imageH := 800
-  imageW := 800
-  layers := [
-    -- ResNet-50 backbone (stem + 4 stages)
-    .convBn 3 64 7 2 .same,
-    .maxPool 2 2,
-    .bottleneckBlock 64 256 3 1,                -- C2
-    .bottleneckBlock 256 512 4 2,               -- C3
-    .bottleneckBlock 512 1024 6 2,              -- C4
-    .bottleneckBlock 1024 2048 3 2,             -- C5
-    -- Channel projection (2048→256) + flatten spatial + pos embed
-    .patchEmbed 2048 256 1 625,                 -- 25×25 = 625 tokens
-    .transformerEncoder 256 8 2048 6,           -- 6 encoder blocks, 8 heads
-    .transformerDecoder 256 8 2048 6 100,       -- 6 decoder blocks, 100 queries
-    .detrHeads 256 91                           -- class (→92) + box (→4)
-  ]
-\end{verbatim}
-
-\section{Industrial inspection --- demo: the same detector on NEU-DET steel defects}
+\section{Industrial inspection: the same detector on NEU-DET steel defects}
 \label{sec:bestiary_inspection}
 
 The detector of \S\ref{sec:bestiary_detection}, unchanged, on the dataset the
@@ -17482,7 +16440,7 @@ classes the box is a region of texture that the labels, the published
 detectors and both heads here place differently, so the number to read on
 steel is the per-class one.
 
-\section{People watching --- demo: Arabic sign-language letters on ArASL}
+\section{People watching: Arabic sign-language letters on ArASL}
 \label{sec:bestiary_people}
 
 Networks whose input is a person: a face, a gait, a hand. The demo is
@@ -17592,140 +16550,7 @@ reads one static handshape per frame, which is fingerspelling with no motion,
 no grammar and no continuous signing. Even for that task, the number on new
 hands is the right-hand column.
 
-\section{Agriculture --- demo: lab leaves to field leaves on PlantVillage and PlantDoc}
-\label{sec:bestiary_agriculture}
-
-Networks that look at crops. The demo trains a leaf-disease classifier on
-the dataset the agriculture literature uses most, reproduces its famous
-number, and then asks the two questions that number does not answer: what
-does the same net score on a photograph taken in a field, and what was it
-looking at.
-
-\textbf{The data.} PlantVillage (Hughes \& Salath\'e 2015; Mohanty, Hughes
-\& Salath\'e 2016; CC~BY-SA~3.0) is $54{,}305$ photographs of single picked
-leaves laid on a gray background in a laboratory: 38 classes over 14 crops
---- apple scab, tomato early blight, corn rust, grape black rot, and the
-healthy leaf of each crop. Published classifiers score $99$--$99.7\%$ on a
-random split of it. PlantDoc (Singh et al.\ 2020; CC~BY~4.0) is $2{,}578$
-photographs of the same crops and diseases taken where they grow --- leaves
-on the plant, several per frame, soil and sky behind them, phone lighting
---- in 28 classes that all map onto PlantVillage's; those are the counts of the
-GitHub release \texttt{download\_plant.sh} fetches and checks, where the paper
-reports $2{,}598$ in 27. The net here is
-Chapter~\ref{chap:residual}'s ResNet-34 from its ImageNet weights with a
-38-way head, ten epochs on PlantVillage, forty minutes on one card
-(\texttt{demos/MainPlantLeaf.lean}, \texttt{plant-leaf}; \texttt{runs/2026-09-17-plant/}); PlantDoc
-is never seen in training except by the three field-label rows of
-Table~\ref{tab:plantvillage_results}, which
-learn from it five-fold and are scored only on field images they did not
-train on. (A near-duplicate audit of PlantVillage finds almost none, and the
-maintainers' own leaf-grouped split gives the same number as a random one;
-whatever the lab number hides, it is not a repeated frame.)
-
-\begin{table}[H]
-\centering
-\caption{Accuracy on the PlantVillage test split and on the PlantDoc field photographs.}
-\label{tab:plantvillage_results}
-\small
-\begin{tabular}{l c c p{3.9cm}}
-\hline
-& PlantVillage test & PlantDoc, all $2{,}578$ & \\
-\hline
-\textbf{ResNet-34, ImageNet prefix}, 3 seeds & \textbf{99.57} $\pm$ 0.06 & \textbf{17.80} $\pm$ 1.77 & the demo \\
-\quad the same, random split & 99.72 & 16.56 & the papers' split \\
-\quad the same, from scratch & 99.07 & 11.60 & what ImageNet adds \\
-+ leaves on Imagenette backgrounds, 3 seeds & 99.44 $\pm$ 0.15 & \textbf{21.48} $\pm$ 1.25 & the diagnosis, attacked \\
-+ photometric/geometric augmentation & 99.62 & 19.24 & the modern recipe \\
-+ 250 field labels, five-fold & --- & 22.69 & about nine per class \\
-+ all field labels, five-fold & --- & 45.00 & $2{,}062$ per fold \\
-+ backgrounds, then 250 / all field labels & --- & 26.57 / 42.05 & stack at few labels only \\
-published, PlantVillage random split & 99.35 & --- & Mohanty et al.\ 2016 \\
-published, on images from elsewhere & --- & $\approx 31$ & Mohanty et al.\ 2016 \\
-\hline
-\end{tabular}
-\end{table}
-
-\noindent \textbf{The first two columns are the result.} The net that
-scores $99.6\%$ in the laboratory scores $18\%$ in the field ($2{,}578$
-images, 28 classes, chance $3.6\%$). Nothing was wrong with the training;
-the distribution was. The rest of the section asks the net what it learned,
-with three instruments that need only the trained weights and the leaf mask
-PlantVillage ships with every image. Table~\ref{tab:plantvillage_probes} is
-what they find.
-
-\begin{table}[H]
-\centering
-\caption{What the PlantVillage net responds to: edited test leaves and two explainers, for the base net and the net trained with backgrounds. The black-background cell is the one that moves with the seed; it lists the three seeds behind its mean.}
-\label{tab:plantvillage_probes}
-\small
-\begin{tabular}{l c c}
-\hline
-What the trained net is asked, PlantVillage test ($10{,}709$) & base & + backgrounds \\
-\hline
-the test leaves as photographed & 99.6 & 99.4 \\
-the same leaves on a black background & \textbf{60} (49, 59, 72) & \textbf{96} \\
-the leaf on its own median background color & 94 & 99 \\
-the background only, leaf filled with that color (chance 2.6) & \textbf{25} & 14 \\
-a flat image of that color and nothing else & 4.4 & 2.6 \\
-\hline
-Shapley value: share of the class evidence due to the leaf & 85\% & 96\% \\
-Shapley value: images where the background helps & 88\% & 71\% \\
-class-activation map: share of the map inside the leaf (uniform map: 59\%) & 71\% & 79\% \\
-\hline
-\end{tabular}
-\end{table}
-
-\noindent The upper rows are counterfactuals: the same test leaves, edited.
-The lower rows are the two explainers. The class-activation map is the
-usual heat map --- the class's weights applied to the last feature map ---
-and the number is how much of its heat falls inside the leaf. The Shapley
-value treats the image as a game with two players, the leaf and the
-background, and asks how much of the class score each is responsible for;
-with two players it is exact from four forward passes (the image, the leaf
-alone, the background alone, neither), and the two shares add up to the
-whole score. Both explainers say the same reassuring thing: the evidence is
-mostly the leaf, $85\%$ of the Shapley share and $71\%$ of the map. The counterfactuals say otherwise. Put the same leaf
-on black and the net loses forty points --- 28 to 51, by the seed; show it the background with the
-leaf painted out and it is right one time in four; show it a flat rectangle
-of the background's color and it still beats chance. The background
-helps in nine images out of ten, a little each time. A map of where
-the evidence is heaviest does not say what the net cannot do without.
-Figure~\ref{fig:plant_lab_to_field} is four test leaves under the maps, in the
-laboratory and in the field.
-
-\begin{figure}[H]
-\centering
-\includegraphics[width=\textwidth]{demos/plant_lab_to_field.png}
-\caption{(a) Four PlantVillage test leaves --- tomato early blight, corn
-leaf blight, apple scab, grape black rot --- with the class-activation map
-and the Shapley map of the base net, and the map after the background fix;
-under each map, the share of it inside the leaf. The heat is on the
-lesions. (b) The same four diseases in PlantDoc field photographs the base
-net misreads, with the map and the prediction of the base net, the
-background-fixed net, and the net after field labels. (c) What the
-background fix trains on: a training leaf and the same leaf pasted onto an
-unrelated photograph.}
-\label{fig:plant_lab_to_field}
-\end{figure}
-
-\noindent \textbf{The fixes.} Pasting every training leaf onto an unrelated
-photograph (the composites of panel c) attacks exactly what the table
-found, and repairs it: the leaves on black go from $60\%$ to $96\%$, the
-background alone falls toward chance, the leaf's Shapley share rises to
-$96\%$. In the field it gains three and a half points, $17.8 \pm 1.8$ to
-$21.5 \pm 1.3$ over three seeds each. Stronger augmentation --- color,
-rotation, erasing --- changes none of the diagnostics and stays inside the
-seed noise. Field labels are what work: nine per class gain five points, all
-two thousand gain twenty-seven, and the two fixes stack only while labels are
-scarce. The laboratory artifact is real and removable, and removing it is
-not what gets the net into the field.
-
-\medskip\noindent What this classifier is not: a diagnosis. It reads one
-leaf at one moment --- no severity, no spread across a field, no symptom
-before the lesion shows --- and the number for even that, on a
-photograph a grower would take, is the right-hand column.
-
-\section{Remote sensing --- demo: which wavelengths travel, EuroSAT to the Amazon and the Cerrado}
+\section{Remote sensing: which wavelengths travel, EuroSAT to the Amazon and the Cerrado}
 \label{sec:bestiary_remote_sensing}
 
 Networks that look down. The demo trains the Chapter~\ref{chap:bn} CNN on satellite
@@ -17844,7 +16669,7 @@ the invisible bands; the second is a reason to label where you look.
 square mostly is --- not where the boundary runs, when the forest was cut,
 or how much of it is gone.
 
-\section{Semantic segmentation --- demo: UNet on BraTS}
+\section{Semantic segmentation: UNet on BraTS}
 \label{sec:bestiary_segmentation}
 
 Pixel-level labeling. Symmetric encoder/decoder with skip connections
@@ -17917,7 +16742,7 @@ contracting path rather than a stack of \texttt{.unetDown}s; the decoder is
 four \texttt{.unetUp} stages, and the skips come off the backbone. The two
 codegen primitives this rests on --- bilinear upsample (forward + VJP) and
 channel concat --- are exposed at the \texttt{Layer} level as
-\texttt{.unetDown} and \texttt{.unetUp}, which the catalog UNet of this
+\texttt{.unetDown} and \texttt{.unetUp}, which the UNet spec that closes this
 section also uses. Three things change relative to the image
 classifiers of Part~1:
 
@@ -18050,7 +16875,7 @@ under half as many slices. What the third dimension buys is the hard
 patients. This section's Lean trainer is the slice model.
 
 \proseparagraph{Pairing a decoder to a backbone that has no \texttt{unetDown}.} The
-catalog UNet pairs skips implicitly --- $i$-th \texttt{unetUp} from the
+UNet spec pairs skips implicitly --- $i$-th \texttt{unetUp} from the
 bottom with $i$-th \texttt{unetDown} from the top --- which a ResNet encoder
 cannot satisfy. So \texttt{unetUp} also pairs \textbf{by shape}, with a
 preceding residual stage or a bare \texttt{.maxPool}'s input; that
@@ -18062,7 +16887,7 @@ gives bit-identical parameters.
 The encoder-decoder-with-skips shape is not specific to segmentation
 either: it later became the diffusion-model backbone (DDPM, Stable
 Diffusion, \S\ref{sec:bestiary_diffusion}), and the same two primitives
-carry that section's generative pipeline. The layer kit is shared;
+carry that section's generative pipeline. The layers are shared;
 only the loss and the inference procedure change.
 
 \medskip\noindent What this segmenter is not: a reader of scans. It labels
@@ -18099,116 +16924,7 @@ def unet : NetSpec where
   ]
 \end{verbatim}
 
-\subsection*{DeepLab v3+ (\texttt{Bestiary/DeepLabV3Plus.lean})}
-\emph{One} new primitive (Definition~\ref{layer:asppModule}). The pre-transformer segmentation
-workhorse (Chen et al.\ 2018,
-\href{https://arxiv.org/abs/1802.02611}{arXiv:1802.02611}) --- still deployed widely in remote
-sensing, medical imaging, and autonomous-driving perception
-pipelines. Two ideas: atrous (dilated) convolutions in the
-backbone's last stage (param-count-free receptive-field expansion)
-+ an ASPP module for dense multi-scale context at the deepest
-feature resolution. The ``+'' in v3+ adds a lightweight decoder that
-upsamples the ASPP output 4$\times$ and concatenates a low-level skip
-from backbone stage 2. Variants: ResNet-101 backbone (59M, paper
-$\sim$63M), MobileNet v2 backbone (5.7M, paper $\sim$6M mobile
-variant), tinyDeepLab fixture. The ASPP skip-to-stage-2 in the
-decoder doesn't linearize cleanly; same hack as UNet / WaveNet use.
-SegFormer (next entry) argues ``do ASPP's multi-scale context via a
-transformer pyramid''; different mechanism, same goal.
-
-\begin{verbatim}
-def deeplabv3plusResnet101 : NetSpec where
-  name   := "DeepLab v3+ (ResNet-101 backbone)"
-  imageH := 513
-  imageW := 513
-  layers := [
-    .convBn 3 64 7 2 .same,                     -- stem
-    .maxPool 3 2,
-    -- ResNet-101 body; stage 4 uses stride 1 (atrous in real impl)
-    .bottleneckBlock 64   256  3  1,
-    .bottleneckBlock 256  512  4  2,
-    .bottleneckBlock 512  1024 23 2,
-    .bottleneckBlock 1024 2048 3  1,
-    .asppModule 2048 256,                       -- ASPP: 5 branches + fusion
-    -- Decoder (skip from stage 2 doesn't linearize; prose notes it)
-    .convBn 256 256 3 1 .same,                  -- 3×3 refine conv→BN→ReLU
-    .convBn 256 256 3 1 .same,                  -- 3×3 refine conv→BN→ReLU
-    .conv2d 256 21 1 .same .identity            -- Pascal VOC: 21 classes
-  ]
-\end{verbatim}
-
-\subsection*{SegFormer (\texttt{Bestiary/SegFormer.lean})}
-\emph{One} new primitive (Definition~\ref{layer:patchMerging}), with the
-transformer encoder. Semantic segmentation (Xie et al.\ 2021,
-\href{https://arxiv.org/abs/2105.15203}{arXiv:2105.15203}) via a
-hierarchical transformer pyramid (MiT encoder: four
-\texttt{.transformerEncoder} stages glued by \texttt{.patchMerging}) and a
-lightweight MLP decoder (a handful of \texttt{.dense} calls). The
-decoder stays trivially small across all B0--B5 encoder sizes --- the
-design argument of the paper is precisely that a good pretrained
-transformer feature pyramid makes the segmentation head cheap.
-Variants: MiT-B0 encoder (2.6M, paper 3.7M), B2 (19M, paper 25M),
-B5 (61M, paper 82M), shared MLP decoder (1M as the single-scale
-approximation here, $\sim$3M in the paper), tiny fixture. Uniform $\sim$25\% undercount across all encoder sizes
-because real MiT uses depthwise convs inside the FFN, a strided
-convolution and norm for spatial-reduction attention, and overlapping
-patch embeddings at inter-stage transitions; our
-\texttt{.transformerEncoder} and \texttt{.patchMerging} approximate
-the shape without those details. Comparison to DeepLab v3+: SegFormer's
-decoder is $\sim$3M params across all sizes, DeepLab's ASPP module
-is $\sim$15M and needs per-receptive-field tuning.
-
-\begin{verbatim}
-def segformerB2 : NetSpec where
-  name   := "SegFormer MiT-B2 encoder"
-  imageH := 224
-  imageW := 224
-  layers := [
-    -- Stage 1: 224 → 56, 64 channels, 3 blocks
-    .patchEmbed 3 64 4 (56 * 56),
-    .transformerEncoder 64 1 256 3,
-    -- Stage 2: 56 → 28, 128 channels, 4 blocks
-    .patchMerging 64 128,
-    .transformerEncoder 128 2 512 4,
-    -- Stage 3: 28 → 14, 320 channels, 6 blocks
-    .patchMerging 128 320,
-    .transformerEncoder 320 5 1280 6,
-    -- Stage 4: 14 → 7, 512 channels, 3 blocks
-    .patchMerging 320 512,
-    .transformerEncoder 512 8 2048 3
-  ]
-\end{verbatim}
-
-\subsection*{SAM (\texttt{Bestiary/SAM.lean})}
-\begin{sloppypar}
-\emph{One} new primitive (Definition~\ref{layer:transformerDecoder}). Promptable segmentation (Kirillov et
-al.\ 2023, \href{https://arxiv.org/abs/2304.02643}{arXiv:2304.02643}): a ViT image encoder runs once per image, a tiny prompt
-encoder tokenizes clicks / boxes / masks, a lightweight transformer
-mask decoder cross-attends between image tokens, prompt tokens, and
-a handful of learned output queries. Image encoder is
-\texttt{.patchEmbed} + \texttt{.transformerEncoder} (the ViT kit);
-mask decoder is a small \texttt{.transformerDecoder} (from DETR,
-4 queries, 2 blocks). Variants: SAM ViT-B encoder (88M, paper total
-91M), ViT-L (307M, paper 308M), ViT-H (635M, paper 636M), shared
-3.3M mask decoder, tinySAM fixture. The image encoder accounts for
-$96$--$99\%$ of each variant's parameter budget, which is why
-EfficientSAM (\href{https://arxiv.org/abs/2312.00863}{Xiong et al.\ 2023})
-focused its distillation there.
-\end{sloppypar}
-
-\begin{verbatim}
-def samEncoderH : NetSpec where
-  name   := "SAM ViT-H image encoder"
-  imageH := 1024
-  imageW := 1024
-  layers := [
-    -- 16×16 patches on 1024×1024 → 64×64 = 4096 tokens
-    .patchEmbed 3 1280 16 SAM_PATCHES,
-    .transformerEncoder 1280 16 5120 32          -- 32 blocks, dim 1280
-  ]
-\end{verbatim}
-
-\chapter{Beyond recognition}
+\chapter{Other worlds}
 \label{chap:bestiary_beyond}
 
 The training signal stops being a label. It is the next token, the noise
@@ -18216,24 +16932,19 @@ added to an image, a density, a chirp buried in detector noise, an energy,
 the distance between two residues of a protein --- and where the field has
 an exact answer, quadrature, the matched filter's closed form, a solved spin
 chain, or a blind competition's table, the demo is scored against it rather
-than against a held-out set. The networks are the same kit; what
-changes is the outer loop, and the catalog beside each demo is that
-domain's architectures. The games, whose signal is a reward and whose
+than against a held-out set. The networks are built from the same
+layers; what changes is the outer loop. The games, whose signal is a reward and whose
 answers are theorems about the rules, are Chapter~\ref{chap:bestiary_games}.
 
-\section{Natural language processing --- demo: TinyGPT on Shakespeare}
+\section{Natural language processing: TinyGPT on Shakespeare}
 \label{sec:bestiary_nlp}
 
-The architectures here all consume a sequence of token IDs and emit
-either a sequence of next-token logits (decoder-only: GPT) or a single
-classification head (encoder-only: BERT). At the layer level they
-reduce to one of three shapes: a stack of \texttt{.transformerEncoder}
-(with or without a causal mask), a state-space stack
-(\texttt{.mambaBlock}), or a conv/attention hybrid
-(\texttt{.separableConv} plus \texttt{.transformerEncoder}, QANet).
-What's different from the vision side of the bestiary isn't the layer
-kit --- the kit is the same set of primitives Chapter~\ref{chap:attention}
-introduced --- it's everything around the layers: the data
+A language model consumes a sequence of token IDs and emits next-token
+logits. At the layer level the one trained here is a stack of
+\texttt{.transformerEncoder} under a causal mask.
+What's different from the vision demos isn't the layers ---
+they are the same set of primitives Chapter~\ref{chap:attention}
+introduced --- it's everything around them: the data
 pipeline, the loss, and the inference loop.
 
 The demo is \texttt{demos/MainTinyGptShakespeare.lean}: a character-level
@@ -18315,7 +17026,7 @@ held-out characters; blue is where the transformer's loss is lower.}
 \end{figure}
 
 \noindent \textbf{The sign is the result.} Every transformer row trained
-the way the catalog prints it is behind a six-character count on its
+the way its spec prints it is behind a six-character count on its
 own corpus: nano by $0.04$ to $0.06$ bits on every seed, and the levers
 that come to mind first, more steps, a bigger batch, rotary positions,
 move it by hundredths and never change the sign. \texttt{tiny}, with nearly six
@@ -18332,7 +17043,7 @@ that: behind the counts at histories under ten characters, ahead from the
 eleventh on. A 7-gram sees six characters back; the transformer's margin
 is all in the history the counts cannot see.
 
-The rotary row answers one more question the catalog raises. Positions
+The rotary row answers one more question. Positions
 without a table make the checkpoint load at any $T$, but a net trained at
 64 characters is not coherent at 128 or 256 ($3.1$ and $4.9$ bits per
 character, seed means, against $2.28$ at its own length under the same
@@ -18450,165 +17161,9 @@ whole difference between this block and a ViT's.}
 \end{figure}
 
 That's the entire delta. Same Adam optimizer, same VJP machinery, same
-StableHLO-through-XLA pipeline. The catalog entries of this section all reduce to
-either ``GPT shape'' (decoder-only, causal mask, autoregressive
-sampling) or ``BERT shape'' (encoder-only, bidirectional attention,
-classification head); the architectural differences between them are
-smaller than the chapter-to-chapter deltas in Part~1.
+StableHLO-through-XLA pipeline.
 
-\subsection*{Mamba (\texttt{Bestiary/Mamba.lean})}
-\emph{One} new primitive (Definition~\ref{layer:mambaBlock}). Variants: Mamba-130M / 370M / 790M /
-tiny, matching Gu \& Dao's (2023,
-\href{https://arxiv.org/abs/2312.00752}{arXiv:2312.00752}) param counts
-within $\sim$5\%.
-
-\begin{verbatim}
-def mamba130M : NetSpec where
-  name   := "Mamba-130M"
-  imageH := 2048                                  -- context length (L tokens)
-  imageW := 1
-  layers := [
-    -- dim=768, state=16, expand=2, 24 blocks
-    .mambaBlock 768 16 2 24,
-    .dense 768 50280 .identity                    -- LM head (GPT-NeoX vocab)
-  ]
-\end{verbatim}
-
-\subsection*{BERT / RoBERTa (\texttt{Bestiary/BERT.lean})}
-\emph{Zero} new primitives --- uses \texttt{.transformerEncoder}, same kit as
-ViT / DETR, plus \texttt{.dense vocab$\to$dim} standing in for the
-token-embedding table (faithful param count, shape semantics cheat
-since a linear \texttt{NetSpec} can't express the $L \to L \times D$
-lookup). Variants: BERT-base (109M, paper 110M), BERT-large (335M,
-paper 340M), RoBERTa-base (124M, paper 125M), RoBERTa-large (355M,
-paper-exact), tinyBERT fixture. The architectural lesson is that
-RoBERTa (Liu et al.\ 2019,
-\href{https://arxiv.org/abs/1907.11692}{arXiv:1907.11692}) = BERT
-(Devlin et al.\ 2018,
-\href{https://arxiv.org/abs/1810.04805}{arXiv:1810.04805}); all
-RoBERTa gains came from training procedure
-(dynamic masking, more data, bigger batches, dropped NSP) --- none
-of which lives in the NetSpec.
-
-\begin{verbatim}
-def bertBase : NetSpec where
-  name   := "BERT-base"
-  imageH := 512                                   -- max context length
-  imageW := 1
-  layers := [
-    -- Token-embedding lookup approximated as dense (vocab → D)
-    .dense 30522 768 .identity,
-    -- 12 encoder blocks, post-norm, GELU, mlpDim = 4·D
-    .transformerEncoder 768 12 3072 12,
-    -- [CLS] pooler (tanh applied downstream)
-    .dense 768 768 .identity
-  ]
-\end{verbatim}
-
-\subsection*{GPT-1 / GPT-2 (\texttt{Bestiary/GPT.lean})}
-\emph{Zero} new primitives. GPT-1 (Radford et al.\ 2018,
-\href{https://cdn.openai.com/research-covers/language-unsupervised/language_understanding_paper.pdf}{OpenAI TR})
-and GPT-2 (Radford et al.\ 2019,
-\href{https://cdn.openai.com/better-language-models/language_models_are_unsupervised_multitask_learners.pdf}{OpenAI TR})
-are decoder-only counterparts of BERT. Same
-\texttt{.transformerEncoder}, now read as a stack of decoder blocks
-with a causal attention mask (a training-time detail, not a
-parameter). No pooler; GPT-2 uses pre-norm instead of BERT's
-post-norm (zero-parameter swap). Weight tying: the LM head reuses
-the token-embedding matrix, so our \texttt{.dense vocab$\to$D}
-stand-in already counts both input and output sides. Variants:
-GPT-1 (116M, paper 117M), GPT-2 small (123M, paper 124M), medium
-(353M), large (772M, paper 774M), XL (1.56B, paper 1.5B), tinyGPT
-fixture. Reference implementation: Karpathy's \texttt{nanoGPT}
-($\sim$300 lines of PyTorch) targets GPT-2 small and is the
-canonical mental model.
-
-\begin{verbatim}
-def gpt2Small : NetSpec where
-  name   := "GPT-2 small"                         -- the nanoGPT target
-  imageH := 1024                                  -- context length
-  imageW := 1
-  layers := [
-    -- Tied token embedding (also serves as LM head projection)
-    .dense 50257 768 .identity,
-    -- 12 decoder blocks, pre-norm (mask is attention-time, not a param)
-    .transformerEncoder 768 12 3072 12 (causalMask := true)
-  ]
-\end{verbatim}
-
-\subsection*{QANet (\texttt{Bestiary/QANet.lean})}
-\emph{One} new primitive (\texttt{.separableConv}). The 2018 reading-comprehension
-architecture that displaced the BiLSTM for SQuAD-style tasks (Yu et al.\ 2018,
-\href{https://arxiv.org/abs/1804.09541}{arXiv:1804.09541}). Core contribution: an encoder block combining 4
-depthwise-separable convs (local context) with a self-attention + FFN
-transformer block (global context) --- the ``conv + attention
-hybrid'' shape MobileViT rediscovered in 2022.
-Expressed with primitives we already have: 4
-\texttt{.separableConv 128 128 1} calls + 1
-\texttt{.transformerEncoder 128 8 512 1} per block. Per-block count:
-$\sim$270K for the embedding-encoder block; the model-encoder blocks carry
-two separable convs rather than four, and the paper's seven-block stack
-comes to $\sim$1.6M, repeated 3 times in the full architecture. The
-BiDAF-style context-query attention and character/word embedding tables
-are omitted from the spec; described in prose. QANet's main
-result was \textbf{3--13$\times$ training speedup} over BiLSTM-based
-competitors, a clean example of hardware (parallelization of convs
-vs. sequential RNN roll-outs) forcing an architectural choice.
-BERT landing six months later ended the SQuAD-as-benchmark era, but
-QANet's hybrid shape lived on --- showed up repeatedly in vision
-4 years later.
-
-\begin{verbatim}
-def qanetEncoderBlock : NetSpec where
-  name   := "QANet encoder block (4× sep-conv + self-attn + FFN)"
-  imageH := 400                                   -- representative context length
-  imageW := 1
-  layers := [
-    -- 4 depthwise-separable convs (local context, kernel 7 in paper)
-    .separableConv 128 128 1,
-    .separableConv 128 128 1,
-    .separableConv 128 128 1,
-    .separableConv 128 128 1,
-    -- Self-attention + FFN + 2 LayerNorms (global context)
-    .transformerEncoder 128 8 512 1
-  ]
-\end{verbatim}
-
-\subsection*{Nyströmformer (\texttt{Bestiary/Nystromformer.lean})}
-\emph{Zero} new primitives. An efficient-attention transformer
-(Xiong et al.\ 2021,
-\href{https://arxiv.org/abs/2102.03902}{arXiv:2102.03902}) that
-replaces the $O(n^2)$ softmax attention
-with an $O(n)$ Nyström-approximation computed via $m$ landmark
-tokens, $m \ll n$. Crucially, this is a compute change, not
-a parameter change: the $W_Q / W_K / W_V / W_O$ projections and the
-FFN are identical to a standard transformer. Our
-\texttt{.transformerEncoder} spec is therefore identical to
-BERT's at each scale --- base comes to 108M (vs BERT-base 109M),
-large to 333M (vs BERT-large 335M). The entry's pedagogical value is
-prose-level: most of the 2020--2022 efficient-attention literature
-(Linformer, Performer, Longformer, BigBird, Reformer,
-FlashAttention) is parameter-identical to vanilla attention, and the
-bestiary can't differentiate them at the layer level. Nyströmformer
-is worth highlighting because the specific trick --- a 1930 result
-from numerical linear algebra, routed through kernel-method
-literature in the early 2000s, finally surfacing in transformers ---
-is a genuinely long arc for one math idea.
-
-\begin{verbatim}
-def nystromformerBase : NetSpec where
-  name   := "Nyströmformer base (BERT-base-shaped, O(n) attention)"
-  imageH := 4096                                  -- long context
-  imageW := 1
-  layers := [
-    -- Architecturally identical to BERT-base; Nyström approximation
-    -- lives inside the attention kernel, not the NetSpec.
-    .dense 30522 768 .identity,
-    .transformerEncoder 768 12 3072 12
-  ]
-\end{verbatim}
-
-\section{Diffusion --- demo: DDPM on MNIST}
+\section{Diffusion: DDPM on MNIST}
 \label{sec:bestiary_diffusion}
 
 A network trained only to predict the noise added to a clean image draws new
@@ -18635,8 +17190,8 @@ change relative to the classifiers, segmentation nets and detectors so far:
   \item \textbf{The backbone is the segmentation UNet, conditioned on $t$.} One
     network must denoise at every level, so $t$ is fed in: this demo
     concatenates it as an extra channel (hence \texttt{.unetDown 2 16} --- one
-    image channel plus one time channel), and the catalog's DDPM entry embeds it
-    through a sinusoidal MLP, the positional-encoding primitive NeRF introduced.
+    image channel plus one time channel), and the DDPM spec below embeds it
+    through a sinusoidal MLP, the positional-encoding primitive (Definition~\ref{layer:positionalEncoding}).
     Diffusion adds only the conditioning.
   \item \textbf{Inference is an iterative loop, not one forward pass.} What that
     loop costs is Table~\ref{tab:ddpm_samplers}.
@@ -18743,7 +17298,7 @@ ten-way CNN, which can say that a sample reads as some digit and cannot say
 that it is a good picture. The sampler ranking is this schedule's, on this
 network.
 
-The shape carries all the way up: the DDPM catalog entry below
+The shape carries all the way up: the DDPM spec below
 is the same UNet at CIFAR scale, and Stable Diffusion is the same UNet on VAE latents with text
 cross-attention inserted. Encoder-decoder-with-skips plus a sampling loop is
 the whole generative pipeline.
@@ -18785,51 +17340,7 @@ def ddpmCifar : NetSpec where
   ]
 \end{verbatim}
 
-\subsection*{Stable Diffusion (\texttt{Bestiary/StableDiffusion.lean})}
-\emph{Three} new primitives (Definition~\ref{layer:unetDown}, Definition~\ref{layer:unetUp}, Definition~\ref{layer:transformerDecoder}). The paper that made generative image
-models consumer-reachable (Rombach et al.\ 2022,
-\href{https://arxiv.org/abs/2112.10752}{arXiv:2112.10752}). Two architectural
-moves over DDPM, each individually small: (a) \emph{latent diffusion}
---- run the diffusion process on 64$\times$64$\times$4 VAE latents
-instead of 512$\times$512 pixels, cutting spatial work $\sim$64$\times$;
-(b) \emph{text conditioning via cross-attention} --- at each interior
-UNet resolution, insert a spatial transformer block that cross-attends
-from image tokens to CLIP text embeddings. Shown as six separate
-NetSpecs: VAE encoder, VAE decoder, CLIP text encoder (123M, matches
-CLIP ViT-L/14 exactly), UNet backbone (190M backbone approx; real
-SD 1.5 UNet is 865M, missing $\sim$675M is the interleaved
-cross-attention), an explicit spatial-transformer-block spec (uses
-\texttt{.transformerDecoder} with \texttt{nQueries = 0} --- same
-primitive Whisper's decoder uses, same mechanism as DETR's decoder
-applied at image-feature resolution), and a tiny end-to-end fixture.
-Two components are pretrained and frozen during SD's main training,
-the VAE and the CLIP text encoder; only the UNet trains. SDXL scales the UNet to 2.6B; SD 3
-switches the UNet for a DiT transformer. The latent-diffusion plus
-text-conditioning template is the same.
-
-\begin{verbatim}
-def sdUNet15 : NetSpec where
-  name   := "SD 1.5 UNet denoiser (backbone approx)"
-  imageH := 64                                    -- latent resolution, not pixel
-  imageW := 64
-  layers := [
-    .conv2d 4 320 3 .same .identity,              -- stem (latent → channels)
-    -- Encoder: 64 → 32 → 16 → 8
-    .unetDown 320  640,
-    .unetDown 640  1280,
-    .unetDown 1280 1280,
-    -- Bottleneck at 8×8 (real SD inserts a spatial transformer here)
-    .convBn 1280 1280 3 1 .same,
-    .convBn 1280 1280 3 1 .same,
-    -- Decoder: 8 → 16 → 32 → 64
-    .unetUp 1280 1280,
-    .unetUp 1280 1280,
-    .unetUp 1280 640,
-    .conv2d 640 4 3 .same .identity               -- predict noise (4-ch latent)
-  ]
-\end{verbatim}
-
-\section{Image generation --- demo: low-dose CT synthesis on LIDC, held out on Mayo}
+\section{Image generation: low-dose CT synthesis on LIDC, held out on Mayo}
 \label{sec:bestiary_ct_synthesis}
 
 Networks that make images rather than read them. A tenth of the X-ray dose
@@ -19005,150 +17516,11 @@ fitted to Mayo's spectrum, where every scanner has its own;
 and the number for a scanner the net has not seen is the one on the
 right.
 
-\medskip\noindent The catalog that closes this section is the rest of
-image generation: networks whose output is a novel image rather than a
-corrected one. Two families besides the diffusion of
-\S\ref{sec:bestiary_diffusion}, variational autoencoders and GANs; their
-backbones overlap heavily with segmentation (the UNet again), and the demo's
-generator does Pix2Pix's job, image to image on a UNet, with the adversary
-replaced by the noise schedule.
-
-\subsection*{VAE (\texttt{Bestiary/VAE.lean})}
-\emph{One} new primitive (Definition~\ref{layer:unetUp}). The classical variational autoencoder
-(Kingma \& Welling 2013, \href{https://arxiv.org/abs/1312.6114}{arXiv:1312.6114}): encoder outputs
-$(\mu, \log \sigma^2)$ (represented as a single tensor with doubled
-final width), the reparameterization trick
-$z = \mu + \sigma \odot \epsilon$ samples $z$ in training code, the
-decoder reconstructs. KL divergence between the learned latent
-distribution and a standard normal is the regularizer. Variants:
-MNIST MLP VAE (20-dim latent, textbook example), CIFAR conv VAE
-($4 \times 4 \times 4$ spatial latent, SD-style), tiny fixture. All
-shown as encoder + decoder pairs. Training-code details (the actual
-sampling step, the KL loss) live outside the NetSpec. The same
-architectural template scales up to Stable Diffusion's VAE (see
-\texttt{StableDiffusion.lean}); 2013's 20-dim MNIST latent and
-2022's $64 \times 64 \times 4$ SD latent are the same idea at
-different scales. VQ-VAE (discrete-codebook variant) and $\beta$-VAE
-(scaled KL) are mentioned in the prose notes.
-
-\begin{verbatim}
-def mnistVAEEncoder : NetSpec where
-  name   := "MNIST VAE encoder (MLP, 20-dim latent)"
-  imageH := 28
-  imageW := 28
-  layers := [
-    .flatten,
-    .dense 784 400 .relu,
-    -- Output is 2×20 = 40: first 20 are μ, last 20 are log σ².
-    .dense 400 40 .identity
-  ]
-\end{verbatim}
-
-\subsection*{DCGAN (\texttt{Bestiary/DCGAN.lean})}
-\emph{Zero} new primitives. Deep Convolutional GAN (Radford et
-al.\ 2015, \href{https://arxiv.org/abs/1511.06434}{arXiv:1511.06434}) --- the paper that made GAN training reliably work. Five
-design guidelines (strided convs instead of pooling, BN everywhere
-except $G$'s output / $D$'s input, no hidden FC layers, ReLU in $G$,
-LeakyReLU in $D$), plus an Adam recipe, that became the
-default for every GAN paper since. Three NetSpecs: noise projector
-(dense $100 \to 4 \times 4 \times 1024$, 1.65M), generator convs
-(11M, paper $\sim$12M), discriminator (11M, paper-exact). Transposed
-convs in $G$ are approximated by standard convs of matching kernel
-and channels (same params, spatial doubling is forward-pass-only);
-same hack appears in VAE and Stable Diffusion entries. GAN training
-dynamics (mode collapse, equilibrium stability) are all
-training-procedure concerns living outside the NetSpec.
-
-\begin{verbatim}
-def dcganGenerator : NetSpec where
-  name   := "DCGAN generator (64×64 RGB)"
-  imageH := 4                                     -- starting spatial (post-projection)
-  imageW := 4
-  layers := [
-    -- Each .convBn stands in for a 4×4 transposed conv doubling spatial;
-    -- same params (ic × oc × k²), upsampling is a forward-pass detail.
-    .convBn 1024 512 4 1 .same,                  --  4×4 →  8×8
-    .convBn 512  256 4 1 .same,                  --  8×8 → 16×16
-    .convBn 256  128 4 1 .same,                  -- 16×16 → 32×32
-    .convBn 128   64 4 1 .same,                  -- 32×32 → 64×64
-    .conv2d   64   3 4 .same .identity           -- RGB output (tanh in real)
-  ]
-\end{verbatim}
-
-\subsection*{Pix2Pix (\texttt{Bestiary/Pix2Pix.lean})}
-\emph{Two} new primitives (Definition~\ref{layer:unetDown}, Definition~\ref{layer:unetUp}). The paired-data ancestor of CycleGAN,
-from the same lab four months earlier (Isola et al.\ 2017,
-\href{https://arxiv.org/abs/1611.07004}{arXiv:1611.07004}). UNet
-generator (8 levels, $\sim$62M vs paper $\sim$54M --- our
-\texttt{.unetDown} / \texttt{.unetUp} use 2 convs per level where
-Pix2Pix uses 1 strided conv, so we overcount) + PatchGAN
-discriminator (identical to CycleGAN's, 2.8M). Trained with GAN
-loss + L1 reconstruction --- the L1 term is a direct supervision
-signal that exists only because pairs exist. When you don't have
-pairs you fall back to CycleGAN's cycle-consistency trick. Hardware
-context: 2016--2017, 54M UNet on $256 \times 256$ images meant
-batch size 1 on an 8--12\,GB card, which is how InstanceNorm became the
-default normalizer in this lineage --- it was what fit.
-
-\begin{verbatim}
-def pix2pixGenerator : NetSpec where
-  name   := "Pix2Pix generator (8-level UNet, 256×256 RGB)"
-  imageH := 256
-  imageW := 256
-  layers := [
-    -- Encoder: 8 × unetDown, channels 64 → 128 → 256 → 512 → 512 ×4
-    .unetDown 3    64, .unetDown 64  128,
-    .unetDown 128 256, .unetDown 256 512,
-    .unetDown 512 512, .unetDown 512 512,
-    .unetDown 512 512, .unetDown 512 512,         -- bottleneck at 1×1×512
-    -- Decoder: 8 × unetUp mirroring the encoder
-    .unetUp 512 512, .unetUp 512 512,
-    .unetUp 512 512, .unetUp 512 512,
-    .unetUp 512 512, .unetUp 512 256,
-    .unetUp 256 128, .unetUp 128  64,
-    .conv2d 64 3 1 .same .identity                -- 1×1 to RGB (tanh in real)
-  ]
-\end{verbatim}
-
-\subsection*{CycleGAN (\texttt{Bestiary/CycleGAN.lean})}
-\emph{Zero} new primitives. Unpaired image translation (Zhu et
-al.\ 2017, \href{https://arxiv.org/abs/1703.10593}{arXiv:1703.10593}): two generators $G : X \to Y$ and $F : Y \to X$ plus two
-PatchGAN discriminators, trained with adversarial loss + cycle
-consistency loss $\|F(G(x)) - x\|_1$. The cycle constraint is what
-makes unpaired training work --- without it, $G$ could mode-collapse
-every $x$ to one target. Generator is a Johnson-style ResNet (Johnson et al.\ 2016,
-\href{https://arxiv.org/abs/1603.08155}{arXiv:1603.08155}):
-convs down + 9 \texttt{.residualBlock}s at 256 channels + convs up
-(11.4M, paper $\sim$11M). Discriminator is a PatchGAN: 5 strided
-convs with a $70 \times 70$ receptive field, outputs an $N \times N$
-grid of patch real/fake logits (2.8M, paper $\sim$2.8M). Four-network
-pattern shown as two specs ($G$ and $D$); the other $F$ and
-$D_X$ are architecturally identical copies. The ``one clever loss''
-does the work --- the architecture is quite ordinary.
-
-\begin{verbatim}
-def cycleganGenerator : NetSpec where
-  name   := "CycleGAN generator (9-block ResNet, 256×256 RGB)"
-  imageH := 256
-  imageW := 256
-  layers := [
-    .convBn 3 64 7 1 .same,                       -- 7×7 stem
-    .convBn 64  128 3 2 .same,                    -- 256 → 128
-    .convBn 128 256 3 2 .same,                    -- 128 →  64
-    .residualBlock 256 256 9 1,                   -- 9 res blocks (bottleneck)
-    .convBn 256 128 3 1 .same,                    -- upsample stand-in
-    .convBn 128  64 3 1 .same,
-    .conv2d 64 3 7 .same .identity                -- 7×7 to RGB
-  ]
-\end{verbatim}
-
-\section{Physics --- demo: Boltzmann generator on M\"uller--Brown}
+\section{Physics: Boltzmann generator on M\"uller--Brown}
 \label{sec:bestiary_boltzmann}
 
-Networks whose target is a physical law and no labeled set: a Boltzmann
-density in the demo, and in the catalog entries a PDE residual, a solution
-operator and the atmosphere six hours ahead. The architectures are small, an
-MLP or a ViT with a Fourier mixer where its attention would be. The novelty
+A network whose target is a physical law and no labeled set: here, a
+Boltzmann density. The architecture is small. The novelty
 is in what the model is asked to produce and in what is done with it
 afterwards.
 
@@ -19368,109 +17740,7 @@ def boltzmannVelocityNet : NetSpec where
   ]
 \end{verbatim}
 
-\subsection*{Physics-informed neural network (\texttt{Bestiary/PINN.lean})}
-\emph{Zero} new primitives. Raissi, Perdikaris \& Karniadakis (2019,
-\href{https://doi.org/10.1016/j.jcp.2018.10.045}{J.\ Comput.\ Phys.\ 378};
-\href{https://arxiv.org/abs/1711.10561}{arXiv:1711.10561}): the network is a
-small dense net $u_\theta(x, t)$ and the loss is the differential equation,
-its residual evaluated at collocation points by differentiating the network
-with respect to its own inputs --- Burgers' equation needs $u_t$, $u_x$ and
-$u_{xx}$ of the net, and the gradient of that residual with respect to the
-weights is a third-order object. Nothing in the architecture is new;
-everything in the training signal is. It is an entry and not a demo for that
-reason: Part~1's VJP suite differentiates a parameter loss once, and the
-Boltzmann generator demo is the physics this book can train, its physics
-entering through the target density rather than through derivatives of the
-network. Variants: the paper's Burgers net ($3{,}021$ parameters, the number
-every reimplementation quotes), Schr\"odinger ($4 \times 100$, complex output
-as two channels), the Navier--Stokes inverse problem (stream function and
-pressure, two PDE coefficients learned alongside), tiny. $\tanh$ is modeled
-as \texttt{.gelu}: the enum has no $\tanh$, and a ReLU PINN would have
-$u_{xx} = 0$ almost everywhere.
-
-\begin{verbatim}
-def pinnBurgers : NetSpec where
-  name   := "PINN (Burgers, 8 x 20 tanh)"
-  imageH := 1
-  imageW := 1
-  layers := [
-    .dense 2 20 .gelu,        -- (x, t)
-    .dense 20 20 .gelu,
-    .dense 20 20 .gelu,
-    .dense 20 20 .gelu,
-    .dense 20 20 .gelu,
-    .dense 20 20 .gelu,
-    .dense 20 20 .gelu,
-    .dense 20 20 .gelu,
-    .dense 20 1 .identity     -- u(x, t)
-  ]
-\end{verbatim}
-
-\subsection*{Fourier neural operator (\texttt{Bestiary/FNO.lean})}
-\emph{One} new primitive, not shown. Li et al.\ (2021,
-\href{https://arxiv.org/abs/2010.08895}{arXiv:2010.08895}) learn the solution
-operator of a PDE family rather than one solution: initial condition
-in, solution out, at any resolution. Four blocks of $v \mapsto \sigma(Wv +
-\mathcal{F}^{-1}(R \cdot \mathcal{F} v))$: a pointwise $1 \times 1$ conv $W$
-beside a spectral convolution that FFTs the field, keeps the lowest $k$ modes
-and multiplies each by its own learned complex matrix. The spectral
-convolution is where the parameters and the idea live, and it is an FFT, a
-truncation and a per-mode matmul --- none of which is a Part~1 layer --- so
-the spec is the non-spectral skeleton (lifting, the four $W$ bypasses,
-projection) with the spectral weights counted in prose: the 2-D
-Navier--Stokes config's skeleton is $4{,}577$ parameters and its four $R$
-tensors add $921{,}600$, so the paper's $\sim$926k model is 99.5\,\% a layer
-the linear spec cannot spell. Resolution invariance is that layer's property
-alone; the pointwise parts would have it in any architecture. Variants: 2-D
-Navier--Stokes (width 20, 12 modes), 1-D Burgers (width 64, 16 modes), tiny.
-
-\begin{verbatim}
-def fno2dNavierStokes : NetSpec where
-  name   := "FNO-2d (Navier-Stokes, width 20, 12 modes; non-spectral skeleton)"
-  imageH := 64
-  imageW := 64
-  layers := [
-    .conv2d 3 20 1 .same .identity,     -- P: lift (a, x, y) → width
-    .conv2d 20 20 1 .same .gelu,        -- Fourier layer 1: W bypass (+R, 230,400 reals)
-    .conv2d 20 20 1 .same .gelu,        -- Fourier layer 2
-    .conv2d 20 20 1 .same .gelu,        -- Fourier layer 3
-    .conv2d 20 20 1 .same .identity,    -- Fourier layer 4
-    .conv2d 20 128 1 .same .gelu,       -- Q: project
-    .conv2d 128 1 1 .same .identity     --    → u(x, y)
-  ]
-\end{verbatim}
-
-\subsection*{FourCastNet (\texttt{Bestiary/FourCastNet.lean})}
-\emph{One} new primitive, shown with the primitive it replaces. Pathak et
-al.\ (2022, \href{https://arxiv.org/abs/2202.11214}{arXiv:2202.11214}) put a
-ViT on ERA5's $0.25^\circ$ grid --- $720 \times 1440$ pixels, 20 variables, $8
-\times 8$ patches, $16{,}200$ tokens of dimension 768, 12 blocks --- and train
-it to predict the state six hours ahead; rollouts of that map are the
-forecast. The token mixer is not attention but the adaptive Fourier neural
-operator (Guibas et al.\ 2022,
-\href{https://arxiv.org/abs/2111.13587}{arXiv:2111.13587}): the FNO's
-spectral convolution made data-dependent and block-sparse, $O(N \log N)$ in
-tokens where attention is $O(N^2)$, and at $16{,}200$ tokens that difference
-is the model. The spec keeps the patch embedding, dimension, depth and MLP
-and puts \texttt{.transformerEncoder} where the AFNO block goes, which
-overcounts: attention at 768 uses $4 \times 768^2 \approx 2.36$\,M
-parameters a block where AFNO's block-diagonal complex MLP uses $0.30$\,M;
-the MLPs, most of a block either way, are the same. Variants: the
-paper's model, a $2^\circ$ version at a size one card trains, tiny.
-
-\begin{verbatim}
-def fourCastNet : NetSpec where
-  name   := "FourCastNet (AFNO-ViT, 0.25°, attention standing in for AFNO)"
-  imageH := 720
-  imageW := 1440
-  layers := [
-    .patchEmbed 20 768 8 16200,           -- 20 variables, 8×8 patches → 16,200 tokens
-    .transformerEncoder 768 12 3072 12,   -- 12 blocks; the paper's mixer is AFNO
-    .dense 768 1280 .identity             -- back to an 8×8×20 patch
-  ]
-\end{verbatim}
-
-\section{Signal processing --- demo: gravitational-wave detection on LIGO strain}
+\section{Signal processing: gravitational-wave detection on LIGO strain}
 \label{sec:bestiary_signal}
 
 Networks whose input is a waveform: strain from an interferometer, raw
@@ -19610,74 +17880,14 @@ veto and is handed the injected template, where a search runs a bank of
 them. The CNN answers one question about a $2$\,s window at one false alarm
 in a hundred or a thousand, and a pipeline is held to false alarms per year.
 
-\subsection*{WaveNet (\texttt{Bestiary/WaveNet.lean})}
-\emph{One} new primitive (Definition~\ref{layer:waveNetBlock}). Dilated causal
-convolutions for raw audio sample prediction (van den Oord et al.\
-2016, \href{https://arxiv.org/abs/1609.03499}{arXiv:1609.03499}): exponential receptive field, linear parameter
-growth. PixelCNN's causal convolutions in one dimension, and the foundation
-of neural TTS. Variants: single
-stack (0.4M), 3-stack (paper setup, with a NetSpec-linearity
-approximation), music (single stack, 4.1M), tiny. One limitation: the residual-vs-skip dual-output pattern doesn't
-linearize cleanly, so the 3-stack variant uses a simplified
-channel-flow approximation.
-
-\begin{verbatim}
-def waveNet : NetSpec where
-  name   := "WaveNet (single stack, speech)"
-  imageH := 16000                                 -- 1 second @ 16 kHz
-  imageW := 1
-  layers := [
-    -- Input embedding: 256 mu-law bins → 32 residual channels
-    .conv2d 256 32 1 .same .identity,
-    -- One stack of 10 dilated residual blocks (dilations 2⁰..2⁹)
-    .waveNetBlock 32 512 10,
-    -- Output head: skip-sum → 1×1 → 1×1, 256-way categorical
-    .conv2d 512 256 1 .same .relu,
-    .conv2d 256 256 1 .same .identity
-  ]
-\end{verbatim}
-
-\subsection*{Whisper (\texttt{Bestiary/Whisper.lean})}
-\emph{One} new primitive (Definition~\ref{layer:transformerDecoder}). Encoder-decoder transformer over log-mel
-spectrograms (Radford et al.\ 2022,
-\href{https://arxiv.org/abs/2212.04356}{arXiv:2212.04356}). Encoder is
-\texttt{.transformerEncoder} on the 1500 post-stem audio tokens;
-decoder is \texttt{.transformerDecoder} (from DETR) with
-\texttt{nQueries = 0} --- a clean seq2seq decoder with self-attn +
-cross-attn + FFN, text tokens coming from a separate
-\texttt{.dense vocab$\to$D} stand-in tied to the LM head. Variants:
-tiny (7M enc, paper 39M total), base (19M enc, paper 74M), small
-(85M enc + 153M dec+emb = 238M vs paper 244M), medium (302M enc,
-paper 769M), large (629M enc, paper 1.55B total), plus a shared
-decoder spec and tinyWhisper fixture. Encoder and decoder share width
-and depth per variant, and the paper totals are encoder, decoder and the
-tied token embedding together (small: $85 + 153 = 238$M against 244M). The multitask interface (swap a prefix token to change
-language or switch between transcribe / translate) is
-prompt-engineering, not architecture --- Whisper's architectural
-novelty is essentially zero.
-
-\begin{verbatim}
-def whisperSmall : NetSpec where
-  name   := "Whisper small encoder"
-  imageH := 1500                                  -- post-stem audio tokens (3000 / 2)
-  imageW := 1
-  layers := [
-    -- 12 encoder blocks, dim 768, 12 heads, mlp 3072
-    .transformerEncoder 768 12 3072 12
-  ]
-\end{verbatim}
-
-\section{Representations --- demo: neural quantum states on the Ising chain}
+\section{Representations: neural quantum states on the Ising chain}
 \label{sec:bestiary_beyond}
 
-Architectures where the task domain is neither a 2D image nor a token
-sequence: a wavefunction, a radiance field, a shared embedding space.
+A task domain that is neither a 2D image nor a token
+sequence: a wavefunction.
 The demo points Chapter~\ref{chap:attention}'s transformer, as an
 encoder and as a decoder, at a quantum ground state, where there is no
-dataset at all and the ceiling is a solved model; the entries after it
-(NeRF, CLIP, LLaVA) make the same point from the other side
---- several have essentially no architectural novelty, and the interesting
-work lives in the data, loss, or training procedure.
+dataset at all and the ceiling is a solved model.
 
 \proseparagraph{A transformer as a wavefunction.} Take a ring of $N$ spins, each
 up or down. Neighbors want to agree, with strength $J$; a field $h$ wants
@@ -19840,91 +18050,7 @@ reference where the ansatz says it does. The trainer is
 the $J_1$--$J_2$ chain and every table are
 \texttt{scripts/demos/\allowbreak nqs\_metrics.py}.
 
-\subsection*{NeRF (\texttt{Bestiary/NeRF.lean})}
-\emph{Two} new primitives (Definition~\ref{layer:positionalEncoding},
-Definition~\ref{layer:nerfMLP}). The ``it's literally just an MLP'' paper
-(Mildenhall et al.\ 2020,
-\href{https://arxiv.org/abs/2003.08934}{arXiv:2003.08934}). Under 600K params at canonical
-config; the architectural novelty is nonexistent. What makes NeRF work
-is the positional encoding + the volumetric-rendering loss ---
-both outside the network, not layers in it. Variants:
-canonical (593K), fast (167K hidden=128), tiny fixture.
-
-\begin{verbatim}
-def nerf : NetSpec where
-  name   := "NeRF (canonical)"
-  imageH := 1
-  imageW := 1
-  layers := [
-    -- Positional encoding of (x,y,z): 3 coords × 2 × 10 freqs = 60-dim
-    .positionalEncoding 3 10,
-    -- 8-layer MLP with mid-skip + dual density/RGB heads.
-    -- encodedDirDim = 3·2·4 = 24 (3D view direction, 4 frequencies)
-    .nerfMLP 60 24 256
-  ]
-\end{verbatim}
-
-\subsection*{CLIP (\texttt{Bestiary/CLIP.lean})}
-\emph{Zero} new primitives. Two textbook encoders glued together by a
-contrastive loss (Radford et al.\ 2021,
-\href{https://arxiv.org/abs/2103.00020}{arXiv:2103.00020}): a ResNet-50 or ViT-B for images, a 12-layer causal
-transformer for text, each with a final linear projection to a shared
-embedding space. Variants: CLIP-RN50, CLIP-ViT-B/32 (151M, paper-exact),
-CLIP-ViT-L/14 (427M, paper-exact), tiny fixture. The architectural
-lesson from CLIP is identical to NeRF's: what is new is the data and the
-objective, not a layer.
-
-\begin{verbatim}
-def clipViTB32ImageEncoder : NetSpec where
-  name   := "CLIP-ViT-B/32 (image encoder)"
-  imageH := 224
-  imageW := 224
-  layers := [
-    -- ViT-B/32: patch size 32 → 49 patches, dim 768, 12 blocks, 12 heads
-    .patchEmbed 3 768 32 49,
-    .transformerEncoder 768 12 3072 12,
-    -- [CLS] token → shared 512-dim embedding space
-    .dense 768 512 .identity
-  ]
-\end{verbatim}
-
-\subsection*{LLaVA / LLaVA-1.5 (\texttt{Bestiary/LLaVA.lean})}
-\begin{sloppypar}
-\emph{Zero} new primitives. The cleanest exhibit of the modern
-vision-language pattern (Liu et al.\ 2023,
-\href{https://arxiv.org/abs/2304.08485}{arXiv:2304.08485}; LLaVA-1.5:
-\href{https://arxiv.org/abs/2310.03744}{arXiv:2310.03744}): frozen CLIP ViT encoder + small MLP
-projector + (mostly) frozen LLaMA/Vicuna language model. Trained in
-two stages --- projector-only pretrain, then joint instruction
-fine-tune. Shown as separate NetSpecs per component: vision encoder
-(303M, matching CLIP ViT-L/14), LLaVA-1 single-linear projector
-(4M), LLaVA-1.5 two-layer MLP projector (21M), LLM backbones at 7B
-and 13B. The LLM specs undercount real LLaMA by $\sim$23\% because
-our \texttt{.transformerEncoder} uses a standard 2-projection FFN
-while LLaMA uses SwiGLU (3 projections); depth / width / heads still
-match. Key ratio: the projector is \textbf{0.3\%} of total LLaVA-1.5
-7B parameters --- the entire interesting work of the model lives in
-$\sim$21M of trainable adapter between two pretrained backbones. BLIP-2,
-Flamingo, and every modern VLM demo generalize this template with
-fancier adapters (Q-Former, Perceiver resampler, gated xattn-dense),
-but the frozen-backbone-plus-adapter shape is the same.
-\end{sloppypar}
-
-\begin{verbatim}
-def llava15Projector : NetSpec where
-  name   := "LLaVA-1.5 projector (2-layer MLP)"
-  imageH := 576                                   -- visual token count (24×24)
-  imageW := 1
-  layers := [
-    -- The entire LLaVA architectural contribution: map CLIP's 1024-dim
-    -- image tokens into the LLM's 4096-dim embedding space. ~21M params
-    -- — roughly 0.3% of total LLaVA-1.5 7B. GELU between is zero-param.
-    .dense 1024 4096 .identity,
-    .dense 4096 4096 .identity
-  ]
-\end{verbatim}
-
-\section{Structure --- demo: a distogram ResNet against the CASP16 field}
+\section{Structure: a distogram ResNet against the CASP16 field}
 \label{sec:bestiary_structure}
 
 Networks whose input is a protein's sequence and whose output is its
@@ -19934,8 +18060,6 @@ for every pair of residues, and a fold obtained by descending that
 histogram's negative log-likelihood --- with a frozen protein language
 model in place of the multiple-sequence alignment those methods read,
 scored on CASP16's targets beside the groups that predicted them blind.
-The \bestiaryref{bestiary:evoformer}{Evoformer entry} that closes the section is
-the architecture that ended that era.
 
 \proseparagraph{A residual network on residue pairs.} A protein is a string
 over twenty letters, and its fold is set by which residues end up near
@@ -20083,7 +18207,7 @@ What this is not: one of the field's models. It is a 5.4M-parameter
 network on a single sequence, 65 residues of receptive field in a
 96-residue window, folded as one point per residue. The field's models read alignments and templates and build an
 all-atom chain through a structure module; the architecture that does so
-is the \bestiaryref{bestiary:evoformer}{Evoformer entry}, and AlphaFold~2's distogram head is this demo's
+is AlphaFold~2's Evoformer, and AlphaFold~2's distogram head is this demo's
 network grown into a 48-block pair stack with the alignment beside it.
 
 Four gates sit under the table. The scorer reproduces CASP16's official
@@ -20098,64 +18222,7 @@ and packing are \texttt{scripts/datasets/\allowbreak casp16\_*.py}, the
 fold, scoring, table and figures \texttt{scripts/demos/\allowbreak
 casp16\_*.py}.
 
-\subsection*{AlphaFold 2 Evoformer (\texttt{Bestiary/Evoformer.lean})}
-\phantomsection\label{bestiary:evoformer}
-\emph{Two} new primitives (Definition~\ref{layer:evoformerBlock},
-Definition~\ref{layer:structureModule}). Dual-representation (MSA + pair)
-doesn't fit a linear \texttt{NetSpec} cleanly; the bestiary shows the
-two bundled primitives and notes the limitation (Jumper et al.\ 2021,
-\href{https://www.nature.com/articles/s41586-021-03819-2}{Nature}). Variants: full (76M), mini, tiny.
-
-
-\begin{verbatim}
-def alphaFold2 : NetSpec where
-  name   := "AlphaFold 2 (Evoformer + StructureModule)"
-  imageH := 384                                   -- max residues (N_res)
-  imageW := 1
-  layers := [
-    -- 48 blocks of dual-representation processing (MSA + pair).
-    -- Each block bundles: MSA row-attn (w/ pair bias), MSA col-attn,
-    -- MSA transition, outer-product mean → pair, triangle-mul updates
-    -- (out + in), triangle self-attention (start + end), pair transition.
-    .evoformerBlock 256 128 48,
-    -- Structure Module: 8 recurrent IPA rounds (weights shared).
-    .structureModule 384 128 8
-  ]
-\end{verbatim}
-
-The two primitives are conceptually separate networks chained back to
-back; the linear \texttt{NetSpec} flattens that.
-
-\textbf{Evoformer} (48 blocks) is the perception/refinement stage. It
-maintains a dual representation: a multiple-sequence-alignment
-tensor $\mathrm{MSA}\!\in\!\mathbb{R}^{s \times r \times c_m}$ (where
-$s$ is the number of homologs found by the database search and $r$ is
-the number of residues) and a pair tensor
-$\mathrm{Pair}\!\in\!\mathbb{R}^{r \times r \times c_z}$ encoding
-predicted residue-residue relationships. Each block updates both via
-seven stacked operations (row attention with pair bias, column
-attention, MSA transition, outer-product-mean into pair, two triangle
-multiplicative updates, two triangle attentions, pair transition).
-Forty-eight rounds of that turn raw evolutionary signal into a
-self-consistent geometry-implied pair representation.
-
-\textbf{Structure Module} (8 recurrent rounds, shared weights) is the
-geometry stage. It consumes the final pair tensor + a per-residue
-``single'' embedding and emits 3D backbone frames plus side-chain
-$\chi$ angles. Each round runs Invariant Point Attention (IPA) over
-the residues, updates each residue's local frame relative to its
-neighbors, and feeds back into the next round. The shared-weights
-recurrence is unusual --- most networks unroll different parameters
-per layer --- and reflects that each round is the same fixed-point
-iteration on the protein's 3D structure.
-
-The bundled-primitive shortcut means Lean sees one \texttt{NetSpec}
-with two layers; the actual graph is a much larger DAG with the dual
-representation and the cross-stage handoff. Definition~\ref{layer:evoformerBlock}
-and Definition~\ref{layer:structureModule} document the bundling explicitly.
-
-
-\chapter{Game theory}
+\chapter{Games}
 \label{chap:bestiary_games}
 
 Three games written in Lean, each with its own exact instrument, on one loop: the
@@ -20167,7 +18234,7 @@ from pixels, then regret minimization under hidden information, then self-play a
 tree search, then search inside a learned model; every rung goes through the
 squared-error block of the diffusion demo with a host-built target, and none of it
 is new codegen but MuZero's unrolled model. Each section after Pong closes on the paper's
-network, the same loop at the scale that made it famous: Deep CFR, AlphaGo and
+network, the same loop at the scale that made it famous: Deep CFR,
 AlphaZero, MuZero.
 
 \section{Pong --- DQN from pixels against the six-number state}
@@ -20532,42 +18599,6 @@ $4 \times 4$ board was 20--24 hours.
 most ten million positions. AlphaZero's result is on games where no such table exists
 and strength is measured only against other players.
 
-\subsection*{AlphaGo (\texttt{Bestiary/AlphaGo.lean})}
-\emph{Zero} new primitives. The original system (Silver et al.\ 2016,
-\href{https://www.nature.com/articles/nature16961}{Nature}), the one that
-beat Fan Hui and, strengthened, Lee Sedol.
-Three separate networks: a 13-layer conv \emph{policy} network
-($\sim$3.9M) trained first on 30M positions from human games then fine-tuned via
-self-play, a 13-layer conv + FC-head \emph{value} network
-($\sim$4M), and a shallow linear \emph{rollout} policy used inside
-MCTS for fast tree playouts. Input is 48 hand-crafted Go feature
-planes (liberties, ladder patterns, 3$\times$3 stone arrangements,
-etc.). AlphaGo Zero (the next entry) discards all of this --- raw
-board only, one two-headed net, self-play only --- and plays better
-(5185 Elo for its 40-block version against 3140 for this paper's). The one-sentence lesson is written into every
-follow-up paper: the network will learn on its own every feature it can.
-
-\begin{verbatim}
-def alphaGoPolicyNet : NetSpec where
-  name   := "AlphaGo policy network"
-  imageH := 19
-  imageW := 19
-  layers := [
-    -- 13 conv layers: one 5×5 stem + eleven 3×3 at 192 channels.
-    -- Plain conv+ReLU, no BatchNorm: 2016 AlphaGo predates both BN and
-    -- residual blocks in this lineage (AlphaGo Zero added them).
-    .conv2d 48 192 5 .same .relu,                 -- 48 hand-crafted planes in
-    .conv2d 192 192 3 .same .relu, .conv2d 192 192 3 .same .relu,
-    .conv2d 192 192 3 .same .relu, .conv2d 192 192 3 .same .relu,
-    .conv2d 192 192 3 .same .relu, .conv2d 192 192 3 .same .relu,
-    .conv2d 192 192 3 .same .relu, .conv2d 192 192 3 .same .relu,
-    .conv2d 192 192 3 .same .relu, .conv2d 192 192 3 .same .relu,
-    .conv2d 192 192 3 .same .relu,
-    -- 1×1 conv to per-position move logit (reshape + pass scalar downstream)
-    .conv2d 192 1 1 .same .identity
-  ]
-\end{verbatim}
-
 \subsection*{AlphaZero (\texttt{Bestiary/AlphaZero.lean})}
 \phantomsection\label{bestiary:alphagozero}
 \emph{Zero} new primitives --- \texttt{convBn} + \texttt{residualBlock}
@@ -20841,7 +18872,7 @@ def muZeroGoPredictionValue : NetSpec where
   ]
 \end{verbatim}
 
-\medskip\noindent That is the bestiary. Every network in these three
+\medskip\noindent That is Part~3. Every network in these three
 chapters is written in the same few dozen layer names, and every demo trains
 through the step Part~1 proved. What changed from one section to the next was
 the data, the loss and the instrument that graded the result, and the
@@ -21212,7 +19243,7 @@ restatements at fixed dimensions and over the committed specs; the
 optimizer updates among them. Both rest on
 the foundation \(\pdiv\) calculus and the
 differentiability/forward/witness machinery, and there are
-\textbf{zero project axioms} anywhere in it. (The bestiary's 46 architecture families are \texttt{NetSpec} values the
+\textbf{zero project axioms} anywhere in it. (The 46 architecture families under \texttt{Bestiary/} are \texttt{NetSpec} values the
 proofs do not touch; nothing there is a theorem.) The zero is the figure that
 matters, because it is the only one that cannot quietly grow. The axiom
 audit (\texttt{tests/AuditAxioms.lean}) prints the axiom closure of every
@@ -21568,7 +19599,7 @@ finite-difference checks over every closed-form Jacobian the book uses
 downstream, from the dense and ReLU rules through the four BatchNorm
 pieces, the convolution and depthwise VJPs, max-pool, softmax, GELU, the
 single-head and multi-head attention backwards and the patch embedding, to
-the whole MLP composition and a few bestiary operators. Each perturbs the
+the whole MLP composition and a few of Part~3's operators. Each perturbs the
 input by \(\varepsilon\), compares the claimed VJP against the centered
 difference \((f(x + \varepsilon) - f(x - \varepsilon)) / 2\varepsilon\),
 and asserts agreement within tolerance, typically \(\sim 10^{-11}\) at
@@ -22011,7 +20042,7 @@ at all.
 
 \begin{table}[H]
 \centering
-\caption{The datasets behind the bestiary demos, in the columns of Table~\ref{tab:datasets_core}.}
+\caption{The datasets behind the Part~3 demos, in the columns of Table~\ref{tab:datasets_core}.}
 \label{tab:datasets_demo}
 \footnotesize\setlength{\tabcolsep}{4pt}
 \begin{tabular}{@{}l l p{3.2cm} p{4.0cm} p{3.7cm}@{}}
