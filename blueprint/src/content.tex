@@ -6685,22 +6685,37 @@ noncomputable def residualHasVJP {n : Nat}
   biPathHasVJP f (fun x => x) hf_diff differentiable_id hf (identityHasVJP n)
 \end{verbatim}
 
-\proseparagraph{The ladder.}
+\prosesection{The ladder: six statements about every network}
+\label{sec:ladder}
+
 From here every ImageNet chapter proves the same six statements about its
-network, and this is the first time all six appear; (ii) is displayed once, for ResNet-50. (i) The whole network at
-batch \(N\) has a VJP: the backward composed from the stages' backwards is the
-\(\pdiv\)-contracted Jacobian of the forward. (ii) The hand-written backward
-chain the renderer emits is that backward. (iii) The emitted training step is
-the certified step: each of its gradient nodes denotes the certified batch
-gradient at the chain cotangent of the loss. (iv) Each node is the loss's
-derivative in its parameter. (v) The backward is not the zero map, at one
-fixed weight setting --- a seal. (vi) The data-parallel render's mean over
-replicas is one device's step on the global batch. Statements (i) and (iv)
-take the smooth-point hypotheses --- \(\varepsilon > 0\) at every
-BatchNorm, the batch's activations off every ReLU corner, and at the stem
-pool no tie for (i), none but twins for (iv); (ii) takes the stem's and
-head's clauses and a VJP witness per block; (iii) and (vi) are identities
-of the emitted text and take none; (v) is at fixed weights.
+network. This is the first time all six appear, and later chapters refer
+to them by number.
+
+\begin{enumerate}
+  \item[(i)] \textbf{The network has a VJP.} At batch \(N\), the backward
+    composed from the stages' backwards is the \(\pdiv\)-contracted Jacobian
+    of the forward.
+  \item[(ii)] \textbf{The rendered backward is that VJP.} The hand-written
+    backward chain the renderer emits is the backward of (i). It is
+    displayed once, for ResNet-50.
+  \item[(iii)] \textbf{The step tie.} The emitted training step is the
+    certified step: each of its gradient nodes denotes the certified batch
+    gradient at the chain cotangent of the loss.
+  \item[(iv)] \textbf{The loss gradient.} Each node is the loss's derivative
+    in its parameter.
+  \item[(v)] \textbf{The seal.} The backward is not the zero map, at one
+    fixed weight setting.
+  \item[(vi)] \textbf{The data-parallel tie.} The data-parallel render's
+    mean over replicas is one device's step on the global batch.
+\end{enumerate}
+
+Statements (i) and (iv) take the smooth-point hypotheses: \(\varepsilon > 0\)
+at every BatchNorm, the batch's activations off every ReLU corner, and at
+the stem pool no tie for (i), none but twins for (iv). Statement (ii) takes
+the stem's and head's clauses and a VJP witness per block. Statements (iii)
+and (vi) are identities of the emitted text and take none. Statement (v) is
+at fixed weights.
 
 \begin{theorem}[ResNet-34 at batch \(N\) has the VJP]
   \label{thm:resnet34FullHasVJP}
@@ -6907,8 +6922,12 @@ own (\texttt{r34DownCotIn\_eq\_vjp}).
 \section{The train step}
 \label{sec:r34_step}
 
-Statements (iii) to (vi) of the ladder, for both networks, and then the two
-optimizer statements the RSB-A3 recipe of Chapter~\ref{chap:modern_recipe} needs.
+Statements (iii) to (vi) of the ladder. Under each heading the statement
+comes in full for ResNet-34 and then, more briefly, for ResNet-50, which
+differs in its block and in carrying stochastic depth. The two optimizer statements the
+RSB-A3 recipe of Chapter~\ref{chap:modern_recipe} needs close the section.
+
+\proseparagraph{(iii) The step tie.}
 
 \begin{theorem}[Emitted ResNet-34 step is the certified step]
   \label{thm:resnet34_step_tie}
@@ -6922,17 +6941,13 @@ optimizer statements the RSB-A3 recipe of Chapter~\ref{chap:modern_recipe} needs
       thm:denseBiasGrad_correct, thm:denseHasVJP, thm:denseWeightGrad_correct,
       thm:identityHasVJP, thm:pdiv_finset_sum, thm:pdiv_of_affine, thm:rowwiseHasVJPMat,
       thm:vjpComp}
-  \Prove{} each of the 110 emitted parameter gradients of the batched
-  ResNet-34 step (\texttt{resnet34\_sgd\_train\_step.mlir} and
-  \texttt{\_adam\_} at \(N = 32\), \texttt{resnet34in\_mom256} at
-  \(N = 256\)) denotes the certified batch gradient
+  \Prove{} each of the 110 parameter gradients of the batched ResNet-34
+  step denotes the certified batch gradient
   \(\sum_n \mathrm{Jacobian} \cdot \mathrm{cotangent}\) at the chain cotangent
-  of the label-smoothed cross-entropy (any \(\alpha_{\mathrm{ls}}\) ---
-  \(0.1\) in the renders, \(0\) in the \texttt{ls0} twins --- and any
-  target), generic in \(N\). Stated at either precision: the bf16 render
-  \texttt{resnet34in\_momdp64bf16} emits a \texttt{*GradBBf16} node at every
-  convolution's weight gradient, and at the identity rounding the renderers
-  instantiate, each such node denotes its fp32 peer.
+  of the label-smoothed cross-entropy, for any smoothing
+  \(\alpha_{\mathrm{ls}}\), any target and any batch size \(N\). It holds
+  at either precision: at the identity rounding the renderers
+  instantiate, each bf16 weight-gradient node denotes its fp32 peer.
 \end{theorem}
 
 \begin{proof}
@@ -6943,6 +6958,39 @@ certified block backwards; see
 \leandocref{Proofs.ResNet34TieB.r34\_net\_tiedB}.
 \end{proof}
 
+\begin{theorem}[Emitted ResNet-50 step is the certified step]
+  \label{thm:resnet50_step_tie}
+  \lean{Proofs.ResNet50TieB.r50_net_tiedB, Proofs.ResNet50TieB.r50_lossCot_is_smoothedCE_grad,
+        Proofs.ResNet50TieB.r50_lossCot_is_bce_grad,
+        Proofs.StableHLO.resnet50FwdGraphBFullDrop_faithful, Proofs.resnet50ForwardBFullDrop_none,
+        Proofs.ResNet50TieB.r50IdCotIn_eq_vjp, Proofs.ResNet50TieB.r50ProjCotIn_eq_vjp,
+        Proofs.ResNet50TieB.r50DownCotIn_eq_vjp}
+  \leanok
+  \uses{ax:bnIstdBroadcast_differentiable, ax:conv2d, ax:conv2dBiasGradHasVJP,
+      ax:conv2dHasVJP3, ax:conv2dWeightGradHasVJP, ax:pdiv, ax:pdiv_add, ax:pdiv_comp,
+      ax:pdiv_const, ax:pdiv_mul, ax:pdiv_reindex, ax:pdiv_relu, ax:softmaxCE_grad,
+      def:hasvjp, def:hasvjp3, def:hasvjpmat, thm:bnBatchTensor4HasVJP, thm:bnHasVJP,
+      thm:denseBiasGrad_correct, thm:denseHasVJP, thm:denseWeightGrad_correct,
+      thm:identityHasVJP, thm:pdiv_finset_sum, thm:pdiv_of_affine, thm:rowwiseHasVJPMat,
+      thm:vjpComp}
+  \Prove{} the same for each of ResNet-50's 161 parameter gradients, with
+  the loss cotangent \(g\) left free, for any \(N\) and any side \(32q\).
+  Instantiated at the label-smoothed cross-entropy for targets summing to
+  one and at BCE-with-logits over \(N \cdot K\), the two losses the
+  ResNet-50 runs train. Stochastic depth is an optional mask on each of
+  the sixteen bottlenecks' residual branches, before the skip add: with
+  it, every node of that branch reads the cotangent scaled by its
+  example's mask, and the skip and the projection read it raw. It holds
+  at either precision, as for ResNet-34.
+\end{theorem}
+
+\begin{proof}
+\leanok
+As for ResNet-34, over the three block kinds; see
+\leandocref{Proofs.ResNet50TieB.r50\_net\_tiedB}.
+\end{proof}
+
+\proseparagraph{(iv) The loss gradient.}
 \begin{theorem}[Every ResNet-34 gradient node is the loss's derivative]
   \label{thm:resnet34_loss_grad}
   \lean{Proofs.ResNet34TieB.r34_net_lossGrad, Proofs.ResNet34TieB.r34_net_lossGrad_smoothedCE,
@@ -6967,14 +7015,12 @@ certified block backwards; see
     \item \(L\) is any loss of the logits, with gradient \(g\) there
           \hfill[\texttt{hL}]
   \end{enumerate}
-  \Prove{} for each gradient node of Theorem~\ref{thm:resnet34_step_tie}, the
-  node at the chain cotangent from \(g\) is \(\partial L/\partial\theta\) of
-  \texttt{resnet34ForwardBFull} with that one parameter varied, at any batch
-  size and number of classes. Instantiated at the batched label-smoothed
-  cross-entropy for targets summing to one, and at the stem with each tied
-  window's cotangent routed to
-  any of its maximal cells, as the emitted \texttt{select\_and\_scatter}
-  routes it.
+  \Prove{} each node of Theorem~\ref{thm:resnet34_step_tie}, at the chain
+  cotangent from \(g\), is \(\partial L/\partial\theta\) of the batched
+  forward with that one parameter varied, at any batch size and number of
+  classes. Instantiated at the label-smoothed cross-entropy for targets
+  summing to one, and at the stem with each tied window's cotangent routed
+  to any of its maximal cells, as the emitted pool backward routes it.
 \end{theorem}
 
 \begin{proof}
@@ -6986,55 +7032,17 @@ Theorem~\ref{thm:hasGradAt_comp} per stage; see
 \end{proof}
 
 \medskip\noindent\textbf{Twins at the stem pool.} The stem's
-$3 \times 3$/s2 pool is certified together with the ReLU before it
-(\texttt{stemReluPoolLayer}), so an all-zero window is admitted: every
-pre-activation there is negative and the pair is locally constant. What
-the per-example condition (\texttt{StemPoolSmoothAt}) still excludes is a
-window whose positive maximum sits at two cells. Real batches have such
-windows, from two cells reading identical input patches in a flat image
-region. There the network has no derivative in the image, so an
-input-gradient statement cannot hold; but the tied cells are the same
-function of the stem's weights, so the loss gradients in the parameters
-allow them (\texttt{StemPoolTwinAt}), and routing a tied window's
-cotangent to either twin gives the same parameter gradient
+$3 \times 3$/s2 pool is certified together with the ReLU before it, so an
+all-zero window is admitted: every pre-activation there is negative and
+the pair is locally constant. What an input-gradient statement must still
+exclude is a window whose positive maximum sits at two cells. Real batches have such windows, from
+two cells reading identical input patches in a flat image region. There
+the network has no derivative in the image, so an input-gradient
+statement cannot hold. But the tied cells are the same function of the
+stem's weights, so the hypothesis above admits them, and routing a tied
+window's cotangent to either twin gives the same parameter gradient
 (\texttt{r34Stem\_select\_grads\_eq}). That is the ``up to twins'' in
-the hypothesis above, and why the theorem is instantiated at any routing
-to a maximal cell.
-
-\begin{theorem}[Emitted ResNet-50 step is the certified step]
-  \label{thm:resnet50_step_tie}
-  \lean{Proofs.ResNet50TieB.r50_net_tiedB, Proofs.ResNet50TieB.r50_lossCot_is_smoothedCE_grad,
-        Proofs.ResNet50TieB.r50_lossCot_is_bce_grad,
-        Proofs.StableHLO.resnet50FwdGraphBFullDrop_faithful, Proofs.resnet50ForwardBFullDrop_none,
-        Proofs.ResNet50TieB.r50IdCotIn_eq_vjp, Proofs.ResNet50TieB.r50ProjCotIn_eq_vjp,
-        Proofs.ResNet50TieB.r50DownCotIn_eq_vjp}
-  \leanok
-  \uses{ax:bnIstdBroadcast_differentiable, ax:conv2d, ax:conv2dBiasGradHasVJP,
-      ax:conv2dHasVJP3, ax:conv2dWeightGradHasVJP, ax:pdiv, ax:pdiv_add, ax:pdiv_comp,
-      ax:pdiv_const, ax:pdiv_mul, ax:pdiv_reindex, ax:pdiv_relu, ax:softmaxCE_grad,
-      def:hasvjp, def:hasvjp3, def:hasvjpmat, thm:bnBatchTensor4HasVJP, thm:bnHasVJP,
-      thm:denseBiasGrad_correct, thm:denseHasVJP, thm:denseWeightGrad_correct,
-      thm:identityHasVJP, thm:pdiv_finset_sum, thm:pdiv_of_affine, thm:rowwiseHasVJPMat,
-      thm:vjpComp}
-  \Prove{} each of the 161 parameter gradients of the batched ResNet-50 step
-  denotes the certified batch gradient at the chain cotangent of a loss
-  cotangent \(g\) left as a binder, generic in \(N\) and \(q\). Instantiated
-  at the label-smoothed cross-entropy for targets summing to one and at
-  BCE-with-logits over \(N \cdot K\), the two losses the ResNet-50
-  artifacts train. Stated at
-  either precision, as for ResNet-34, with stochastic depth as an optional
-  mask at each of the sixteen bottlenecks, on the residual branch before
-  the skip add: at \texttt{none} the chain is the drop-free artifacts', at
-  \texttt{some} the \texttt{drop} renders', where every node of
-  the block's residual branch reads the cotangent scaled by its example's
-  mask, and the skip and the projection read it raw.
-\end{theorem}
-
-\begin{proof}
-\leanok
-As for ResNet-34, over the three block kinds; see
-\leandocref{Proofs.ResNet50TieB.r50\_net\_tiedB}.
-\end{proof}
+the hypothesis.
 
 \begin{theorem}[Every ResNet-50 gradient node is the loss's derivative]
   \label{thm:resnet50_loss_grad}
@@ -7050,22 +7058,13 @@ As for ResNet-34, over the three block kinds; see
       thm:denseWeightGrad_correct, thm:hasGradAt_comp, thm:identityHasVJP,
       thm:pdiv_finset_sum, thm:pdiv_of_affine, thm:resnet50_step_tie,
       thm:rowwiseHasVJPMat, thm:vjpComp}
-  \Assume{}
-  \begin{enumerate}
-    \item every BatchNorm's \(\varepsilon > 0\) \hfill[\texttt{R50PosB}]
-    \item the ResNet-34 smooth-point condition at the activations of the
-          masked forward, up to twins at the stem pool
-          \hfill[\texttt{R50LossSmoothAtB}]
-    \item \(L\) is any loss of the logits, with gradient \(g\) there
-          \hfill[\texttt{hL}]
-  \end{enumerate}
-  \Prove{} for each node of Theorem~\ref{thm:resnet50_step_tie}, the node at
-  the chain cotangent from \(g\) is \(\partial L/\partial\theta\) of
-  \texttt{resnet50ForwardBFullDrop} with that one parameter varied and the
-  masks held fixed, at any batch and number of classes. At \texttt{none}
-  that forward is \texttt{resnet50ForwardBFull}. Instantiated at both losses of
-  Theorem~\ref{thm:resnet50_step_tie} for targets summing to one, and at
-  the stem at any routing to a maximal cell, as for ResNet-34.
+  \Assume{} the three hypotheses of Theorem~\ref{thm:resnet34_loss_grad},
+  read at the activations of the masked forward
+  \hfill[\texttt{R50PosB}, \texttt{R50LossSmoothAtB}, \texttt{hL}]
+
+  \Prove{} the same for each node of Theorem~\ref{thm:resnet50_step_tie},
+  with the masks held fixed. Instantiated at both losses of that theorem,
+  and at the stem at any routing to a maximal cell.
 \end{theorem}
 
 \begin{proof}
@@ -7073,6 +7072,7 @@ As for ResNet-34, over the three block kinds; see
 As for ResNet-34; see \leandocref{Proofs.ResNet50TieB.r50\_net\_lossGrad}.
 \end{proof}
 
+\proseparagraph{(v) The seal.}
 \begin{theorem}[ResNet-34 seal: the backward is not degenerate]
   \label{thm:resnet34_seal}
   \lean{Proofs.R34FullBSeal.sealX_backward_nontrivial}
@@ -7082,12 +7082,11 @@ As for ResNet-34; see \leandocref{Proofs.ResNet50TieB.r50\_net\_lossGrad}.
       def:hasvjpmat, thm:bnBatchTensor4HasVJP, thm:bnHasVJP, thm:denseHasVJP,
       thm:identityHasVJP, thm:pdiv_of_affine, thm:resnet34FullHasVJP,
       thm:rowwiseHasVJPMat, thm:vjpComp}
-  \Prove{} at the structural weights \texttt{sealW} and input
-  \texttt{sealX}, batch 2, for any positive number of classes, there is an
-  (example, class) coordinate \(j_0\) and a pixel \(i_0\) at which the
-  backward of the full-width ResNet-34 is non-zero: the identity of
-  Theorem~\ref{thm:resnet34FullHasVJP} has content, since the zero map does
-  not satisfy it.
+  \Prove{} at one fixed setting of the weights and one input, at batch 2
+  and any positive number of classes, the backward of the full-width
+  ResNet-34 is non-zero at some coordinate. So the identity of
+  Theorem~\ref{thm:resnet34FullHasVJP} has content: the zero map does not
+  satisfy it.
 \end{theorem}
 
 \begin{proof}
@@ -7114,6 +7113,7 @@ coordinate; see \leandocref{Proofs.R34FullBSeal.sealX\_backward\_nontrivial}.
 As for ResNet-34; see \leandocref{Proofs.R50FullBSeal.sealX\_backward\_nontrivial}.
 \end{proof}
 
+\proseparagraph{(vi) The data-parallel tie.}
 \begin{theorem}[ResNet-34 data-parallel step is one device's step at \(R \cdot N\)]
   \label{thm:resnet34_sync_tie}
   \lean{Proofs.ResNet34SyncTieB.r34_net_syncTiedB, Proofs.ResNet34SyncTieB.r34_net_syncTiedB_smoothedCE}
@@ -7129,12 +7129,10 @@ As for ResNet-34; see \leandocref{Proofs.R50FullBSeal.sealX\_backward\_nontrivia
           scaled by \(R\) \hfill[\texttt{hgs}]
   \end{enumerate}
   \Prove{} the mean over replicas of each of the 110 all-reduced gradient
-  nodes of the data-parallel render (\texttt{resnet34in\_momdp64} and its
-  bf16 twin at \(\texttt{replicas} > 1\), loss \(\div B\) per replica) equals the
+  nodes, with the loss divided by \(B\) per replica, equals the
   single-device node of Theorem~\ref{thm:resnet34_step_tie} at batch
-  \(R \cdot N\) with loss \(\div (R \cdot B)\): the data-parallel step is one
-  device's step on the global batch. Instantiated at the label-smoothed
-  cross-entropy.
+  \(R \cdot N\) with the loss divided by \(R \cdot B\). Instantiated at
+  the label-smoothed cross-entropy, at either precision.
 \end{theorem}
 
 \begin{proof}
@@ -7154,14 +7152,13 @@ its shard, so its node is the global node's sum over that shard, scaled by
   \uses{ax:conv2d, ax:conv2dHasVJP3, ax:conv2dWeightGradHasVJP, ax:pdiv,
       ax:pdiv_reindex, def:hasvjp, def:hasvjp3, def:hasvjpmat, thm:denseHasVJP,
       thm:pdiv_of_affine, thm:rowwiseHasVJPMat, thm:vjpComp}
-  \Prove{} the same for ResNet-50's 161 gradients at side \(32q\), \(q > 0\),
-  instantiated at the label-smoothed cross-entropy for targets summing to
-  one and at BCE with the committed divisors \(N \cdot K\) per replica and
-  \((R \cdot N) \cdot K\) on one device. Stochastic depth is an optional
-  mask as in Theorem~\ref{thm:resnet50_step_tie}: at \texttt{some}, each
-  replica's masks are its shards of global ones. The forward half is its
-  own statement: each replica's forward graph, at its shard of the masks,
-  denotes its shard of the single-device forward at the global masks.
+  \Prove{} the same for ResNet-50's 161 gradients at any side \(32q\),
+  \(q > 0\), instantiated at both losses of
+  Theorem~\ref{thm:resnet50_step_tie}, BCE with divisors \(N \cdot K\) per
+  replica and \((R \cdot N) \cdot K\) on one device. With stochastic depth,
+  each replica's masks are its shards of global ones. The forward half is
+  its own statement: each replica's forward graph denotes its shard of the
+  single-device forward at the global masks.
 \end{theorem}
 
 \begin{proof}
@@ -7169,6 +7166,15 @@ its shard, so its node is the global node's sum over that shard, scaled by
 As for ResNet-34; see \leandocref{Proofs.ResNet50SyncTieB.r50\_net\_syncTiedB}.
 \end{proof}
 
+\medskip\noindent The ResNet-34 statements are about these emitted steps:
+\texttt{resnet34\_sgd\_train\_step.mlir} and its \texttt{\_adam\_} twin at
+\(N = 32\), \texttt{resnet34in\_mom256} at \(N = 256\), and the
+data-parallel \texttt{resnet34in\_momdp64} with its bf16 twin, whose
+\texttt{*GradBBf16} nodes sit at every convolution's weight gradient. The
+smoothing is \(0.1\) in these, and \(0\) in the \texttt{ls0} ablation
+renders (\texttt{resnet34\_adamls0}, \texttt{resnet34\_momls0}).
+
+\proseparagraph{The optimizer.}
 The two optimizer statements are about RSB-A3, the recipe
 Chapter~\ref{chap:modern_recipe} trains ResNet-50 on: its optimizer is LAMB
 under a global gradient clip, and each of its steps accumulates the
@@ -8845,7 +8851,8 @@ the stride-1 one followed by a decimation, and the chain rule
 (Theorem~\ref{thm:vjpComp}) gives its three VJPs from the three above;
 the input one is \leandocref{Proofs.depthwiseStride2FlatHasVJP}.
 
-The ladder of Chapter~\ref{chap:residual}, twice: MobileNetV2 and
+The ladder of Chapter~\ref{chap:residual} (its six statements are listed
+there under ``The ladder''), twice: MobileNetV2 and
 MobileNetV4-Conv-M take each of the six rungs in turn.
 
 \begin{theorem}[MobileNetV2 at batch \(N\) has the VJP]
@@ -9886,8 +9893,9 @@ noncomputable def seBlockHasVJP {n : Nat}
     differentiable_id hg_diff (identityHasVJP n) hg
 \end{verbatim}
 
-The ladder for EfficientNet-B0: the VJP, the chain, the step, the loss
-gradient and the data-parallel tie; no seal.
+Chapter~\ref{chap:residual}'s ladder for EfficientNet-B0: the VJP (i), the
+chain (ii), the step (iii), the loss gradient (iv) and the data-parallel
+tie (vi); no seal.
 
 \begin{theorem}[EfficientNet-B0 at batch \(N\): VJP and graph]
   \label{thm:efficientnetFullHasVJP}
@@ -10932,9 +10940,10 @@ x\,\varphi(x)\), regrouped; see
 \leandocref{Proofs.geluErfScalar\_eq\_erfc}.
 \end{proof}
 
-Four rungs of the ladder for ConvNeXt-T: the whole net has the VJP and the
-forward graph denotes it; the rendered backward is that VJP; the emitted
-step is the certified step; each node is the loss's derivative.
+Four rungs of Chapter~\ref{chap:residual}'s ladder for ConvNeXt-T: the whole
+net has the VJP and the forward graph denotes it (i); the rendered backward
+is that VJP (ii); the emitted step is the certified step (iii); each node is
+the loss's derivative (iv).
 
 \begin{theorem}[ConvNeXt-T: VJP and graph]
   \label{thm:convnextFullHasVJP}
@@ -12460,7 +12469,7 @@ is a proved theorem; the network itself is
 Theorem~\ref{thm:vitForwardKVHasVJP}, next. \Qed{}
 \end{proof}
 
-The ladder for the transformer: the tower's VJP at every depth, the typed
+Chapter~\ref{chap:residual}'s ladder for the transformer: the tower's VJP at every depth, the typed
 graph that denotes it, ViT-Tiny's whole chain, and then the first batched rung, the rendered backward. The emitted step
 and the loss gradient are \S\ref{sec:vit_step}.
 
