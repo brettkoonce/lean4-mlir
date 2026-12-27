@@ -2430,6 +2430,7 @@ emitted train step is the certified step (a fold over its update
 operations), each gradient node is the loss's derivative in its parameter,
 and one SGD step decreases the loss.
 
+\proseparagraph{The step tie.}
 \begin{theorem}[Emitted train step is the certified step]
   \label{thm:linear_fold}
   \lean{Proofs.LinFold.poc_train_step_tail_certified, Proofs.LinFoldB.lin_train_step_tiedB,
@@ -2500,6 +2501,7 @@ theorem lin_train_step_tiedB (lrStr : String) (lr : ℝ) :
   ⟨weightSgdB_tied N W b xB label lrStr lr, biasSgdB_tied N W b xB label lrStr lr⟩
 \end{verbatim}
 
+\proseparagraph{The loss gradient.}
 \begin{theorem}[Both gradient nodes are the loss's derivative]
   \label{thm:linear_loss_grad}
   \lean{Proofs.LinFold.linear_net_lossGrad, Proofs.LinFold.linear_net_lossGrad_CE}
@@ -2526,6 +2528,7 @@ and~\ref{thm:denseBiasGrad_correct}); see
 \leandocref{Proofs.LinFold.linear\_net\_lossGrad}.
 \end{proof}
 
+\proseparagraph{Descent.}
 \begin{theorem}[SGD descends]
   \label{thm:linear_sgd_descends}
   \lean{Proofs.linear_sgd_descends, Proofs.linear_float_sgd_descends,
@@ -3164,6 +3167,7 @@ Chapter~\ref{chap:tensor}'s three certificates, for the MLP: the emitted
 step is the certified step, each gradient node is the loss's derivative in
 its parameter, and one SGD step decreases the loss.
 
+\proseparagraph{The step tie.}
 \begin{theorem}[Emitted train step is the certified step]
   \label{thm:mlp_fold}
   \lean{Proofs.MlpFold.mlp_train_step_tied, Proofs.MlpFoldB.mlp_train_step_tiedB}
@@ -3192,6 +3196,7 @@ or~\ref{thm:denseBiasGrad_correct} at the cotangent the chain hands it;
 see \leandocref{Proofs.MlpFoldB.mlp\_train\_step\_tiedB}.
 \end{proof}
 
+\proseparagraph{The loss gradient.}
 \begin{theorem}[Every gradient node is the loss's derivative]
   \label{thm:mlp_loss_grad}
   \lean{Proofs.MlpFold.mlp_net_lossGrad, Proofs.MlpFold.mlp_net_lossGrad_CE}
@@ -3219,6 +3224,7 @@ cotangent pulled back through the certified ReLU and dense backwards
 above it; see \leandocref{Proofs.MlpFold.mlp\_net\_lossGrad}.
 \end{proof}
 
+\proseparagraph{Descent.}
 \begin{theorem}[SGD descends]
   \label{thm:mlp_sgd_descends}
   \lean{Proofs.mlp_input_sgd_descends, Proofs.mlp_input_float_sgd_descends,
@@ -4233,6 +4239,7 @@ does not change.
 \section{The train step}
 \label{sec:cnn_step}
 
+\proseparagraph{The step tie.}
 \begin{theorem}[Emitted updates are the certified steps]
   \label{thm:cnn_fold}
   \lean{Proofs.CnnFold.cnn_train_step_tied, Proofs.CnnFoldB.cnn_train_step_tiedB,
@@ -4271,6 +4278,7 @@ and~\ref{ax:conv2dBiasGradHasVJP} --- at the cotangent the chain hands it;
 see \leandocref{Proofs.CnnFoldB.cnn\_train\_step\_tiedB}.
 \end{proof}
 
+\proseparagraph{The loss gradient.}
 \begin{theorem}[Every gradient node is the loss's derivative, ties included]
   \label{thm:cnn_loss_grad}
   \lean{Proofs.CnnFold.cnn_net_lossGrad, Proofs.CnnFold.cnn_net_lossGrad_CE,
@@ -4312,6 +4320,7 @@ and the gradient moves to the real net with the germ; see
 \leandocref{Proofs.CnnFold.cnn\_net\_lossGrad}.
 \end{proof}
 
+\proseparagraph{Descent.}
 \begin{theorem}[SGD descends through the convolutions]
   \label{thm:cnn_sgd_descends}
   \lean{Proofs.cnn_conv2_sgd_descends, Proofs.cnn_conv1_sgd_descends,
@@ -5436,6 +5445,7 @@ gradients, and one descent step at the last convolution.
 First the step ties: the emitted updates of the CIFAR nets, with and
 without BatchNorm, are the certified steps.
 
+\proseparagraph{The two-stage net.}
 \begin{theorem}[Emitted updates are the certified steps]
   \label{thm:cifar_fold}
   \lean{Proofs.CifarFold.cifar_train_step_tied}
@@ -5493,6 +5503,7 @@ replaces the outer one first. See
 \leandocref{Proofs.CifarFold.cifar\_net\_lossGrad}.
 \end{proof}
 
+\proseparagraph{BatchNorm's two updates.}
 \begin{theorem}[Emitted BatchNorm updates are the certified steps]
   \label{thm:cifar_bn_fold}
   \lean{Proofs.SgdNode.bnSgdPairTied_holds}
@@ -5513,6 +5524,7 @@ of their denotation; see
 \leandocref{Proofs.SgdNode.bnSgdPairTied\_holds}.
 \end{proof}
 
+\proseparagraph{The eight-convolution net: the step tie.}
 \begin{theorem}[The eight-convolution step is the certified step]
   \label{thm:cifar8_step_tie}
   \lean{Proofs.Cifar8Tie.cifar8_train_step_tied}
@@ -5607,6 +5619,7 @@ Theorem~\ref{thm:resnet34_step_tie} --- convolution weight and bias,
 BatchNorm pair, dense weight and bias --- at the render's own chain.
 \end{proof}
 
+\proseparagraph{The eight-convolution net: the backward chain and the loss gradient.}
 \begin{theorem}[The batch-statistics backward chain is the certified whole-net backward]
   \label{thm:cifar8bbn_whole_back}
   \lean{Proofs.cifar8BbnInputGradB_correct, Proofs.cifar8BbnBHasVJPAt_backward,
@@ -5739,6 +5752,7 @@ BatchNorm: as for the MNIST net, stage by stage through the four pools.
 BatchNorm net.
 \end{proof}
 
+\proseparagraph{Descent.}
 \begin{theorem}[SGD descends at the last convolution]
   \label{thm:cifar8_sgd_descends}
   \lean{Proofs.cifar8_lastConv_sgd_descends, Proofs.cifarCnn8Forward_factor}
@@ -5767,6 +5781,7 @@ Theorem~\ref{thm:cnn_sgd_descends} at the factored forward, the frozen
 prefix as its input.
 \end{proof}
 
+\proseparagraph{The optimizers.}
 \begin{theorem}[The optimizer tails are their update laws]
   \label{thm:optimizer_tails_faithful}
   \lean{Proofs.StableHLO.mom_pair_faithful, Proofs.StableHLO.adamW_triple_faithful,
@@ -9067,9 +9082,11 @@ seventeen blocks.
 \section{The train step}
 \label{sec:mnv2_step}
 
-The remaining statements of Chapter~\ref{chap:residual}'s ladder, for MobileNetV2 and for
-MobileNetV4, and the two optimizer statements the ImageNet recipe needs.
+Statements (iii) to (vi) of Chapter~\ref{chap:residual}'s ladder. Under each
+heading the statement comes for MobileNetV2 and then for MobileNetV4. The
+two optimizer statements the ImageNet recipe needs close the section.
 
+\proseparagraph{(iii) The step tie.}
 \begin{theorem}[Emitted MobileNetV2 step is the certified step]
   \label{thm:mobilenetv2_step_tie}
   \lean{Proofs.MobileNetV2TieB.mnv2_net_tiedB, Proofs.MobileNetV2TieB.mnv2_lossCot_is_smoothedCE_grad,
@@ -9108,100 +9125,6 @@ MobileNetV4, and the two optimizer statements the ImageNet recipe needs.
 A fold over the 158 nodes, the chain's cotangents the certified backwards
 of the four block kinds, the stem and the head; see
 \leandocref{Proofs.MobileNetV2TieB.mnv2\_net\_tiedB}.
-\end{proof}
-
-\begin{theorem}[The RMSProp tail is TensorFlow's RMSProp]
-  \label{thm:rmsprop_faithful}
-  \lean{Proofs.StableHLO.rmsPropTf_triple_faithful, Proofs.StableHLO.rmsProp_triple_faithful,
-        Proofs.rms_denom_pos, Proofs.rmsBufNext_eps_placement_at_zero,
-        Proofs.rmsPropTfStep_theta_lr_change}
-  \leanok
-  \Prove{} the three operations the MobileNetV2 and EfficientNet renders
-  emit per parameter denote the TF~1 step \((\theta - b',\; b',\; s')\) with
-  \(s' = \rho s + (1 - \rho)\,g^2\) and
-  \(b' = \mu b + \mathrm{lr}\, g / \sqrt{s' + \varepsilon}\): the learning
-  rate inside the momentum buffer and \(\varepsilon\) inside the root. The
-  \texttt{rms} renders, with the rate applied on the way out, denote the
-  same step with \(b' = \mu b + g / \sqrt{s' + \varepsilon}\) and
-  \(\theta - \mathrm{lr}\,b'\). The root is positive for
-  \(\varepsilon > 0\) and a nonnegative mean-square, which the
-  initialization at one supplies from step zero. Two differences the
-  numeric ties are built to see: as the second moment vanishes the textbook
-  placement \(g / (\sqrt{s'} + \varepsilon)\) exceeds the rendered
-  \(g / \sqrt{s' + \varepsilon}\) by a factor that tends to
-  \(1/\sqrt{\varepsilon}\), about \(30\times\) at EfficientNet-B0's
-  \(\varepsilon = 10^{-3}\) --- the Lean statement is the two placements at
-  \(s' = 0\), \(g/\varepsilon\) against \(g/\sqrt{\varepsilon}\); and a buffer built
-  at rate \(\mathrm{lr}_0\) and stepped at \(\mathrm{lr}_1\) lands
-  \(\mu\, b\,(\mathrm{lr}_1 - \mathrm{lr}_0)\) from the rate-outside step,
-  per coordinate, so the two forms part at every step of a staircase.
-\end{theorem}
-
-\begin{proof}
-\leanok
-The TF triple is \texttt{rfl} once the baked unit rate is unfolded, and
-each of the two differences is one \texttt{ring}; see
-\leandocref{Proofs.StableHLO.rmsPropTf\_triple\_faithful}.
-\end{proof}
-
-\begin{theorem}[The EMA shadow is the decayed average of the updated weights]
-  \label{thm:ema_faithful}
-  \lean{Proofs.StableHLO.emaShadow_faithful, Proofs.emaNext_lag, Proofs.emaNext_one,
-        Proofs.emaNext_zero}
-  \leanok
-  \Prove{} in every render carrying \texttt{ema}, the one extra op per
-  parameter denotes \(e' = d\,e + (1 - d)\,\theta'\) at whatever operand
-  \(\theta'\) it reads, with the decay \(d\) a runtime scalar. Against that
-  operand, one update scales the shadow's gap by the factor \(d\); at
-  \(d = 1\) the shadow is frozen and at \(d = 0\) it is the operand. Outside
-  the statement: the renderer wires the operand to the parameter the
-  optimizer tail has just produced, not the one it read; and the
-  warmup-corrected schedule of \(d\) and the second shadow over the
-  BatchNorm buffers are the driver's.
-\end{theorem}
-
-\begin{proof}
-\leanok
-The op is Adam's first-moment update at \(\beta_1 = d\) on the updated
-weight, so its faithfulness is that op's, by \texttt{rfl}; see
-\leandocref{Proofs.StableHLO.emaShadow\_faithful}.
-\end{proof}
-
-\begin{theorem}[Every MobileNetV2 gradient node is the loss's derivative]
-  \label{thm:mobilenetv2_loss_grad}
-  \lean{Proofs.MobileNetV2TieB.mnv2_net_lossGrad, Proofs.MobileNetV2TieB.mnv2_net_lossGrad_smoothedCE,
-    Proofs.MobileNetV2TieB.mnv2_net_tied_lossGrad}
-  \leanok
-  \uses{ax:bnIstdBroadcast_differentiable, ax:conv2d, ax:conv2dBiasGradHasVJP,
-      ax:conv2dHasVJP3, ax:conv2dWeightGradHasVJP, ax:depthwiseBiasGradHasVJP,
-      ax:depthwiseConv2d, ax:depthwiseHasVJP3, ax:depthwiseWeightGradHasVJP3, ax:pdiv,
-      ax:pdiv_add, ax:pdiv_comp, ax:pdiv_const, ax:pdiv_mul, ax:pdiv_reindex,
-      ax:softmaxCE_grad, def:hasgradat, def:hasvjp, def:hasvjp3, def:hasvjpmat,
-      thm:bnBatchTensor4HasVJP, thm:bnHasVJP, thm:denseBiasGrad_correct,
-      thm:denseHasVJP, thm:denseWeightGrad_correct, thm:hasGradAt_comp,
-      thm:identityHasVJP, thm:mobilenetv2_step_tie, thm:pdiv_finset_sum,
-      thm:pdiv_of_affine, thm:rowwiseHasVJPMat, thm:vjpComp}
-  \Assume{}
-  \begin{enumerate}
-    \item every BatchNorm's \(\varepsilon > 0\) \hfill[\texttt{MNV2PosB}]
-    \item at the batch's activations, every ReLU6 site is off both its corners
-          \hfill[\texttt{MNV2SmoothAtB}]
-    \item \(L\) is any loss of the logits, with gradient \(g\) there
-          \hfill[\texttt{hL}]
-  \end{enumerate}
-  \Prove{} for each node of Theorem~\ref{thm:mobilenetv2_step_tie}, the node
-  at the chain cotangent from \(g\) is \(\partial L/\partial\theta\) of
-  the forward at the same mask (\texttt{mobilenetv2ForwardBFullDoOpt};
-  \texttt{mobilenetv2ForwardBFull} at \texttt{none}) with that one
-  parameter varied, at any batch and number of classes. Instantiated at
-  the label-smoothed cross-entropy for targets summing to one.
-\end{theorem}
-
-\begin{proof}
-\leanok
-The step tie's node, with \(g\) pulled back through the certified block
-backwards (Theorem~\ref{thm:hasGradAt_comp}, once per stage); see
-\leandocref{Proofs.MobileNetV2TieB.mnv2\_net\_lossGrad}.
 \end{proof}
 
 \begin{theorem}[Emitted MobileNetV4 step is the certified step]
@@ -9243,6 +9166,44 @@ of the body, skip and fused stages and the head; see
 \leandocref{Proofs.Mnv4TieB.mnv4\_net\_tiedB}.
 \end{proof}
 
+\proseparagraph{(iv) The loss gradient.}
+\begin{theorem}[Every MobileNetV2 gradient node is the loss's derivative]
+  \label{thm:mobilenetv2_loss_grad}
+  \lean{Proofs.MobileNetV2TieB.mnv2_net_lossGrad, Proofs.MobileNetV2TieB.mnv2_net_lossGrad_smoothedCE,
+    Proofs.MobileNetV2TieB.mnv2_net_tied_lossGrad}
+  \leanok
+  \uses{ax:bnIstdBroadcast_differentiable, ax:conv2d, ax:conv2dBiasGradHasVJP,
+      ax:conv2dHasVJP3, ax:conv2dWeightGradHasVJP, ax:depthwiseBiasGradHasVJP,
+      ax:depthwiseConv2d, ax:depthwiseHasVJP3, ax:depthwiseWeightGradHasVJP3, ax:pdiv,
+      ax:pdiv_add, ax:pdiv_comp, ax:pdiv_const, ax:pdiv_mul, ax:pdiv_reindex,
+      ax:softmaxCE_grad, def:hasgradat, def:hasvjp, def:hasvjp3, def:hasvjpmat,
+      thm:bnBatchTensor4HasVJP, thm:bnHasVJP, thm:denseBiasGrad_correct,
+      thm:denseHasVJP, thm:denseWeightGrad_correct, thm:hasGradAt_comp,
+      thm:identityHasVJP, thm:mobilenetv2_step_tie, thm:pdiv_finset_sum,
+      thm:pdiv_of_affine, thm:rowwiseHasVJPMat, thm:vjpComp}
+  \Assume{}
+  \begin{enumerate}
+    \item every BatchNorm's \(\varepsilon > 0\) \hfill[\texttt{MNV2PosB}]
+    \item at the batch's activations, every ReLU6 site is off both its corners
+          \hfill[\texttt{MNV2SmoothAtB}]
+    \item \(L\) is any loss of the logits, with gradient \(g\) there
+          \hfill[\texttt{hL}]
+  \end{enumerate}
+  \Prove{} for each node of Theorem~\ref{thm:mobilenetv2_step_tie}, the node
+  at the chain cotangent from \(g\) is \(\partial L/\partial\theta\) of
+  the forward at the same mask (\texttt{mobilenetv2ForwardBFullDoOpt};
+  \texttt{mobilenetv2ForwardBFull} at \texttt{none}) with that one
+  parameter varied, at any batch and number of classes. Instantiated at
+  the label-smoothed cross-entropy for targets summing to one.
+\end{theorem}
+
+\begin{proof}
+\leanok
+The step tie's node, with \(g\) pulled back through the certified block
+backwards (Theorem~\ref{thm:hasGradAt_comp}, once per stage); see
+\leandocref{Proofs.MobileNetV2TieB.mnv2\_net\_lossGrad}.
+\end{proof}
+
 \begin{theorem}[Every MobileNetV4 gradient node is the loss's derivative]
   \label{thm:mobilenetv4_loss_grad}
   \lean{Proofs.Mnv4TieB.mnv4_net_lossGrad, Proofs.Mnv4TieB.mnv4_net_lossGrad_smoothedCE,
@@ -9278,6 +9239,7 @@ of the body, skip and fused stages and the head; see
 As for MobileNetV2; see \leandocref{Proofs.Mnv4TieB.mnv4\_net\_lossGrad}.
 \end{proof}
 
+\proseparagraph{(v) The seal.}
 \begin{theorem}[MobileNetV2 seal: the backward is not degenerate]
   \label{thm:mobilenetv2_seal}
   \lean{Proofs.Mnv2FullBSeal.sealX_backward_nontrivial}
@@ -9318,6 +9280,7 @@ coordinate; see \leandocref{Proofs.Mnv2FullBSeal.sealX\_backward\_nontrivial}.
 As for MobileNetV2; see \leandocref{Proofs.Mnv4FullBSeal.sealX\_backward\_nontrivial}.
 \end{proof}
 
+\proseparagraph{(vi) The data-parallel tie.}
 \begin{theorem}[MobileNetV2 data-parallel step is one device's step at \(R \cdot N\)]
   \label{thm:mobilenetv2_sync_tie}
   \lean{Proofs.MobileNetV2SyncTieB.mnv2_net_syncTiedB, Proofs.MobileNetV2SyncTieB.mnv2_net_syncTiedB_smoothedCE}
@@ -9373,6 +9336,64 @@ its shard, so its node is the global node's sum over that shard, scaled by
 \begin{proof}
 \leanok
 As for MobileNetV2; see \leandocref{Proofs.MobileNetV4SyncTieB.mnv4\_net\_syncTiedB}.
+\end{proof}
+
+\proseparagraph{The optimizer.}
+\begin{theorem}[The RMSProp tail is TensorFlow's RMSProp]
+  \label{thm:rmsprop_faithful}
+  \lean{Proofs.StableHLO.rmsPropTf_triple_faithful, Proofs.StableHLO.rmsProp_triple_faithful,
+        Proofs.rms_denom_pos, Proofs.rmsBufNext_eps_placement_at_zero,
+        Proofs.rmsPropTfStep_theta_lr_change}
+  \leanok
+  \Prove{} the three operations the MobileNetV2 and EfficientNet renders
+  emit per parameter denote the TF~1 step \((\theta - b',\; b',\; s')\) with
+  \(s' = \rho s + (1 - \rho)\,g^2\) and
+  \(b' = \mu b + \mathrm{lr}\, g / \sqrt{s' + \varepsilon}\): the learning
+  rate inside the momentum buffer and \(\varepsilon\) inside the root. The
+  \texttt{rms} renders, with the rate applied on the way out, denote the
+  same step with \(b' = \mu b + g / \sqrt{s' + \varepsilon}\) and
+  \(\theta - \mathrm{lr}\,b'\). The root is positive for
+  \(\varepsilon > 0\) and a nonnegative mean-square, which the
+  initialization at one supplies from step zero. Two differences the
+  numeric ties are built to see: as the second moment vanishes the textbook
+  placement \(g / (\sqrt{s'} + \varepsilon)\) exceeds the rendered
+  \(g / \sqrt{s' + \varepsilon}\) by a factor that tends to
+  \(1/\sqrt{\varepsilon}\), about \(30\times\) at EfficientNet-B0's
+  \(\varepsilon = 10^{-3}\) --- the Lean statement is the two placements at
+  \(s' = 0\), \(g/\varepsilon\) against \(g/\sqrt{\varepsilon}\); and a buffer built
+  at rate \(\mathrm{lr}_0\) and stepped at \(\mathrm{lr}_1\) lands
+  \(\mu\, b\,(\mathrm{lr}_1 - \mathrm{lr}_0)\) from the rate-outside step,
+  per coordinate, so the two forms part at every step of a staircase.
+\end{theorem}
+
+\begin{proof}
+\leanok
+The TF triple is \texttt{rfl} once the baked unit rate is unfolded, and
+each of the two differences is one \texttt{ring}; see
+\leandocref{Proofs.StableHLO.rmsPropTf\_triple\_faithful}.
+\end{proof}
+
+\begin{theorem}[The EMA shadow is the decayed average of the updated weights]
+  \label{thm:ema_faithful}
+  \lean{Proofs.StableHLO.emaShadow_faithful, Proofs.emaNext_lag, Proofs.emaNext_one,
+        Proofs.emaNext_zero}
+  \leanok
+  \Prove{} in every render carrying \texttt{ema}, the one extra op per
+  parameter denotes \(e' = d\,e + (1 - d)\,\theta'\) at whatever operand
+  \(\theta'\) it reads, with the decay \(d\) a runtime scalar. Against that
+  operand, one update scales the shadow's gap by the factor \(d\); at
+  \(d = 1\) the shadow is frozen and at \(d = 0\) it is the operand. Outside
+  the statement: the renderer wires the operand to the parameter the
+  optimizer tail has just produced, not the one it read; and the
+  warmup-corrected schedule of \(d\) and the second shadow over the
+  BatchNorm buffers are the driver's.
+\end{theorem}
+
+\begin{proof}
+\leanok
+The op is Adam's first-moment update at \(\beta_1 = d\) on the updated
+weight, so its faithfulness is that op's, by \texttt{rfl}; see
+\leandocref{Proofs.StableHLO.emaShadow\_faithful}.
 \end{proof}
 
 \section{Results}
@@ -10065,8 +10086,10 @@ sixteen blocks.
 \section{The train step}
 \label{sec:enet_step}
 
-The remaining statements of Chapter~\ref{chap:residual}'s ladder, for EfficientNet-B0.
+Statements (iii), (iv) and (vi) of Chapter~\ref{chap:residual}'s ladder, for
+EfficientNet-B0.
 
+\proseparagraph{(iii) The step tie.}
 \begin{theorem}[Emitted train step is the certified step]
   \label{thm:efficientnet_step_tie}
   \lean{Proofs.EnetTieG.efficientnet_net_tiedG}
@@ -10106,6 +10129,7 @@ A fold over the 213 nodes, the chain's cotangents the certified block
 backwards; see \leandocref{Proofs.EnetTieG.efficientnet\_net\_tiedG}.
 \end{proof}
 
+\proseparagraph{(iv) The loss gradient.}
 \begin{theorem}[Every EfficientNet-B0 gradient node is the loss's derivative]
   \label{thm:efficientnet_loss_grad}
   \lean{Proofs.EnetTieG.enet_net_lossGrad, Proofs.EnetTieG.enet_net_lossGrad_smoothedCE,
@@ -10141,6 +10165,7 @@ backwards (Theorem~\ref{thm:hasGradAt_comp}, once per stage); see
 \leandocref{Proofs.EnetTieG.enet\_net\_lossGrad}.
 \end{proof}
 
+\proseparagraph{(vi) The data-parallel tie.}
 \begin{theorem}[The data-parallel step is one device's step at \(R \cdot N\)]
   \label{thm:efficientnet_sync_tie}
   \lean{Proofs.EnetSyncTieG.efficientnet_net_syncTiedG, Proofs.EnetSyncTieG.efficientnet_net_syncTiedG_smoothedCE,
@@ -11082,8 +11107,9 @@ $\mathrm{residual}(\mathrm{layerScale} \circ \mathrm{project} \circ
 \section{The train step}
 \label{sec:convnext_step}
 
-The remaining statements of Chapter~\ref{chap:residual}'s ladder, for ConvNeXt-T.
+Statements (iii) and (iv) of Chapter~\ref{chap:residual}'s ladder, for ConvNeXt-T.
 
+\proseparagraph{(iii) The step tie.}
 \begin{theorem}[Emitted train step is the certified step]
   \label{thm:convnext_step_tie}
   \lean{Proofs.CnxTieGB.cnx_net_tiedGB, Proofs.CnxTieGB.cnxBlockCotInB_eq_vjp,
@@ -11134,6 +11160,7 @@ non-trivial. Here its composition with these nodes is not stated as a
 theorem; the collectives are gated by the two checks of
 \S\ref{sec:convnext_imagenet} instead.
 
+\proseparagraph{(iv) The loss gradient.}
 \begin{theorem}[Every ConvNeXt-T gradient node is the loss's derivative]
   \label{thm:convnext_loss_grad}
   \lean{Proofs.CnxTieGB.cnx_net_lossGrad, Proofs.CnxTieGB.cnx_net_lossGrad_smoothedCE, Proofs.CnxTieGB.cnxNetB_eq_convNextForwardTCh,
@@ -12719,8 +12746,9 @@ same three pieces: denoted graph, tie theorem, printer.
 \section{The train step}
 \label{sec:vit_step}
 
-The remaining statements of Chapter~\ref{chap:residual}'s ladder, for ViT-Tiny.
+Statements (iii) and (iv) of Chapter~\ref{chap:residual}'s ladder, for ViT-Tiny.
 
+\proseparagraph{(iii) The step tie.}
 \begin{theorem}[Emitted train step is the certified step]
   \label{thm:vit_step_tie}
   \lean{Proofs.ViTTieGB.vit_net_tiedGB, Proofs.ViTTieGB.vitBlockCotInB_eq_vjp,
@@ -12755,6 +12783,7 @@ of the lifted block and the head (those take \(\varepsilon > 0\); the tie
 itself does not); see \leandocref{Proofs.ViTTieGB.vit\_net\_tiedGB}.
 \end{proof}
 
+\proseparagraph{(iv) The loss gradient.}
 \begin{theorem}[Every ViT-Tiny gradient node is the loss's derivative]
   \label{thm:vit_loss_grad}
   \lean{Proofs.ViTTieGB.vit_net_lossGrad, Proofs.ViTTieGB.vit_net_lossGrad_smoothedCE, Proofs.ViTTieGB.vitNetB_eq_vitForwardKV,
