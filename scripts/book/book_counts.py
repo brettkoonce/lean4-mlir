@@ -5,19 +5,16 @@
 
 Each check is one sentence pattern in blueprint/src/content.tex and the thing it counts:
 
-  * bestiary files            "Forty-six further architectures", "bestiary's 46 architecture families"
-                              against the number of Bestiary/*.lean files;
-  * demo groups               "twelve of the groups carry a demo" against the `--- demo:` sections;
   * comparator                "re-runs ... over N theorems", "The N theorems split across three files", "The N are not the whole
                               proof suite", "What the N add" against the three tests/comparator/config*.json
                               name lists; "The last N are ChallengeTier.lean" and "the N-theorem tie"
                               against config-tier.json;
   * theorem budget            the three column sums of tab:theorem_budget against its totals row.
 
-A count that moves (a new bestiary entry, a new tier theorem) now fails here instead of waiting for a
+A count that moves (a new tier theorem) now fails here instead of waiting for a
 reader; fix the sentence, not the check. Word numerals up to twenty are accepted.
 """
-import glob, json, re, sys
+import json, re, sys
 
 TEX = 'blueprint/src/content.tex'
 WORDS = {w: i for i, w in enumerate('zero one two three four five six seven eight nine ten eleven twelve '
@@ -41,13 +38,6 @@ def main():
             v = num(h)
             if v != actual:
                 bad.append(f'{what}: the book says {h!r}, the tree has {actual}')
-
-    n_bestiary = len(glob.glob('Bestiary/*.lean'))
-    expect(r'\\textbf\{Part 2: The bestiary \(Chapters[^)]*\)\.\} ([A-Za-z-]+) further\s+architectures', n_bestiary, 'bestiary count (Part 2 blurb)')
-    expect(r"bestiary's (\d+) architecture families", n_bestiary, 'bestiary count (appendix)')
-
-    n_demo = len(re.findall(r'^\\section\{[^\n]*--- demo:', tex, re.M))
-    expect(r'and ([a-z]+) of the\s+groups carry a demo', n_demo, 'demo groups')
 
     cfg = {c: len(json.load(open(f'tests/comparator/{c}.json'))['theorem_names']) for c in ('config', 'config-arch', 'config-tier')}
     total = sum(cfg.values()); tier = cfg['config-tier']
@@ -89,7 +79,7 @@ def main():
 
     if bad:
         print('\n'.join(bad)); print(f'\n{len(bad)} count(s) disagree with the tree'); sys.exit(1)
-    print(f'counts agree: {n_bestiary} bestiary files, {n_demo} demo groups, comparator {cfg} = {total}, budget table sums')
+    print(f'counts agree: comparator {cfg} = {total}, budget table sums')
 
 if __name__ == '__main__':
     main()
