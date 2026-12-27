@@ -38,24 +38,26 @@ eventually but not soon enough to matter for that work.
 
 It turned out ``eventually'' was about five years.
 
-This is the book I wanted to write back then and couldn't. The tools
-weren't ready. Lean 4 was still in development, MLIR was a research
-project, and driving a GPU still meant going through Python. All three
-have shipped. The thing I wished for now sits in a GitHub repo: ten years
-of networks, ResNet through the Vision Transformer, trained on ImageNet
-on four consumer GPUs, with every gradient checked by Lean.
+This is the book I wanted to write back then and couldn't. The networks
+are written in Lean 4. The training step
+comes out as StableHLO, an open format, and an open compiler turns that
+into GPU code. Ten years of networks, ResNet through the Vision
+Transformer, train on ImageNet on four consumer GPUs, with every gradient
+checked by Lean.
 
 \section*{What this book is about}
 
-This book teaches you how backpropagation actually works.
+Most people who use a neural network today download it. Someone else
+trained it, and the file arrives finished. This book is about where those
+files come from.
 
-You already know the rough version. Compute gradients, update
-weights, repeat. If you've trained a model you've called
-\texttt{.backward()} a thousand times. What you probably haven't done is
-look inside, see what it computes layer by layer, and check that
-the math is right.
+I'm not trying to replace them. You don't need my code, and you don't
+need the original papers' code either. I want you to see the process
+clearly enough that a downloaded model stops being a black box: what the
+layers are, how the gradient gets back through each one, what the GPU is
+asked to run, and what recipe turns that into a published number.
 
-That's what we're going to do. We'll take every layer in the modern
+We'll take every layer in the modern
 stack: dense, ReLU, convolution, pooling, batch normalization, residual
 connections, depthwise convolution, squeeze-and-excitation, layer
 normalization, and self-attention. For each one we will:
@@ -74,10 +76,15 @@ normalization, and self-attention. For each one we will:
 Three views of one computation: the math, the proof, and the code that
 runs. They agree, and the book is about why.
 
-\section*{The thesis}
+\section*{One kind of piece}
 
-Backpropagation is \textbf{one operation} (the vector-Jacobian product),
-composed using \textbf{three rules}:
+Every network in common
+use is built from one kind of piece: a function, paired with a rule for
+passing a gradient backward through it. The rule is the vector-Jacobian
+product. Stack the pieces and you have a network. Chain the backward
+rules and you have training. There is nothing else underneath.
+
+The pieces combine in three ways:
 
 \begin{enumerate}
   \item \textbf{The chain rule.} If you compose two functions, you compose
@@ -89,34 +96,43 @@ composed using \textbf{three rules}:
     backward contributions that add.
 \end{enumerate}
 
-And \textbf{five structural tricks} for layers whose Jacobians are large
-but exploitably structured:
+A layer's Jacobian can be enormous, but it always has a shape that makes
+the backward pass cheap. It is diagonal for an activation. It is a sliding
+window for a convolution, and the backward pass is another convolution.
+It is a selection for max pooling. It is a diagonal plus a rank-one term
+for softmax and the normalizations. It is an outer product for a dense
+layer. Chapter~\ref{chap:calculus} states the rules, and each chapter
+after it meets one of the shapes.
 
-\begin{enumerate}
-  \item \textbf{Diagonal.} Elementwise activations like ReLU, GELU, and Swish
-    have a diagonal Jacobian, so the backward pass is one multiply.
-  \item \textbf{Sparse Toeplitz.} Convolutions have a block-sparse Jacobian
-    with a sliding-window structure, and the backward pass is another
-    convolution with a reversed kernel.
-  \item \textbf{Binary selection.} Max pooling routes the gradient to whichever input was the max.
-  \item \textbf{Rank-1 correction to diagonal.} Softmax, batch norm, and layer
-    norm all have dense Jacobians with a clean closed form, because each
-    one is a diagonal plus a rank-1 outer product.
-  \item \textbf{Outer product reductions.} For dense layers and matmul, the
-    weight gradient is the outer product of the input with the output
-    gradient.
-\end{enumerate}
+The book writes the pieces down in Lean, where the
+computer checks each step. The mathematics is elementary. Writing it that
+way forces every piece to be stated exactly, and the rest of the book
+falls out of that: the pieces, the code generated from them, and the runs.
 
-That's it. Three rules, five tricks. Every architecture in this book is
-some combination of those eight things: the MLP, the CNN, ResNet,
-MobileNet, EfficientNet, ConvNeXt, and the Vision Transformer. So is
-everything in Part~3 (Chapters~\ref{chap:bestiary_nets}--\ref{chap:bestiary_games}): the detector, the U-Net,
-the diffusion model, the GPT-style decoder and the game players. There is no
-ninth.
+\section*{A book of scales}
 
-I didn't set out to prove this. I set out to train a ResNet with verified
-gradients, and after enough architectures the pattern was impossible to
-ignore. The framework kept working. It never needed a ninth rule.
+Part~1 starts with a linear classifier on MNIST, which
+trains in about three seconds, and adds one piece a chapter up to the
+Vision Transformer. Each chapter is small enough to run and to read in
+full. Part~2 trains the same networks at full size, on
+ImageNet, under the recipes the papers used. Nothing in it is new: it is
+Part~1 with more data and a longer recipe. Part~3 puts the networks to
+work on crops, drone footage, steel and brain scans, then physics and
+protein structure, then games.
+
+\section*{What is proved and what is measured}
+
+The proofs cover the gradients. They say that the backward pass the GPU
+runs is the derivative of the forward pass it runs. They do not say that
+a recipe reaches its published accuracy. Nothing can prove that. It has
+to be run.
+
+So the runs are checked a different way. Each ImageNet network is trained
+twice, once by a reference trainer written in JAX and once on the
+verified path, and the two results are compared image by image.
+Table~\ref{tab:contract} in Chapter~\ref{chap:calculus} is the full
+account: which claims are proved, which hold by construction, and which
+are measured.
 
 \section*{Who this book is for}
 
@@ -127,6 +143,11 @@ what a convolution does. I won't assume you know Lean, MLIR, formal
 verification, or compilers. If you skip every Lean snippet you still get
 a complete book on how backpropagation works. The Lean is there for the
 reader who wants to check me.
+
+It does not assume you have a cluster. Everything in Part~1 but one
+chapter trains on a single consumer card, most of it in under an hour, and
+the ImageNet runs use four. It is written for the reader with one GPU and
+a real problem in front of them.
 
 This is not a beginner's book. If you want a first introduction to neural
 networks there are good ones: my first book, fast.ai's free courses, and
@@ -171,9 +192,7 @@ but for years the only supported way in was Python. PJRT changed that. A
 backend now ships as an ordinary shared library with a C interface. Any
 language can open it, hand it a StableHLO module, and get back something
 that runs on the card. That is what lets a Lean binary train on a GPU
-with no interpreter anywhere in the pipeline. The book supports a second
-runtime too, IREE, which compiles every kernel itself and so runs on
-hardware no vendor library covers.
+with no interpreter anywhere in the pipeline.
 
 Put the three together and one person can go $\R \twoheadrightarrow \text{RAM}$. You write
 the network in a language that can state what it's supposed to compute.
@@ -254,7 +273,7 @@ attention, all of them. The compiler is the referee.
 
 \section*{How the book is organized}
 
-\textbf{Part 1: The framework (Chapters~\ref{chap:calculus}--\ref{chap:attention}).}
+\textbf{Part 1: The pieces (Chapters~\ref{chap:calculus}--\ref{chap:attention}).}
 One network per chapter and a new layer or two with it, proved correct as
 we go. Chapter~\ref{chap:calculus} states the composition rules (chain, additive
 fan-in, product). Chapters~\ref{chap:tensor}--\ref{chap:bn} put them to work on dense
@@ -401,10 +420,10 @@ powerful tools to change the world, only a firm understanding of what
 was actually going on underneath.
 
 The received wisdom says backpropagation is
-complicated. It isn't. It's three rules, five tricks, and a lot of
+complicated. It isn't. It's a few rules and a lot of
 bookkeeping, and the bookkeeping is the part people skip, so the math
 gets taken on faith. This book hands the bookkeeping to the computer, not
-as a calculator but as a referee: every rule and every trick is a theorem
+as a calculator but as a referee: every rule is a theorem
 Lean checks. Nobody has to tell
 you where the math stops and the folklore begins. The line is drawn, and
 you're holding the result.
