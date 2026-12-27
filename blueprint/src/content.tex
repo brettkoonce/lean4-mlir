@@ -1835,23 +1835,10 @@ transpose, three spellings.
 
 \begin{proof}
 \leanok
-\emph{Sketch: the layer is a linear map plus the constant \(b\); the
-affine rule reads the Jacobian entry off the basis vector.}
-\begin{enumerate}
-  \item \(\mathrm{dense}(W, b)
-          = \bigl(y \mapsto \lambda j'.\, \textstyle\sum_{i'} y_{i'} W_{i'j'}\bigr) + b\),
-    and the first summand is additive and homogeneous in \(y\).
-    \pf{Unfold; \(\sum_{i'} (u + v)_{i'} W_{i'j'}\) and
-    \(\sum_{i'} (a\,u)_{i'} W_{i'j'}\) distribute
-    (\texttt{add\_mul}, \texttt{Finset.sum\_add\_distrib},
-    \texttt{Finset.mul\_sum}).}
-  \item \(\pdiv\bigl(\mathrm{dense}(W, b)\bigr)\, x\, i\, j
-          = \sum_{i'} (\basisVec_i)_{i'}\, W_{i'j}\).
-    \pf{Affine rule (Theorem~\ref{thm:pdiv_of_affine}) with 1.}
-  \item \Qed{}
-    \pf{\((\basisVec_i)_{i'} = \delta_{i i'}\), so the sum collapses to
-    \(W_{ij}\) (\texttt{Finset.sum\_ite\_eq}).}
-\end{enumerate}
+The layer is a linear map plus the constant \(b\), so the affine rule
+(Theorem~\ref{thm:pdiv_of_affine}) reads the Jacobian entry off a basis
+vector: \(\sum_{i'} (\basisVec_i)_{i'}\, W_{i'j} = W_{ij}\); see
+\leandocref{Proofs.pdiv\_dense}.
 \end{proof}
 
 
@@ -1891,25 +1878,11 @@ theorem pdiv_dense {m n : Nat} (W : Mat m n) (b : Vec n)
 
 \begin{proof}
 \leanok
-\emph{Sketch: as Theorem~\ref{ax:pdiv_dense}, with the flatten bijection
-inside the linear part.}
-\begin{enumerate}
-  \item \(F(v)_{j_o} = \bigl(\sum_{i'} x_{i'} \cdot v_{\varphi(i', j_o)}\bigr) + b_{j_o}\),
-    and the first summand is additive and homogeneous in \(v\).
-    \pf{Unfold \(\mathrm{dense}\) and \(\mathrm{unflatten}\);
-    \texttt{mul\_add}, \texttt{Finset.sum\_add\_distrib},
-    \texttt{Finset.mul\_sum}.}
-  \item \(\pdiv F\, (\mathrm{flatten}\, W)\, \varphi(i, j')\, j
-          = \sum_{i'} x_{i'} \cdot
-            (\basisVec_{\varphi(i, j')})_{\varphi(i', j)}\).
-    \pf{Affine rule (Theorem~\ref{thm:pdiv_of_affine}) with 1.}
-  \item \Qed{}
-    \pf{The basis entry is \(1\) exactly when
-    \(\varphi(i, j') = \varphi(i', j)\), which by injectivity of
-    \(\varphi\) is \(i' = i \wedge j = j'\). If \(j = j'\) the sum
-    collapses to \(x_i\); otherwise every term is \(0\). Both match
-    \(\delta_{jj'}\, x_i\).}
-\end{enumerate}
+As Theorem~\ref{ax:pdiv_dense}, with the flatten bijection inside the linear
+part. The affine rule (Theorem~\ref{thm:pdiv_of_affine}) gives \(\sum_{i'}
+x_{i'}\, (\basisVec_{\varphi(i, j')})_{\varphi(i', j)}\), and injectivity of
+\(\varphi\) leaves \(x_i\) when \(j = j'\) and \(0\) otherwise; see
+\leandocref{Proofs.pdiv\_dense\_W}.
 \end{proof}
 
 \begin{theorem}[Dense VJP]
@@ -1923,20 +1896,10 @@ inside the linear part.}
 
 \begin{proof}
 \leanok
-\begin{enumerate}
-  \item Define \(B(x, dy) := W\, dy\), i.e.\
-    \(B(x, dy)_i = \sum_j W_{ij}\, dy_j\).
-  \item \Suffices{} for all \(x\), \(dy\), \(i\):
-    \(B(x, dy)_i = \sum_j
-      \pdiv\bigl(\mathrm{dense}(W, b)\bigr)\, x\, i\, j \cdot dy_j\).
-    \pf{Definition~\ref{def:hasvjp}, with \(B\) as the candidate
-    backward function.}
-  \item \Qed{}
-    \pf{The Dense Jacobian (Theorem~\ref{ax:pdiv_dense}) gives
-    \(\pdiv\bigl(\mathrm{dense}(W, b)\bigr)\, x\, i\, j = W_{ij}\);
-    substituting into 2 leaves exactly \(\sum_j W_{ij}\, dy_j
-    = B(x, dy)_i\).}
-\end{enumerate}
+Take \(B(x, dy)_i := \sum_j W_{ij}\, dy_j\). By Theorem~\ref{ax:pdiv_dense}
+the Jacobian entry is \(W_{ij}\), so this is the contraction
+Definition~\ref{def:hasvjp} asks for; see
+\leandocref{Proofs.denseHasVJP}.
 \end{proof}
 
 
@@ -1990,16 +1953,9 @@ Every Lean block in the book is read the same way.
 
 \begin{proof}
 \leanok
-\begin{enumerate}
-  \item Each summand:
-    \(\pdiv F\, (\mathrm{flatten}\, W)\, \varphi(i, j)\, k \cdot dy_k
-      = (\text{if } k = j \text{ then } x_i \text{ else } 0) \cdot dy_k\).
-    \pf{Dense Jacobian wrt weight (Theorem~\ref{ax:pdiv_dense_W}).}
-  \item \Qed{}
-    \pf{The sum in 1 collapses at \(k = j\)
-    (\texttt{Finset.sum\_ite\_eq}) to \(x_i \cdot dy_j\), which is
-    \((x \otimes dy)_{ij}\) by definition of the outer product.}
-\end{enumerate}
+By Theorem~\ref{ax:pdiv_dense_W} each summand is \(x_i\, dy_k\) at \(k = j\)
+and zero elsewhere, so the sum is \(x_i\, dy_j\); see
+\leandocref{Proofs.denseWeightGrad\_correct}.
 \end{proof}
 
 \begin{theorem}[Dense bias gradient is identity]
@@ -2016,18 +1972,10 @@ Every Lean block in the book is read the same way.
 
 \begin{proof}
 \leanok
-\begin{enumerate}
-  \item \(\pdiv\bigl(b' \mapsto \mathrm{dense}(W, b')\, x\bigr)\, b\, i\, j
-          = \delta_{ij}\).
-    \pf{As a function of \(b'\), the layer is
-    \(b' + (\text{constant in } b')\), the identity plus a constant, so
-    the affine rule (Theorem~\ref{thm:pdiv_of_affine}) at
-    \(f = \mathrm{id}\) gives \((\basisVec_i)_j = \delta_{ij}\). (This is
-    the Lean lemma \texttt{pdiv\_dense\_b}.)}
-  \item \Qed{}
-    \pf{Substitute 1: \(\sum_j \delta_{ij}\, dy_j = dy_i\)
-    (\texttt{Finset.sum\_ite\_eq}).}
-\end{enumerate}
+As a function of the bias the layer is the identity plus a constant, so its
+Jacobian is \(\delta_{ij}\) (Theorem~\ref{thm:pdiv_of_affine}) and the sum is
+\(dy_i\); see
+\leandocref{Proofs.denseBiasGrad\_correct}.
 \end{proof}
 
 
@@ -2093,39 +2041,15 @@ machinery and used here as a finished fact.
 
 \begin{proof}
 \leanok
-\emph{Sketch: chain rule on \(-\log \circ (z \mapsto p_\ell)\), with
-the softmax Jacobian (proved in Chapter~\ref{chap:attention}) supplying the
-inner derivative; the \(1/p_\ell\) from \(\log\) cancels the
-\(p_\ell\) the Jacobian produces.}
-\begin{enumerate}
-  \item \(p_\ell > 0\), in particular \(p_\ell \neq 0\).
-    \pf{\(p_\ell\) is a positive exponential over a positive finite
-    sum of exponentials.}
-  \item \(\pdiv\bigl(\mathrm{CE}(\cdot, \ell)\bigr)\, z\, j\, 0
-          = \fderiv_{\R}\,\bigl(z' \mapsto \mathrm{CE}(z', \ell)\bigr)\, z\, (\basisVec_j)\).
-    \pf{Definition~\ref{ax:pdiv}; the \(\Vect{1}\) wrapper just
-    evaluates the single output coordinate (\texttt{pdiv\_eq\_fderiv\_coord}),
-    legitimate because the wrapper is differentiable ---
-    \(\mathrm{softmax}\) is differentiable and \(\log\) is
-    differentiable away from \(0\), which 1 grants.}
-  \item \(\fderiv_{\R}\,\bigl(z' \mapsto \mathrm{CE}(z', \ell)\bigr)\, z
-          = -\bigl(p_\ell^{-1} \cdot
-            \fderiv_{\R}\,(z' \mapsto \mathrm{softmax}(z')_\ell)\, z\bigr)\).
-    \pf{\(\mathrm{CE}(\cdot, \ell) = -\log \circ
-    (z' \mapsto \mathrm{softmax}(z')_\ell)\);
-    \texttt{HasFDerivAt.log} with 1 differentiates the \(\log\), then
-    negate.}
-  \item \(\fderiv_{\R}\,(z' \mapsto \mathrm{softmax}(z')_\ell)\, z\, (\basisVec_j)
-          = \pdiv(\mathrm{softmax})\, z\, j\, \ell
-          = p_\ell\,(\delta_{j\ell} - p_j)\).
-    \pf{Definition~\ref{ax:pdiv}, then the softmax Jacobian
-    (Theorem~\ref{ax:pdiv_softmax}).}
-  \item \Qed{}
-    \pf{Chain 2--4:
-    \(-p_\ell^{-1} \cdot p_\ell\,(\delta_{j\ell} - p_j)
-      = p_j - \delta_{j\ell}\), cancelling by 1; and
-    \(\mathrm{onehot}(\ell)_j = \delta_{j\ell}\) by definition.}
-\end{enumerate}
+Chain rule on \(-\log \circ (z \mapsto p_\ell)\). The softmax Jacobian
+(Theorem~\ref{ax:pdiv_softmax}, proved in Chapter~\ref{chap:attention}) gives
+the inner derivative \(p_\ell\,(\delta_{j\ell} - p_j)\), and the \(1/p_\ell\)
+from the logarithm cancels its \(p_\ell\):
+\[
+  -p_\ell^{-1} \cdot p_\ell\,(\delta_{j\ell} - p_j) = p_j - \delta_{j\ell}.
+\]
+The logarithm is differentiable here because \(p_\ell > 0\). See
+\leandocref{Proofs.softmaxCE\_grad}.
 \end{proof}
 
 \proseparagraph{The gradient, in math.}
@@ -3039,32 +2963,13 @@ Figure~\ref{fig:depgraph_mlp} is the dependency graph of the chapter's statement
 
 \begin{proof}
 \leanok
-\emph{Sketch: near a smooth point, ReLU is a fixed linear map
-(each coordinate is committed to its branch of the \(\max\)); compute
-that map's derivative and transport it.}
-\begin{enumerate}
-  \item Define \(\Lambda_x := \Pi_k\,
-    (\text{if } x_k > 0 \text{ then } \mathrm{proj}_k \text{ else } 0)\),
-    the diagonal indicator CLM (\texttt{reluLinearPart}).
-  \item \(\mathrm{ReLU}\) agrees with \(\Lambda_x\) on a neighborhood
-    of \(x\).
-    \pf{Each coordinate's sign persists near \(x\): \(x_k \neq 0\) by
-    assumption 1, so \(y_k\) has the sign of \(x_k\) for all \(y\) close
-    enough to \(x\), and finitely many such ``eventually'' statements
-    hold together (\texttt{Filter.eventually\_all}). On that neighborhood
-    both functions return \(y_k\) where \(x_k > 0\) and \(0\) where
-    \(x_k < 0\).}
-  \item \(\mathrm{ReLU}\) has Fréchet derivative \(\Lambda_x\) at \(x\).
-    \pf{A continuous linear map is its own derivative; by 2 the two
-    functions agree on a neighborhood of \(x\), and
-    \texttt{HasFDerivAt.congr\_of\_eventuallyEq} transports the
-    derivative across that agreement.}
-  \item \Qed{}
-    \pf{By Definition~\ref{ax:pdiv} and 3,
-    \(\pdiv(\mathrm{ReLU})\, x\, i\, j = \Lambda_x(\basisVec_i)_j
-      = [x_j > 0] \cdot (\basisVec_i)_j\); case split on \(i = j\)
-    (when they coincide, \([x_j > 0] = [x_i > 0]\)) gives the goal.}
-\end{enumerate}
+Near a smooth point each coordinate keeps its sign, so ReLU agrees on a
+neighborhood of \(x\) with a fixed linear map: the diagonal map that keeps
+coordinate \(k\) when \(x_k > 0\) and zeroes it otherwise. A linear map is its
+own derivative, and the derivative carries across the local
+agreement. Definition~\ref{ax:pdiv} then reads the entry off that map at
+\(\basisVec_i\); see
+\leandocref{Proofs.pdiv\_relu}.
 \end{proof}
 
 \noindent In Lean the statement is the mask, and the proof hands the
@@ -4056,59 +3961,14 @@ it had one:
 
 \begin{proof}
 \leanok
-\emph{Sketch: the same affine-rule skeleton as the dense Jacobians
-(Theorems~\ref{ax:pdiv_dense}, \ref{ax:pdiv_dense_W}): the layer is
-linear in its input plus the bias, the Jacobian entry is the convolution
-of a basis vector, and that entry is a pad-conditional indicator which
-the closing collapse resolves.}
-\begin{enumerate}
-  \item Define \(B(x, dy)_{c_i h_i w_i} :=
-    \sum_{c_o, h_o, w_o} [\text{pad-valid}]\;
-      W_{c_o, c_i, \hat{k}_h, \hat{k}_w} \cdot dy_{c_o h_o w_o}\),
-    where \(\hat{k}_h = h_i + p_H - h_o\),
-    \(\hat{k}_w = w_i + p_W - w_o\) are the reconstructed kernel
-    offsets and \([\text{pad-valid}]\) requires them to lie in
-    \([0, k_H) \times [0, k_W)\). For odd kernels, where
-    \(k_H - 1 - p_H = p_H\), the substitution
-    \(k_h \leftrightarrow k_H - 1 - k_h\) turns this into the reversed-kernel,
-    channel-swapped convolution of \(dy\) against \(W\) that the MLIR
-    backward emits (\texttt{transpose} + \texttt{reverse} +
-    \texttt{convolution}).
-  \item \Suffices{} for all \(x\), \(dy\), \((c_i, h_i, w_i)\):
-    \(B(x, dy)_{c_i h_i w_i}\) equals the \(\pdiv_3\) triple sum.
-    \pf{Definition~\ref{def:hasvjp3}, with \(B\) as the candidate
-    backward function.}
-  \item The flattened forward
-    \(v \mapsto \mathrm{flatten}\bigl(\mathrm{conv2d}(W, b)\,
-      (\mathrm{unflatten}\, v)\bigr)\)
-    is affine in \(v\): the bias-free convolution
-    \(\sum_{c, k_h, k_w} W_{o(\mathrm{idx}), c, k_h, k_w} \cdot
-      (\text{pad-conditional projection of } v)\), additive and
-    homogeneous in \(v\), plus the broadcast bias.
-    \pf{Unfold \(\mathrm{conv2d}\) and \(\mathrm{flatten}\)
-    (Definition~\ref{ax:conv2d}); the two side conditions distribute
-    through the \((c, k_h, k_w)\) sum and the pad case split
-    (\texttt{Finset.sum\_add\_distrib}, \texttt{Finset.mul\_sum}).}
-  \item Per-index Jacobian: for every flat \(\mathrm{idx_{in}}\),
-    \(\mathrm{idx_{out}}\),
-    \(\pdiv\)(flattened forward) \(=
-      \sum_{c, k_h, k_w} W_{o(\mathrm{idx_{out}}), c, k_h, k_w} \cdot
-      [\text{pad-valid} \wedge \mathrm{idx_{in}} =
-        \text{encoded input position}]\).
-    \pf{Affine rule (Theorem~\ref{thm:pdiv_of_affine}) with 3: the entry
-    is the bias-free convolution of \(\basisVec_{\mathrm{idx_{in}}}\),
-    and a basis vector read at the pad-conditional position is exactly
-    the indicator.}
-  \item Contract 4 with \(dy\) and collapse: re-index the sum over
-    flat \(\mathrm{idx_{out}}\) to \((c_o, h_o, w_o)\); for each
-    fixed output position the triple sum over \((c, k_h, k_w)\)
-    collapses at \(c = c_i\), \(k_h = \hat{k}_h\), \(k_w = \hat{k}_w\).
-    \pf{The indicator in 4 is nonzero for exactly that one summand
-    (\texttt{padTap\_indicator}, \texttt{Finset.sum\_ite\_eq'}).}
-  \item \Qed{}
-    \pf{What remains after 5 is exactly \(B(x, dy)_{c_i h_i w_i}\)
-    from 1; with 2 this is the goal.}
-\end{enumerate}
+The same skeleton as the dense Jacobians
+(Theorems~\ref{ax:pdiv_dense}, \ref{ax:pdiv_dense_W}). The layer is
+linear in its input plus the bias, so the affine rule
+(Theorem~\ref{thm:pdiv_of_affine}) gives the Jacobian entry as the
+convolution of a basis vector. That entry is a sum of kernel weights against a
+pad-conditional indicator, which picks out one tap, and contracting it with
+\(dy\) leaves the sum above; see
+\leandocref{Proofs.conv2dHasVJP3}.
 \end{proof}
 
 \begin{theorem}[Conv2d weight VJP]
@@ -4131,48 +3991,10 @@ the closing collapse resolves.}
 
 \begin{proof}
 \leanok
-\emph{Sketch: the dual of Theorem~\ref{ax:conv2dHasVJP3} --- the
-same affine decomposition, but now \(v\) (the kernel) is the variable
-and the saved input \(x\) is the constant coefficient.}
-\begin{enumerate}
-  \item Define \(B(v, dy)_{\mathrm{idx}}\), decoding
-    \(\mathrm{idx} \leftrightarrow (o', c', k_h', k_w')\), as
-    \(\sum_{h_i, w_i} (\text{pad-conditional } x \text{ value at }
-      (c', h_i + k_h' - p_H, w_i + k_w' - p_W))
-      \cdot dy_{\mathrm{flat}(o', h_i, w_i)}\).
-  \item \Suffices{} for all \(v\), \(dy\), \(\mathrm{idx}\):
-    \(B(v, dy)_{\mathrm{idx}} = \sum_{\mathrm{idx_{out}}}
-      \pdiv F\, v\, \mathrm{idx}\, \mathrm{idx_{out}} \cdot
-      dy_{\mathrm{idx_{out}}}\).
-    \pf{Definition~\ref{def:hasvjp}, with \(B\) as the candidate
-    backward function.}
-  \item \(F\) is affine in \(v\): the bias-free convolution
-    \(\sum_{c, k_h, k_w} v_{\varphi(o(\mathrm{idx_{out}}), c, k_h, k_w)}
-      \cdot (\text{pad-conditional } x \text{ term})\), additive and
-    homogeneous in \(v\), plus the broadcast bias, where
-    \(\varphi\) is the kernel-index bijection
-    (\texttt{Kernel4.flatten}).
-    \pf{Unfold \(\mathrm{conv2d}\) and the flattens
-    (Definition~\ref{ax:conv2d}); \texttt{add\_mul},
-    \texttt{Finset.sum\_add\_distrib}, \texttt{Finset.mul\_sum}.}
-  \item Per-index Jacobian:
-    \(\pdiv F\, v\, \mathrm{idx}\, \mathrm{idx_{out}}
-      = \sum_{c, k_h, k_w}
-        [\mathrm{idx} = \varphi(o(\mathrm{idx_{out}}), c, k_h, k_w)]
-        \cdot (\text{pad-conditional } x \text{ term})\).
-    \pf{Affine rule (Theorem~\ref{thm:pdiv_of_affine}) with 3: the
-    bias-free convolution with the basis kernel
-    \(\basisVec_{\mathrm{idx}}\) has one nonzero tap.}
-  \item Contract 4 with \(dy\) and collapse: the \((c, k_h, k_w)\)
-    sum collapses on \(\mathrm{idx}\)'s decode
-    \((c', k_h', k_w')\) by injectivity of \(\varphi\); re-index
-    \(\mathrm{idx_{out}}\) to \((o, h_i, w_i)\) and collapse the
-    channel sum at \(o = o'\).
-    \pf{The indicator forces \(o = o'\); the spatial sums survive.}
-  \item \Qed{}
-    \pf{What remains after 5 is exactly \(B(v, dy)_{\mathrm{idx}}\)
-    from 1; with 2 this is the goal.}
-\end{enumerate}
+The dual of Theorem~\ref{ax:conv2dHasVJP3}: the same affine
+decomposition, with the kernel as the variable and the saved input \(x\)
+as the constant coefficient; see
+\leandocref{Proofs.conv2dWeightGradHasVJP}.
 \end{proof}
 
 \begin{theorem}[Conv2d bias VJP]
@@ -4188,28 +4010,11 @@ and the saved input \(x\) is the constant coefficient.}
 
 \begin{proof}
 \leanok
-\begin{enumerate}
-  \item Define \(B(b, dy)_o := \sum_{h_i, w_i}
-    dy_{\mathrm{flat}(o, h_i, w_i)}\).
-  \item \Suffices{} for all \(b\), \(dy\), \(o\):
-    \(B(b, dy)_o = \sum_{\mathrm{idx}}
-      \pdiv\bigl(b' \mapsto \mathrm{flatten}(\mathrm{conv2d}(W, b')\, x)\bigr)\,
-      b\, o\, \mathrm{idx} \cdot dy_{\mathrm{idx}}\).
-    \pf{Definition~\ref{def:hasvjp}, with \(B\) as the candidate
-    backward function.}
-  \item As a function of \(b\), the flattened forward is
-    \((\text{channel reindex of } b) + (\text{$W\!,x$ term constant
-    in } b)\), so
-    \(\pdiv = \delta_{o,\, \mathrm{chan}(\mathrm{idx})}\).
-    \pf{Affine rule (Theorem~\ref{thm:pdiv_of_affine}): the channel
-    broadcast \(b' \mapsto (\mathrm{idx} \mapsto b'_{\mathrm{chan}(\mathrm{idx})})\)
-    is linear, and \(\basisVec_o\) broadcast is that indicator.}
-  \item \Qed{}
-    \pf{Contract 3 with \(dy\): re-index the flat sum to
-    \((c, h_i, w_i)\); the Kronecker keeps exactly channel \(o\)'s
-    spatial positions (\texttt{Finset.sum\_ite\_eq'}), leaving
-    \(B(b, dy)_o\); with 2 this is the goal.}
-\end{enumerate}
+As a function of \(b\) the layer is the channel broadcast of \(b\) plus
+a constant, so the affine rule (Theorem~\ref{thm:pdiv_of_affine}) gives
+\(\pdiv = \delta_{o,\, \mathrm{chan}(\mathrm{idx})}\), and contracting
+with \(dy\) keeps channel \(o\)'s spatial positions; see
+\leandocref{Proofs.conv2dBiasGradHasVJP}.
 \end{proof}
 
 \begin{definition}[MaxPool $2 \times 2$ stride 2 forward]
@@ -5289,15 +5094,10 @@ dependency graph of the chapter's statements, this section's and the train step'
 
 \begin{proof}
 \leanok
-\begin{enumerate}
-  \item \(\mathrm{bnAffine}(\gamma, \beta)
-          = (y \mapsto \gamma \cdot y) + (\lambda\_.\; \beta)\), and
-    \(y \mapsto \gamma \cdot y\) is additive and homogeneous.
-    \pf{Unfold; \texttt{mul\_add} and commutativity of the scalars.}
-  \item \Qed{}
-    \pf{Affine rule (Theorem~\ref{thm:pdiv_of_affine}) with 1: the entry
-    is \((\gamma \cdot \basisVec_i)_j = \gamma\, \delta_{ij}\).}
-\end{enumerate}
+The map is \(y \mapsto \gamma\, y\) plus a constant, so the affine rule
+(Theorem~\ref{thm:pdiv_of_affine}) gives \((\gamma\, \basisVec_i)_j = \gamma\,
+\delta_{ij}\); see
+\leandocref{Proofs.pdiv\_bnAffine}.
 \end{proof}
 
 \begin{theorem}[BN centering Jacobian]
@@ -5313,19 +5113,10 @@ dependency graph of the chapter's statements, this section's and the train step'
 
 \begin{proof}
 \leanok
-\begin{enumerate}
-  \item \(\mathrm{bnCentered}\) is linear: additive and homogeneous,
-    because the mean is.
-    \pf{\(\mu(u + v) = \mu(u) + \mu(v)\) and \(\mu(a\,v) = a\,\mu(v)\)
-    (\texttt{Finset.sum\_add\_distrib}, \texttt{Finset.mul\_sum}).}
-  \item \Qed{}
-    \pf{Linear rule (Theorem~\ref{thm:pdiv_of_affine} at \(c = 0\),
-    \texttt{pdiv\_of\_linear}): the entry is
-    \(\mathrm{bnCentered}(\basisVec_i)_j
-      = (\basisVec_i)_j - \mu(\basisVec_i) = \delta_{ij} - 1/n\),
-    since a basis vector has mean \(1/n\)
-    (\texttt{Finset.sum\_ite\_eq'}).}
-\end{enumerate}
+Centering is linear because the mean is, so the entry is
+\(\mathrm{bnCentered}(\basisVec_i)_j = \delta_{ij} - 1/n\), a basis vector
+having mean \(1/n\) (Theorem~\ref{thm:pdiv_of_affine} at \(c = 0\)); see
+\leandocref{Proofs.pdiv\_bnCentered}.
 \end{proof}
 
 \begin{theorem}[BN inverse-stddev broadcast smoothness]
@@ -5343,22 +5134,10 @@ dependency graph of the chapter's statements, this section's and the train step'
 
 \begin{proof}
 \leanok
-\begin{enumerate}
-  \item \(\sigma^2(x) + \varepsilon > 0\) for every \(x\), in
-    particular \(\neq 0\).
-    \pf{\(\sigma^2(x) \ge 0\) (a sum of squares over \(n\));
-    assumption 1 pushes it strictly positive.}
-  \item \(x \mapsto \sigma^2(x) + \varepsilon\) is differentiable.
-    \pf{Polynomial in the coordinates of \(x\) (\texttt{fun\_prop}).}
-  \item \(x \mapsto \sqrt{\sigma^2(x) + \varepsilon}\) is
-    differentiable, and nowhere zero.
-    \pf{\texttt{Differentiable.sqrt} applies away from \(0\), which 1
-    grants; \(\sqrt{\cdot}\) of a positive is positive.}
-  \item \Qed{}
-    \pf{\(\mathrm{istd} = (\sqrt{\sigma^2 + \varepsilon})^{-1}\);
-    \texttt{Differentiable.inv} with the nonvanishing denominator
-    from 3.}
-\end{enumerate}
+\(\sigma^2(x) + \varepsilon\) is a polynomial in the coordinates and strictly
+positive by assumption 1. Its square root is then differentiable and nonzero,
+and so is the reciprocal; see
+\leandocref{Proofs.bnIstdBroadcast\_differentiable}.
 \end{proof}
 
 \begin{theorem}[BN inverse-stddev broadcast Jacobian]
@@ -5380,44 +5159,13 @@ dependency graph of the chapter's statements, this section's and the train step'
 
 \begin{proof}
 \leanok
-\emph{Sketch: the one genuinely analytic Jacobian of the chapter ---
-a Fréchet-derivative chain through variance, \(\sqrt{\cdot}\), and
-\(({\cdot})^{-1}\), closed by the \(\sum_k (x_k - \mu) = 0\)
-identity.}
-\begin{enumerate}
-  \item \(\sigma^2(x) + \varepsilon > 0\), so
-    \(\sqrt{\sigma^2(x) + \varepsilon} > 0\).
-    \pf{Sum of squares \(\ge 0\) plus assumption 1.}
-  \item \(\pdiv(\bnIstdBroadcast)\, x\, i\, j
-          = \fderiv_{\R}\,\bigl(x' \mapsto \mathrm{istd}(x', \varepsilon)\bigr)\, x\, (\basisVec_i)\)
-    --- the output is constant in \(j\), so \(\pdiv\) reduces to the
-    scalar derivative.
-    \pf{\texttt{pdiv\_eq\_fderiv\_coord}: at a differentiable point,
-    \(\pdiv\) at \((i, j)\) is the Fréchet derivative of the \(j\)-th
-    coordinate function at \(\basisVec_i\); legitimate by
-    Theorem~\ref{ax:bnIstdBroadcast_differentiable}.}
-  \item Derivative chain. Let \(C_k := \mathrm{proj}_k -
-    \tfrac{1}{n}\sum_{i'} \mathrm{proj}_{i'}\) be the centering CLM
-    (so \(C_k\, y = y_k - \mu(y)\)). Then
-    \(\sigma^2 = \tfrac{1}{n}\sum_k C_k^2\) has Fréchet derivative
-    \(\tfrac{1}{n}\sum_k 2\, C_k(x) \cdot C_k\), and composing
-    through \(\sqrt{\cdot}\) (\texttt{HasFDerivAt.sqrt}, licensed by
-    1) and \(({\cdot})^{-1}\) (\texttt{hasDerivAt\_inv}) gives
-    \(\partial\, \mathrm{istd} / \partial \sigma^2
-      = -\tfrac{1}{2}\, s^3\).
-    \pf{Product rule per square, summed; the two Mathlib
-    compositions.}
-  \item Evaluate at \(\basisVec_i\):
-    \(\partial \sigma^2 / \partial x_i = \tfrac{2}{n}(x_i - \mu)\).
-    \pf{\(C_k(\basisVec_i) = \delta_{ki} - \tfrac{1}{n}\), so the sum
-    in 3 is \(\tfrac{2}{n} \sum_k (x_k - \mu)(\delta_{ki} - \tfrac{1}{n})\),
-    which collapses to \(\tfrac{2}{n}(x_i - \mu)\) because
-    \(\sum_k (x_k - \mu) = 0\).}
-  \item \Qed{}
-    \pf{Chain 3 and 4:
-    \(-\tfrac{1}{2}\, s^3 \cdot \tfrac{2}{n}(x_i - \mu)
-      = -s^3 (x_i - \mu)/n\); with 2 this is the goal.}
-\end{enumerate}
+The one analytic Jacobian of the chapter. The output is constant in \(j\), so
+\(\pdiv\) reduces to the derivative of the scalar \(s\), which exists by
+Theorem~\ref{ax:bnIstdBroadcast_differentiable}. Through the square root and
+the reciprocal, \(\partial s / \partial \sigma^2 = -\tfrac{1}{2}\, s^3\). And
+\(\partial \sigma^2 / \partial x_i = \tfrac{2}{n}(x_i - \mu)\), using \(\sum_k
+(x_k - \mu) = 0\). Their product is the claim; see
+\leandocref{Proofs.pdiv\_bnIstdBroadcast}.
 \end{proof}
 
 \begin{theorem}[BN normalize 3-term VJP]
@@ -5442,39 +5190,18 @@ identity.}
 
 \begin{proof}
 \leanok
-\emph{Sketch: product rule on \(\hat{x} = (x - \mu) \cdot s\) merges
-the two elementary Jacobians into one formula; contracting with
-\(d\hat{x}\) splits it into the three terms.}
-\begin{enumerate}
-  \item Consolidated Jacobian:
-    \(\pdiv(\mathrm{bnNormalize})\, x\, i\, j
-      = \tfrac{s}{n}\bigl(n\, \delta_{ij} - 1 - \hat{x}_i \hat{x}_j\bigr)\).
-    \pf{Factor \(\hat{x}\) as the elementwise product
-    \(\mathrm{bnCentered} \cdot \bnIstdBroadcast\)
-    (\texttt{bnXhat\_eq\_product}); product rule
-    (Theorem~\ref{ax:pdiv_mul}) --- differentiable because
-    \(\mathrm{bnCentered}\) is affine and \(\bnIstdBroadcast\) is
-    smooth (Theorem~\ref{ax:bnIstdBroadcast_differentiable}, assumption 1);
-    substitute the centering Jacobian
-    (Theorem~\ref{ax:pdiv_bnCentered}) and the istd Jacobian
-    (Theorem~\ref{ax:pdiv_bnIstdBroadcast}); the
-    \(\hat{x} = (x - \mu) \cdot s\) identity plus
-    \texttt{field\_simp}/\texttt{ring} collapse the algebra
-    (\(n \neq 0\) since \(\mathrm{Fin}\, n\) is inhabited by \(i\)).
-    This step is the Lean lemma \texttt{pdiv\_bnNormalize}.}
-  \item \Suffices{} for all \(x\), \(d\hat{x}\), \(i\):
-    \(B(x, d\hat{x})_i = \sum_j \pdiv(\mathrm{bnNormalize})\, x\, i\, j
-      \cdot d\hat{x}_j\).
-    \pf{Definition~\ref{def:hasvjp}, with \(B\) as the candidate
-    backward function.}
-  \item \Qed{}
-    \pf{Substitute 1 into 2 and split the sum into its three pieces:
-    the \(\delta\)-term collapses to \(n\, d\hat{x}_i\)
-    (\texttt{Finset.sum\_ite\_eq}), the \(-1\) term gives
-    \(-\sum_j d\hat{x}_j\), and factoring \(\hat{x}_i\) out of the
-    third gives \(-\hat{x}_i \sum_j \hat{x}_j d\hat{x}_j\); scale by
-    \(s/n\) and this is \(B\).}
-\end{enumerate}
+Write \(\hat{x} = (x - \mu) \cdot s\) and apply the product rule
+(Theorem~\ref{ax:pdiv_mul}) to the centering Jacobian
+(Theorem~\ref{ax:pdiv_bnCentered}) and the inverse-stddev Jacobian
+(Theorem~\ref{ax:pdiv_bnIstdBroadcast}); the centering is linear and the inverse
+stddev is differentiable by Theorem~\ref{ax:bnIstdBroadcast_differentiable}. The two merge into one
+formula,
+\[
+  \pdiv(\mathrm{bnNormalize})\, x\, i\, j
+    = \tfrac{s}{n}\bigl(n\, \delta_{ij} - 1 - \hat{x}_i \hat{x}_j\bigr),
+\]
+and contracting it with \(d\hat{x}\) (Definition~\ref{def:hasvjp}) splits into
+the three terms of \(B\). See \leandocref{Proofs.bnNormalizeHasVJP}.
 \end{proof}
 
 \begin{theorem}[BN affine VJP]
@@ -5489,17 +5216,10 @@ the two elementary Jacobians into one formula; contracting with
 
 \begin{proof}
 \leanok
-\begin{enumerate}
-  \item Define \(B(v, dy)_i := \gamma \cdot dy_i\).
-  \item \Suffices{} for all \(v\), \(dy\), \(i\):
-    \(B(v, dy)_i = \sum_j
-      \pdiv\bigl(\mathrm{bnAffine}(\gamma, \beta)\bigr)\, v\, i\, j \cdot dy_j\).
-    \pf{Definition~\ref{def:hasvjp}, with \(B\) as the candidate
-    backward function.}
-  \item \Qed{}
-    \pf{By the affine Jacobian (Theorem~\ref{ax:pdiv_bnAffine}) the
-    sum is \(\sum_j \gamma\, \delta_{ij}\, dy_j = \gamma\, dy_i\).}
-\end{enumerate}
+By Theorem~\ref{ax:pdiv_bnAffine} the contraction of
+Definition~\ref{def:hasvjp} is \(\sum_j \gamma\, \delta_{ij}\, dy_j = \gamma\,
+dy_i\); see
+\leandocref{Proofs.bnAffineHasVJP}.
 \end{proof}
 
 \begin{theorem}[Full BN VJP]
@@ -5518,23 +5238,14 @@ the two elementary Jacobians into one formula; contracting with
 
 \begin{proof}
 \leanok
-\begin{enumerate}
-  \item \(\mathrm{bnForward} = \mathrm{bnAffine} \circ
-    \mathrm{bnNormalize}\).
-    \pf{Definitional (\texttt{bnForward\_eq\_compose}).}
-  \item \(\mathrm{bnNormalize}\) is differentiable everywhere.
-    \pf{It is the elementwise product of \(\mathrm{bnCentered}\)
-    (affine, hence smooth) and \(\bnIstdBroadcast\) (smooth by
-    Theorem~\ref{ax:bnIstdBroadcast_differentiable}, assumption 1).}
-  \item \(\mathrm{bnAffine}\) is differentiable everywhere.
-    \pf{Affine (\texttt{fun\_prop}).}
-  \item \Qed{}
-    \pf{VJP chain rule (Theorem~\ref{thm:vjpComp}) with 2, 3 and the
-    two halves (Theorems~\ref{thm:bnNormalizeHasVJP},
-    \ref{thm:bnAffineHasVJP}). The composed backward is exactly the
-    two-step MLIR backward: \(d\hat{x} = \gamma \cdot dy\), then the
-    three-term formula.}
-\end{enumerate}
+\(\mathrm{bnForward} = \mathrm{bnAffine} \circ \mathrm{bnNormalize}\), both
+differentiable (the second by
+Theorem~\ref{ax:bnIstdBroadcast_differentiable}), so the VJP chain rule
+(Theorem~\ref{thm:vjpComp}) composes Theorems~\ref{thm:bnNormalizeHasVJP}
+and~\ref{thm:bnAffineHasVJP}. The composed backward is the two-step backward
+the MLIR runs: \(d\hat{x} = \gamma \cdot dy\), then the three-term formula;
+see
+\leandocref{Proofs.bnHasVJP}.
 \end{proof}
 
 \noindent In Lean the proof is the chain rule on the two halves, once each is shown
@@ -5585,24 +5296,13 @@ noncomputable def bnHasVJP (n : Nat) (ε γ β : ℝ) (hε : 0 < ε) :
 
 \begin{proof}
 \leanok
-\begin{enumerate}
-  \item The layer is the flat per-channel layer conjugated by a
-    relabelling of the layout,
-    \(\mathrm{bnchwBack} \circ \mathrm{bnPerChannelFlat} \circ
-    \mathrm{bnchwFwd}\). The relabelling takes \([N, C, H, W]\) to
-    \([C,\; N H W]\); each channel's row is then normalized with
-    Theorem~\ref{thm:bnHasVJP}'s layer at group size \(n = N H W\), and
-    relabelled back.
-    \pf{Definitional.}
-  \item Both relabellings are linear bijections, so each is differentiable
-    and has a VJP, the inverse relabelling.
-    \pf{\texttt{bnchwFwdHasVJP}, \texttt{bnchwBackHasVJP}.}
-  \item \Qed{}
-    \pf{The VJP chain rule (Theorem~\ref{thm:vjpComp}) twice, with
-    Theorem~\ref{thm:bnHasVJP} per channel in the middle. Unfolding the
-    composed backward gives the per-channel three-term formula over the
-    batch, which is \(\mathrm{bnBatchTensor4GradInput}\).}
-\end{enumerate}
+The layer is the flat per-channel layer between two relabellings of the
+layout: \([N, C, H, W]\) to \([C,\; N H W]\), Theorem~\ref{thm:bnHasVJP}'s
+layer on each channel's row at group size \(n = N H W\), and back. A
+relabelling is a linear bijection whose VJP is its inverse, so the VJP chain
+rule (Theorem~\ref{thm:vjpComp}) applies twice, and the composed backward is shown
+equal to \texttt{bnBatchTensor4GradInput}; see
+\leandocref{Proofs.bnBatchTensor4HasVJP\_correct}.
 \end{proof}
 
 \section{MLIR: BatchNorm}
@@ -6967,18 +6667,11 @@ Figure~\ref{fig:depgraph_residual} is the dependency graph of the chapter's stat
 
 \begin{proof}
 \leanok
-\begin{enumerate}
-  \item \(\mathrm{residual}\, f = \mathrm{biPath}\, f\, \mathrm{id}\).
-    \pf{Definitional.}
-  \item \Qed{}
-    \pf{Instantiate the additive fan-in VJP
-    (Theorem~\ref{thm:biPathHasVJP}) at \(g = \mathrm{id}\)
-    (differentiable; its VJP is Theorem~\ref{thm:identityHasVJP}),
-    with assumptions 1 and 2 supplying the \(f\) side. The identity's
-    backward contributes \(dy\) itself, so the composed backward is
-    \(B_f(x, dy) + dy\) --- the gradient floor that makes ResNets
-    trainable.}
-\end{enumerate}
+\(\mathrm{residual}\, f = \mathrm{biPath}\, f\, \mathrm{id}\), so this is the
+additive fan-in VJP (Theorem~\ref{thm:biPathHasVJP}) at \(g = \mathrm{id}\)
+(Theorem~\ref{thm:identityHasVJP}). The identity's backward contributes \(dy\)
+itself, which is the gradient floor that makes ResNets trainable; see
+\leandocref{Proofs.residualHasVJP}.
 \end{proof}
 
 
@@ -9093,41 +8786,12 @@ noncomputable def depthwiseConv2d {c h w kH kW : Nat}
 
 \begin{proof}
 \leanok
-\emph{Sketch: the conv2d input VJP
-(Theorem~\ref{ax:conv2dHasVJP3}) with one fewer \(\Sigma\) level ---
-depthwise has no cross-channel mixing, so the channel of every
-\(v\)-read is forced to equal the output channel.}
-\begin{enumerate}
-  \item Define \(B(x, dy)_{c, h_i, w_i} :=
-    \sum_{h_o, w_o} [\text{pad-valid}]\;
-      W_{c, \hat{k}_h, \hat{k}_w} \cdot dy_{c, h_o, w_o}\)
-    with reconstructed offsets
-    \(\hat{k}_h = h_i + p_H - h_o\), \(\hat{k}_w = w_i + p_W - w_o\)
-    --- same shape as the conv2d formula, minus the channel sum.
-  \item \Suffices{} \(B\) matches the \(\pdiv_3\) contraction at every
-    index. \pf{Definition~\ref{def:hasvjp3}.}
-  \item The flattened forward is affine in \(v\): constant bias plus
-    \(\sum_{k_h, k_w} W_{o(\mathrm{idx}), k_h, k_w} \cdot
-      (\text{pad-conditional projection of } v)\), where the
-    projection reads channel \(o(\mathrm{idx})\) itself.
-    \pf{Unfold (Definition~\ref{ax:depthwiseConv2d}); the bias-free
-    depthwise convolution is additive and homogeneous in \(v\), so the
-    affine rule (Theorem~\ref{thm:pdiv_of_affine}) reads each Jacobian
-    entry off the convolution of a basis vector, exactly as in
-    Theorem~\ref{ax:conv2dHasVJP3} steps 3--4 with a double instead of
-    triple sum.}
-  \item Collapse: the channel component of the indicator forces
-    \(c_o = c_i\) (channel mismatch zeroes every other term); per
-    \((h_o, w_o)\) the remaining two-conjunct indicator
-    (\(k_h + h_o = h_i + p_H\), \(k_w + w_o = w_i + p_W\)) collapses
-    the \((k_h, k_w)\) sum.
-    \pf{One summand survives in each Kronecker sum
-    (\texttt{Finset.sum\_ite\_eq'}) on the decoded components.}
-  \item \Qed{}
-    \pf{What remains is \(B(x, dy)_{c_i, h_i, w_i}\) (equivalent to
-    the reversed-kernel form under
-    \(k_h \leftrightarrow k_H - 1 - k_h\)); with 2, done.}
-\end{enumerate}
+The conv2d input VJP (Theorem~\ref{ax:conv2dHasVJP3}) with one fewer sum.
+Depthwise has no cross-channel mixing, so the channel of every read is forced
+to equal the output channel (Definition~\ref{ax:depthwiseConv2d}). The affine
+rule (Theorem~\ref{thm:pdiv_of_affine}) and the same collapse then leave the
+per-channel sum above (Definition~\ref{def:hasvjp3}); see
+\leandocref{Proofs.depthwiseHasVJP3}.
 \end{proof}
 
 \begin{theorem}[Depthwise weight VJP]
@@ -9148,26 +8812,13 @@ depthwise has no cross-channel mixing, so the channel of every
 
 \begin{proof}
 \leanok
-\begin{enumerate}
-  \item Define \(B(W, dy)_{c, k_h, k_w}\) as the formula above.
-  \item \Suffices{} \(B\) matches the \(\pdiv_3\) contraction at every
-    kernel index. \pf{Definition~\ref{def:hasvjp3}, applicable since
-    the kernel is a \(\mathsf{Tensor3}\).}
-  \item Per-\((c_o, h_o, w_o)\) Jacobian:
-    \(\pdiv_3 = [c_o = c]\, \cdot (\text{pad-conditional } x
-    \text{ term})\) --- a single channel equality where the conv2d
-    weight VJP had a packed \(\varphi\)-comparison.
-    \pf{At output \((c_o, h_o, w_o)\) the forward is
-    \(b_{c_o} + \sum_{k_h, k_w} W_{c_o, k_h, k_w} \cdot
-      x\text{-pad-term}\): affine in \(W\) with the bias constant, so
-    the affine rule (Theorem~\ref{thm:pdiv_of_affine}) gives the entry
-    as the convolution with the basis kernel, as in
-    Theorem~\ref{ax:conv2dWeightGradHasVJP} step 4.}
-  \item \Qed{}
-    \pf{Contract 3 with \(dy\): collapse the channel sum at
-    \(c_o = c\); the spatial sums survive, leaving exactly \(B\); with
-    2, done.}
-\end{enumerate}
+The layer is affine in the kernel with the bias constant, so the affine rule
+(Theorem~\ref{thm:pdiv_of_affine}) gives the Jacobian entry as \([c_o = c]\)
+times the pad-conditional input value. This is
+Theorem~\ref{ax:conv2dWeightGradHasVJP} with a channel equality in place of
+the packed index comparison. Contracting with \(dy\) collapses the channel sum
+(Definition~\ref{def:hasvjp3}); see
+\leandocref{Proofs.depthwiseWeightGradHasVJP3}.
 \end{proof}
 
 \begin{theorem}[Depthwise bias VJP]
@@ -9183,21 +8834,10 @@ depthwise has no cross-channel mixing, so the channel of every
 \begin{proof}
 \leanok
 The same argument as the conv2d bias VJP
-(Theorem~\ref{ax:conv2dBiasGradHasVJP}), with input channel
-\(=\) output channel throughout:
-\begin{enumerate}
-  \item As a function of \(b\), the flattened forward is
-    \((\text{channel reindex of } b) + (\text{$W\!,x$ term constant in }
-    b)\), so \(\pdiv = \delta_{c,\, \mathrm{chan}(\mathrm{idx})}\).
-    \pf{Affine rule (Theorem~\ref{thm:pdiv_of_affine}): the channel
-    broadcast is linear, and \(\basisVec_c\) broadcast is that
-    indicator.}
-  \item \Suffices{} \(db_c = \sum_{\mathrm{idx}} \pdiv \cdot
-    dy_{\mathrm{idx}}\). \pf{Definition~\ref{def:hasvjp}.}
-  \item \Qed{}
-    \pf{Contract 1 with \(dy\); the Kronecker keeps channel \(c\)'s
-    spatial positions.}
-\end{enumerate}
+(Theorem~\ref{ax:conv2dBiasGradHasVJP}), with input channel equal to output
+channel throughout (Theorem~\ref{thm:pdiv_of_affine},
+Definition~\ref{def:hasvjp}); see
+\leandocref{Proofs.depthwiseBiasGradHasVJP}.
 \end{proof}
 
 The strided blocks need nothing new. A stride-2 depthwise convolution is
@@ -10226,22 +9866,13 @@ Figure~\ref{fig:depgraph_se} is the dependency graph of the chapter's statements
 
 \begin{proof}
 \leanok
-\begin{enumerate}
-  \item \(\mathrm{seBlock}\, \mathrm{gate} =
-    \mathrm{elemwiseProduct}\, \mathrm{id}\, \mathrm{gate}\).
-    \pf{Definitional.}
-  \item \Qed{}
-    \pf{Instantiate the multiplicative fan-in VJP
-    (Theorem~\ref{thm:elemwiseProductHasVJP}) at
-    \(f = \mathrm{id}\) (differentiable; its VJP is
-    Theorem~\ref{thm:identityHasVJP}), with assumptions 1 and 2
-    supplying the gate side. The general backward
-    \(B_f(x, g(x) \odot dy) + B_g(x, f(x) \odot dy)\) specializes:
-    the identity's backward passes \(\mathrm{gate}(x) \odot dy\)
-    through unchanged (main path, each channel scaled by its gate),
-    and the gate sub-network sees \(x \odot dy\) as its cotangent
-    --- not bare \(dy\).}
-\end{enumerate}
+\(\mathrm{seBlock}\, \mathrm{gate} = \mathrm{elemwiseProduct}\, \mathrm{id}\,
+\mathrm{gate}\), so this is the multiplicative fan-in VJP
+(Theorem~\ref{thm:elemwiseProductHasVJP}) at \(f = \mathrm{id}\)
+(Theorem~\ref{thm:identityHasVJP}). The identity's backward passes
+\(\mathrm{gate}(x) \odot dy\) through unchanged, and the gate sub-network
+receives \(x \odot dy\) as its cotangent, not bare \(dy\); see
+\leandocref{Proofs.seBlockHasVJP}.
 \end{proof}
 
 \noindent In Lean the whole proof is the product rule applied to the identity and
@@ -11100,28 +10731,13 @@ Figure~\ref{fig:depgraph_layernorm} is the dependency graph of the chapter's sta
 
 \begin{proof}
 \leanok
-\emph{Sketch: the elementwise rule (\texttt{pdiv\_elementwise}), the
-template for every activation with a smooth scalar function --- a
-scalar function applied to every coordinate has a diagonal Jacobian
-with the scalar derivative on the diagonal.}
-\begin{enumerate}
-  \item Coordinate \(k\) of \(\mathrm{gelu}\) is
-    \(\mathrm{geluScalar} \circ \mathrm{proj}_k\), whose Fréchet
-    derivative at \(x\) is \(\mathrm{geluScalar}'(x_k) \cdot \mathrm{proj}_k\).
-    \pf{\(\mathrm{geluScalar}\) is differentiable everywhere (tanh is,
-    via \(\tanh = \sinh/\cosh\) with \(\cosh > 0\));
-    \texttt{HasDerivAt.comp\_hasFDerivAt} with the projection, a
-    continuous linear map and its own derivative.}
-  \item The whole map has Fréchet derivative
-    \(\mathrm{pi}\,\bigl(k \mapsto \mathrm{geluScalar}'(x_k) \cdot \mathrm{proj}_k\bigr)\).
-    \pf{\texttt{hasFDerivAt\_pi} assembles the coordinates of 1.}
-  \item \Qed{}
-    \pf{Evaluate 2 at \((\basisVec_i, j)\)
-    (\texttt{pdiv\_eq\_of\_hasFDerivAt}):
-    \(\mathrm{proj}_j(\basisVec_i) = \delta_{ij}\), giving
-    \(\delta_{ij} \cdot \mathrm{geluScalar}'(x_i)\)
-    (Definition~\ref{ax:geluScalarDeriv}).}
-\end{enumerate}
+The elementwise rule, the template for every activation with a smooth scalar
+function: a scalar function applied to every coordinate has a diagonal
+Jacobian with the scalar derivative on the diagonal
+(Definition~\ref{ax:geluScalarDeriv}). \(\mathrm{geluScalar}\) is
+differentiable everywhere, since \(\tanh = \sinh/\cosh\) with \(\cosh > 0\);
+see
+\leandocref{Proofs.pdiv\_gelu}.
 \end{proof}
 
 \begin{definition}[GELU scalar function, exact form]
@@ -11202,16 +10818,11 @@ derivative the fundamental theorem of calculus supplies. \Qed{}
 
 \begin{proof}
 \leanok
-\begin{enumerate}
-  \item \(\mathrm{layerNormForward} = \mathrm{bnForward}\),
-    definitionally: on a single feature vector, LayerNorm is
-    the 1D normalization primitive --- the BN/LN distinction (which
-    axis, running statistics) is an engineering concern that
-    dissolves at the per-vector math level.
-  \item \Qed{}
-    \pf{Theorem~\ref{thm:bnHasVJP} applies verbatim, with
-    assumption 1 as its \(\varepsilon > 0\) hypothesis.}
-\end{enumerate}
+\(\mathrm{layerNormForward} = \mathrm{bnForward}\) by definition: on a single
+feature vector LayerNorm is the same normalization, and which axis it runs
+over is a question of layout. Theorem~\ref{thm:bnHasVJP} applies as it stands;
+see
+\leandocref{Proofs.layerNormHasVJP}.
 \end{proof}
 
 \noindent In Lean it is BatchNorm's record, because the forward is BatchNorm's by
@@ -11268,16 +10879,11 @@ back, reassociate back; see \leandocref{Proofs.chanLNTensor3HasVJP}.
 
 \begin{proof}
 \leanok
-\begin{enumerate}
-  \item \Suffices{} \(B(x, dy)_i = \sum_j \pdiv(gf.\mathrm{map})\,
-    x\, i\, j \cdot dy_j\). \pf{Definition~\ref{def:hasvjp}.}
-  \item \Qed{}
-    \pf{The Jacobian of \(gf.\mathrm{map}\) is diagonal at either form
-    (Theorems~\ref{ax:pdiv_gelu} and~\ref{ax:pdiv_geluErf}, one proof over
-    \(gf.\mathrm{scalar}\)), so the sum collapses at \(j = i\) to
-    \(gf.\mathrm{scalar}'(x_i) \cdot dy_i\). Same template as ReLU,
-    Swish, h-swish: diagonal Jacobian \(\Rightarrow\) one-step VJP.}
-\end{enumerate}
+The Jacobian is diagonal at either form (Theorems~\ref{ax:pdiv_gelu}
+and~\ref{ax:pdiv_geluErf}), so the contraction of Definition~\ref{def:hasvjp}
+collapses at \(j = i\). It is the same template as ReLU and Swish: a diagonal
+Jacobian gives a one-step VJP; see
+\leandocref{Proofs.GeluForm.hasVJP}.
 \end{proof}
 
 \noindent In Lean, one record for both forms:
@@ -11316,23 +10922,14 @@ noncomputable def hasVJP (gf : GeluForm) (n : Nat) : HasVJP (gf.map n) where
 
 \begin{proof}
 \leanok
-\begin{enumerate}
-  \item \(\Phi(x) = \tfrac12\,(1 + \mathrm{erf}(x/\sqrt2))\).
-    \pf{Substitute \(t = \sqrt2\, s\) in \(\int_0^x \varphi\)
-    (\texttt{intervalIntegral.integral\_comp\_div}).}
-  \item \(\Phi(x) = \tfrac12\,\mathrm{erfc}(z)\).
-    \pf{\(\mathrm{erf}\) is odd, its integrand being even, so
-    \(1 + \mathrm{erf}(x/\sqrt2) = 1 - \mathrm{erf}(z) = \mathrm{erfc}(z)\).
-    As real numbers the two spellings are equal; in floats the
-    \(\mathrm{erfc}\) one keeps the negative tail that \(1 + \mathrm{erf}\)
-    cancels away, which is why the emitter, like JAX, prints it.}
-  \item \Qed{}
-    \pf{The forward is 2 times \(x\); the derivative is
-    Definition~\ref{ax:geluErfScalarDeriv}'s \(\Phi(x) + x\,\varphi(x)\)
-    with \(\Phi\) by 2 and \(\varphi(x) = e^{-z^2}/\sqrt{2\pi}\) regrouped
-    as the derivative of \(\mathrm{erfc}\) at \(z\) times \(dz/dx\)
-    (\texttt{field\_simp}, \texttt{ring}).}
-\end{enumerate}
+Substituting \(t = \sqrt2\, s\) gives \(\Phi(x) = \tfrac12\,(1 +
+\mathrm{erf}(x/\sqrt2))\), and \(\mathrm{erf}\) is odd, so this is
+\(\tfrac12\,\mathrm{erfc}(z)\). As real numbers the two spellings are equal.
+In floats the \(\mathrm{erfc}\) one keeps the negative tail that \(1 +
+\mathrm{erf}\) cancels away, which is why the emitter, like JAX, prints it.
+The derivative is Definition~\ref{ax:geluErfScalarDeriv}'s \(\Phi(x) +
+x\,\varphi(x)\), regrouped; see
+\leandocref{Proofs.geluErfScalar\_eq\_erfc}.
 \end{proof}
 
 Four rungs of the ladder for ConvNeXt-T: the whole net has the VJP and the
@@ -12111,28 +11708,12 @@ all of them at once.
 
 \begin{proof}
 \leanok
-\begin{enumerate}
-  \item Coordinate factoring: the \((k, l)\) output coordinate of the
-    flattened rowwise map is
-    \((y \mapsto g(y)_l) \circ \mathrm{rowProj}_k\), where
-    \(\mathrm{rowProj}_k\) is the CLM extracting row \(k\) of the
-    flat vector.
-    \pf{Unfold flatten/unflatten; \(\mathrm{rowProj}_k\) is a
-    reindex, hence a CLM.}
-  \item Every output coordinate --- hence the whole flat map --- is
-    differentiable, so \(\fderiv\) does not fall back to its arbitrary
-    default value.
-    \pf{Assumption 1 composed with the CLM of step 1;
-    \texttt{hasFDerivAt\_pi} assembles the coordinates' derivatives
-    into the whole map's.}
-  \item \Qed{}
-    \pf{Chain rule through the CLM: the derivative of
-    \((y \mapsto g(y)_l) \circ \mathrm{rowProj}_k\) at
-    \(\basisVec_{(i,j)}\) sees
-    \(\mathrm{rowProj}_k(\basisVec_{(i,j)}) = [i = k]\, \basisVec_j\),
-    so by Definition~\ref{ax:pdiv} the entry is
-    \([i = k] \cdot \pdiv g\,(A_i)\, j\, l\).}
-\end{enumerate}
+Output coordinate \((k, l)\) is \(g(\cdot)_l\) composed with the linear map
+that extracts row \(k\). That extraction sends \(\basisVec_{(i,j)}\) to \([i =
+k]\, \basisVec_j\), so the chain rule gives the entry
+(Definition~\ref{ax:pdiv}), and assumption 1 makes every coordinate
+differentiable; see
+\leandocref{Proofs.pdivMat\_rowIndep}.
 \end{proof}
 
 \begin{theorem}[Matrix-level chain rule]
@@ -12153,28 +11734,13 @@ all of them at once.
 
 \begin{proof}
 \leanok
-\emph{Sketch: the VJP chain rule (Theorem~\ref{thm:vjpComp})
-transcribed to rank-2 indices; every step is the same, with double
-sums where the rank-1 proof had single sums.}
-\begin{enumerate}
-  \item Define \(B(A, dY) := B_F\bigl(A,\; B_G(F(A),\, dY)\bigr)\).
-  \item \Suffices{} \(B\) matches the \(\pdivMat\) contraction.
-    \pf{Definition~\ref{def:hasvjpmat}.}
-  \item Chain rule for \(\pdivMat\):
-    \(\pdivMat(G \circ F)\, A\, (i,j)\, (k,l)
-      = \sum_{p,q} \pdivMat F\, A\, (i,j)\, (p,q) \cdot
-        \pdivMat G\, (F A)\, (p,q)\, (k,l)\).
-    \pf{The flattened composite is the composite of the flattened
-    maps (unflatten \(\circ\) flatten cancels), so the rank-1 chain
-    rule (Theorem~\ref{ax:pdiv_comp}) applies at the flat level,
-    applicable by assumption 2; re-index the flat middle sum to
-    \((p, q)\) pairs.}
-  \item \Qed{}
-    \pf{Expand the two \texttt{correct} fields in 1, substitute 3,
-    and swap the two double sums (pack indices into pairs,
-    \texttt{Finset.sum\_comm}, unpack); with 2 this is the goal ---
-    step for step the proof of Theorem~\ref{thm:vjpComp}.}
-\end{enumerate}
+The VJP chain rule (Theorem~\ref{thm:vjpComp}) transcribed to rank-2 indices,
+with backward \(B(A, dY) := B_F\bigl(A,\; B_G(F(A),\, dY)\bigr)\)
+(Definition~\ref{def:hasvjpmat}). The flattened composite is the composite of
+the flattened maps, so the rank-1 chain rule (Theorem~\ref{ax:pdiv_comp})
+applies at the flat level, and the proof runs step for step with double sums
+where the rank-1 proof had single ones; see
+\leandocref{Proofs.vjpMatComp}.
 \end{proof}
 
 \begin{theorem}[Matrix-level additive fan-in]
@@ -12190,16 +11756,10 @@ sums where the rank-1 proof had single sums.}
 
 \begin{proof}
 \leanok
-\begin{enumerate}
-  \item \Suffices{} the summed backward matches the \(\pdivMat\)
-    contraction. \pf{Definition~\ref{def:hasvjpmat}.}
-  \item \Qed{}
-    \pf{Expand both \texttt{correct} fields, merge the double sums
-    (\texttt{Finset.sum\_add\_distrib} twice); the sum rule for
-    \(\pdivMat\) --- Theorem~\ref{ax:pdiv_add} through the flatten
-    bijection --- rewrites
-    \(\pdivMat F + \pdivMat G = \pdivMat(F + G)\).}
-\end{enumerate}
+Expand both correctness equations (Definition~\ref{def:hasvjpmat}) and merge
+the sums. The sum rule (Theorem~\ref{ax:pdiv_add}) through the flatten
+bijection gives \(\pdivMat F + \pdivMat G = \pdivMat(F + G)\); see
+\leandocref{Proofs.biPathMatHasVJP}.
 \end{proof}
 
 \begin{theorem}[Matrix-level identity]
@@ -12212,18 +11772,10 @@ sums where the rank-1 proof had single sums.}
 
 \begin{proof}
 \leanok
-\begin{enumerate}
-  \item \(\pdivMat(\mathrm{id})\, A\, (i,j)\, (k,l)
-          = [i = k \wedge j = l]\).
-    \pf{Flatten \(\circ\) unflatten is the identity on the flat
-    vector, so the identity Jacobian (Theorem~\ref{ax:pdiv_id})
-    applies; the flat-index equality decodes to
-    \(i = k \wedge j = l\) by injectivity of the pairing.}
-  \item \Qed{}
-    \pf{Contract 1 with \(dY\): the two-dimensional Kronecker sum
-    collapses to \(dY_{ij}\) (\texttt{simp} with \texttt{ite\_and});
-    Definition~\ref{def:hasvjpmat} closes.}
-\end{enumerate}
+The flattened identity is the identity, so the identity Jacobian
+(Theorem~\ref{ax:pdiv_id}) gives \([i = k \wedge j = l]\), and the contraction of
+Definition~\ref{def:hasvjpmat} collapses to \(dY_{ij}\); see
+\leandocref{Proofs.identityMatHasVJP}.
 \end{proof}
 
 \begin{theorem}[Scalar-scale Jacobian]
@@ -12237,20 +11789,11 @@ sums where the rank-1 proof had single sums.}
 
 \begin{proof}
 \leanok
-\begin{enumerate}
-  \item The flattened scalar-scale map reduces to
-    \(v \mapsto s \cdot v\).
-    \pf{Flatten/unflatten round-trip, pointwise.}
-  \item \(\pdiv(v \mapsto s \cdot v) = s \cdot \delta\) at the flat
-    indices.
-    \pf{Scalar-multiple rule (\texttt{pdiv\_const\_smul}: the product
-    rule, Theorem~\ref{ax:pdiv_mul}, at a constant factor whose own
-    Jacobian vanishes, Theorem~\ref{ax:pdiv_const}), then the identity
-    Jacobian (Theorem~\ref{ax:pdiv_id}).}
-  \item \Qed{}
-    \pf{The flat-index equality decodes to
-    \(i = k \wedge j = l\) by injectivity of the pairing.}
-\end{enumerate}
+The flattened map is \(v \mapsto s \cdot v\), whose Jacobian is \(s\, \delta\)
+by the product rule at a constant factor (Theorems~\ref{ax:pdiv_mul},
+\ref{ax:pdiv_const} and~\ref{ax:pdiv_id}). The flat-index equality decodes to
+\(i = k \wedge j = l\); see
+\leandocref{Proofs.pdivMat\_scalarScale}.
 \end{proof}
 
 \begin{theorem}[Transpose Jacobian]
@@ -12264,17 +11807,10 @@ sums where the rank-1 proof had single sums.}
 
 \begin{proof}
 \leanok
-\begin{enumerate}
-  \item The flattened transpose is a pure gather: at output index
-    \(\mathrm{idx}\), it reads \(v\) at the index with components
-    swapped.
-    \pf{Unfold transpose/flatten/unflatten.}
-  \item \Qed{}
-    \pf{Reindex Jacobian (Theorem~\ref{ax:pdiv_reindex}) with the
-    swap map \(\sigma\): the indicator condition
-    \(\mathrm{flat}(i,j) = \mathrm{flat}(l,k)\) decodes to
-    \(j = k \wedge i = l\) by injectivity of the pairing.}
-\end{enumerate}
+The flattened transpose is a gather that reads the index with its components
+swapped, so the reindex Jacobian (Theorem~\ref{ax:pdiv_reindex}) applies, and
+its indicator decodes to \(j = k \wedge i = l\); see
+\leandocref{Proofs.pdivMat\_transpose}.
 \end{proof}
 
 \begin{theorem}[Matmul Jacobian, left factor fixed]
@@ -12288,23 +11824,10 @@ sums where the rank-1 proof had single sums.}
 
 \begin{proof}
 \leanok
-\begin{enumerate}
-  \item The flattened map
-    \(v \mapsto \mathrm{flatten}(C \cdot \mathrm{unflatten}\, v)\) is
-    linear: additive and homogeneous in \(v\).
-    \pf{Unfold \(\mathrm{Mat.mul}\)/flatten/unflatten;
-    \texttt{mul\_add}, \texttt{Finset.sum\_add\_distrib},
-    \texttt{Finset.mul\_sum}.}
-  \item The Jacobian entry at \((i,j) \to (k,l)\) is
-    \((C \cdot E_{ij})_{kl}\), where
-    \(E_{ij} = \mathrm{unflatten}(\basisVec_{\mathrm{flat}(i,j)})\) is
-    the matrix unit.
-    \pf{Linear rule (Theorem~\ref{thm:pdiv_of_affine} at \(c = 0\),
-    \texttt{pdiv\_of\_linear}).}
-  \item \Qed{}
-    \pf{\((C \cdot E_{ij})_{kl} = \sum_s C_{ks}\, [s = i \wedge l = j]
-      = [l = j] \cdot C_{ki}\); case split on \(l = j\).}
-\end{enumerate}
+The map is linear in \(B'\), so its Jacobian entry is the map applied to a
+matrix unit (Theorem~\ref{thm:pdiv_of_affine} at \(c = 0\)): \((C \cdot
+E_{ij})_{kl} = [l = j] \cdot C_{ki}\); see
+\leandocref{Proofs.pdivMat\_matmul\_left\_const}.
 \end{proof}
 
 \begin{theorem}[Matmul Jacobian, right factor fixed]
@@ -12336,18 +11859,11 @@ entry is \((E_{ij} \cdot D)_{kl} = [i = k] \cdot D_{jl}\); case split on
 
 \begin{proof}
 \leanok
-\begin{enumerate}
-  \item Define \(B(B', dY)_{ij} := \sum_k C_{ki}\, dY_{kj}\)
-    (that is, \(C^T \cdot dY\)).
-  \item \Suffices{} \(B\) matches the \(\pdivMat\) contraction.
-    \pf{Definition~\ref{def:hasvjpmat}.}
-  \item \Qed{}
-    \pf{Substitute the Jacobian
-    (Theorem~\ref{thm:pdivMat_matmul_left_const}):
-    \(\sum_{k,l} [l = j]\, C_{ki} \cdot dY_{kl}\) collapses at
-    \(l = j\) (\texttt{Finset.sum\_ite\_eq'}) to
-    \(\sum_k C_{ki}\, dY_{kj} = B\).}
-\end{enumerate}
+Substituting Theorem~\ref{thm:pdivMat_matmul_left_const} into
+Definition~\ref{def:hasvjpmat}, the contraction \(\sum_{k,l} [l = j]\,
+C_{ki}\, dY_{kl}\) collapses to \(\sum_k C_{ki}\, dY_{kj} = (C^{T} dY)_{ij}\);
+see
+\leandocref{Proofs.matmulLeftConstHasVJP}.
 \end{proof}
 
 \begin{theorem}[Matmul VJP, right factor fixed]
@@ -12361,18 +11877,11 @@ entry is \((E_{ij} \cdot D)_{kl} = [i = k] \cdot D_{jl}\); case split on
 
 \begin{proof}
 \leanok
-\begin{enumerate}
-  \item Define \(B(A', dY)_{ij} := \sum_l dY_{il}\, D_{jl}\)
-    (that is, \(dY \cdot D^T\)).
-  \item \Suffices{} \(B\) matches the \(\pdivMat\) contraction.
-    \pf{Definition~\ref{def:hasvjpmat}.}
-  \item \Qed{}
-    \pf{Substitute the Jacobian
-    (Theorem~\ref{thm:pdivMat_matmul_right_const}):
-    \(\sum_{k,l} [i = k]\, D_{jl} \cdot dY_{kl}\) collapses at
-    \(k = i\) (\texttt{Finset.sum\_ite\_eq}) to
-    \(\sum_l D_{jl}\, dY_{il} = B\).}
-\end{enumerate}
+Substituting Theorem~\ref{thm:pdivMat_matmul_right_const} into
+Definition~\ref{def:hasvjpmat}, the contraction \(\sum_{k,l} [i = k]\,
+D_{jl}\, dY_{kl}\) collapses to \(\sum_l dY_{il}\, D_{jl} = (dY\,
+D^{T})_{ij}\); see
+\leandocref{Proofs.matmulRightConstHasVJP}.
 \end{proof}
 
 \begin{theorem}[Scalar-scale VJP]
@@ -12428,19 +11937,11 @@ Jacobian (Theorem~\ref{thm:pdivMat_transpose}) with \(dY\):
 
 \begin{proof}
 \leanok
-\begin{enumerate}
-  \item \Suffices{} \(B\) matches the \(\pdivMat\) contraction.
-    \pf{Definition~\ref{def:hasvjpmat}.}
-  \item The Jacobian is block-diagonal:
-    \(\pdivMat = [i = k] \cdot \pdiv g\, (A_i)\, j\, l\).
-    \pf{Row-independence (Theorem~\ref{ax:pdivMat_rowIndep}),
-    applicable by assumption 2.}
-  \item \Qed{}
-    \pf{Contract 2 with \(dY\): the row sum collapses at \(k = i\)
-    (\texttt{Finset.sum\_ite\_eq}); what remains is precisely
-    \(g\)'s own correctness equation at row \(i\)
-    (assumption 1).}
-\end{enumerate}
+By row-independence (Theorem~\ref{ax:pdivMat_rowIndep}) the Jacobian is
+block-diagonal, so the row sum in Definition~\ref{def:hasvjpmat} collapses at
+\(k = i\), and what remains is \(g\)'s own correctness equation at row \(i\);
+see
+\leandocref{Proofs.rowwiseHasVJPMat}.
 \end{proof}
 
 \subsection{Attention proofs}
@@ -12475,28 +11976,12 @@ the dependency graph of this section, in two halves.
 
 \begin{proof}
 \leanok
-\begin{enumerate}
-  \item \(\pdiv(\mathrm{softmax})\, z\, i\, j
-    = \fderiv_{\R}\,\bigl(z' \mapsto e^{z'_j} \cdot
-      (\textstyle\sum_k e^{z'_k})^{-1}\bigr)\, z\, (\basisVec_i)\).
-    \pf{Definition~\ref{ax:pdiv}; extract the \(j\)-th coordinate
-    (\texttt{pdiv\_eq\_fderiv\_coord}), differentiable because the denominator
-    \(S := \sum_k e^{z_k}\) is a sum of positive exponentials, hence
-    nonzero.}
-  \item Differentiate the product: numerator via
-    \texttt{HasFDerivAt.exp}, denominator via
-    \texttt{(hasDerivAt\_inv).comp\_hasFDerivAt} (licensed by
-    \(S > 0\)).
-  \item Evaluate at \(\basisVec_i\): the numerator's derivative
-    contributes \(e^{z_j}\, \delta_{ji}\), and the denominator's
-    contributes \(-e^{z_j}\, S^{-2} \cdot e^{z_i}\), the inner sum
-    collapsing by \(\sum_k e^{z_k}\, \delta_{ki} = e^{z_i}\).
-  \item \Qed{}
-    \pf{Combine 2--3 and rewrite in terms of \(p = e^{z}/S\):
-    \(S^{-1} e^{z_j} \delta_{ij} - e^{z_j} S^{-2} e^{z_i}
-      = p_j(\delta_{ij} - p_i)\)
-    (\texttt{field\_simp}, \texttt{ring}).}
-\end{enumerate}
+Each output is \(e^{z_j}\) times the reciprocal of \(S := \sum_k e^{z_k}\),
+which is positive, so the product rule applies (Definition~\ref{ax:pdiv}). The
+numerator contributes \(S^{-1} e^{z_j}\, \delta_{ij}\) and the denominator
+\(-e^{z_j}\, S^{-2}\, e^{z_i}\). In terms of \(p = e^{z}/S\) their sum is
+\(p_j\,(\delta_{ij} - p_i)\); see
+\leandocref{Proofs.pdiv\_softmax}.
 \end{proof}
 
 \begin{theorem}[Standalone softmax VJP]
@@ -12517,19 +12002,13 @@ the dependency graph of this section, in two halves.
 
 \begin{proof}
 \leanok
-\begin{enumerate}
-  \item \Suffices{} \(B(z, dy)_i = \sum_j \pdiv(\mathrm{softmax})\,
-    z\, i\, j \cdot dy_j\). \pf{Definition~\ref{def:hasvjp}.}
-  \item \(\sum_j p_j (\delta_{ij} - p_i)\, dy_j
-      = p_i\, dy_i - p_i \sum_j p_j\, dy_j\).
-    \pf{Substitute the softmax Jacobian
-    (Theorem~\ref{ax:pdiv_softmax}); split the sum, collapse the
-    \(\delta\)-term (\texttt{Finset.sum\_ite\_eq}), factor \(p_i\) out
-    of the second (\texttt{Finset.mul\_sum}).}
-  \item \Qed{}
-    \pf{The right side of 2 is \(p_i(dy_i - \langle p, dy\rangle)
-      = B(z, dy)_i\); with 1, done.}
-\end{enumerate}
+Substituting Theorem~\ref{ax:pdiv_softmax} into Definition~\ref{def:hasvjp},
+\[
+  \sum_j p_j\,(\delta_{ij} - p_i)\, dy_j
+    = p_i\, dy_i - p_i \sum_j p_j\, dy_j
+    = p_i\,\bigl(dy_i - \langle p, dy \rangle\bigr).
+\]
+See \leandocref{Proofs.softmaxHasVJP}.
 \end{proof}
 
 \noindent In Lean the backward is three lines, and the record's \texttt{correct} field is the
@@ -12555,18 +12034,11 @@ noncomputable def softmaxHasVJP (c : Nat) : HasVJP (softmax c) where
 
 \begin{proof}
 \leanok
-The rowwise-lifting argument (Theorem~\ref{thm:rowwiseHasVJPMat})
-instantiated at \(g = \mathrm{softmax}\):
-\begin{enumerate}
-  \item The Jacobian is block-diagonal with the standalone softmax
-    Jacobian in each block.
-    \pf{Row-independence (Theorem~\ref{ax:pdivMat_rowIndep});
-    softmax is differentiable (positive denominator).}
-  \item \Qed{}
-    \pf{Contract with \(dY\), collapse the row sum at \(k = i\);
-    what remains is Theorem~\ref{thm:softmaxHasVJP}'s correctness
-    equation at row \(i\); Definition~\ref{def:hasvjpmat} closes.}
-\end{enumerate}
+Theorem~\ref{thm:rowwiseHasVJPMat} at \(g = \mathrm{softmax}\): the Jacobian is
+block-diagonal (Theorem~\ref{ax:pdivMat_rowIndep}) with the softmax Jacobian in
+each block, and what remains at row \(i\) is Theorem~\ref{thm:softmaxHasVJP}'s
+correctness equation (Definition~\ref{def:hasvjpmat}); see
+\leandocref{Proofs.rowSoftmaxHasVJPMat}.
 \end{proof}
 
 \begin{theorem}[Row-wise softmax smoothness]
@@ -12579,18 +12051,11 @@ instantiated at \(g = \mathrm{softmax}\):
 
 \begin{proof}
 \leanok
-\begin{enumerate}
-  \item Each output row is \(\mathrm{softmax}\) of the corresponding input
-    row, and \(\mathrm{softmax}\) is differentiable
-    (\texttt{softmax\_differentiable}: the denominator is a positive finite
-    sum, \texttt{Real.exp\_pos} and \texttt{Finset.sum\_pos}, so the inverse
-    is smooth; at \(n = 0\) the map is constant and the same lemma covers
-    it).
-  \item \Qed{}
-    \pf{Flatten, unflatten and row extraction are continuous linear
-    maps, so the composite is differentiable; \texttt{fun\_prop}
-    discharges it from 1.}
-\end{enumerate}
+Each output row is the softmax of the matching input row, and softmax is
+differentiable because its denominator is a positive finite sum. Flatten,
+unflatten and row extraction are linear, so the composite is differentiable;
+see
+\leandocref{Proofs.rowSoftmax\_flat\_differentiable}.
 \end{proof}
 
 \begin{theorem}[SDPA backward wrt Q]
@@ -12605,27 +12070,17 @@ instantiated at \(g = \mathrm{softmax}\):
 
 \begin{proof}
 \leanok
-\begin{enumerate}
-  \item The forward is a four-link chain:
-    \[
-      Q' \;\mapsto\; Q' K^T \;\mapsto\; \tfrac{1}{\sqrt{d}} \cdot {\prev}
-      \;\mapsto\; \mathrm{rowSoftmax}\, {\prev} \;\mapsto\; {\prev} \cdot V.
-    \]
-    \pf{Definitional (\texttt{sdpaQChain\_eq}).}
-  \item Each link has a proved \(\HasVJPMat\): matmul-right-const at
-    \(K^T\) (Theorem~\ref{thm:matmulRightConstHasVJP}),
-    scalar-scale (Theorem~\ref{thm:scalarScaleHasVJP}), row-wise
-    softmax (Theorem~\ref{thm:rowSoftmaxHasVJPMat}), matmul-right-const
-    at \(V\); compose with the matrix chain rule
-    (Theorem~\ref{thm:vjpMatComp}) three times.
-    \pf{The flat-differentiability side conditions: the first two
-    links are linear (\texttt{fun\_prop}) and rowSoftmax is smooth
-    (Theorem~\ref{ax:rowSoftmax_flat_differentiable}); compositions inherit.}
-  \item \Qed{}
-    \pf{The chain's composed backward literally computes
-    \(\mathrm{sdpaBackQ}\)'s nested formula (pure unfolding), so
-    the chain's \texttt{correct} field is the goal.}
-\end{enumerate}
+The forward is a chain of four links,
+\[
+  Q' \;\mapsto\; Q' K^T \;\mapsto\; \tfrac{1}{\sqrt{d}} \cdot {\prev}
+     \;\mapsto\; \mathrm{rowSoftmax}\, {\prev} \;\mapsto\; {\prev} \cdot V,
+\]
+each with a proved VJP: Theorem~\ref{thm:matmulRightConstHasVJP} at \(K^T\),
+Theorem~\ref{thm:scalarScaleHasVJP}, Theorem~\ref{thm:rowSoftmaxHasVJPMat},
+and Theorem~\ref{thm:matmulRightConstHasVJP} again at \(V\). The matrix chain
+rule (Theorem~\ref{thm:vjpMatComp}) composes them, with differentiability from
+Theorem~\ref{ax:rowSoftmax_flat_differentiable}, and the composed backward
+unfolds to \(\mathrm{sdpaBackQ}\). See \leandocref{Proofs.sdpaBackQ\_correct}.
 \end{proof}
 
 \begin{theorem}[SDPA backward wrt K]
@@ -12644,25 +12099,12 @@ instantiated at \(g = \mathrm{softmax}\):
 
 \begin{proof}
 \leanok
-Same shape as Theorem~\ref{thm:sdpaBackQ_correct}, with a leading
-transpose link:
-\begin{enumerate}
-  \item The forward chain is
-    \(K' \mapsto K'^T \mapsto Q \cdot {\prev} \mapsto
-      \tfrac{1}{\sqrt{d}} \cdot {\prev} \mapsto
-      \mathrm{rowSoftmax}\, {\prev} \mapsto {\prev} \cdot V\),
-    the second link now matmul-left-const
-    (Theorems~\ref{thm:transposeHasVJP},
-    \ref{thm:matmulLeftConstHasVJP}).
-  \item Compose the five links with Theorem~\ref{thm:vjpMatComp}
-    (four applications), differentiabilities as before.
-  \item \Qed{}
-    \pf{The chain's backward computes
-    \(\sum_k Q_{kj}\, d\mathrm{Scores}_{ki}\) while
-    \(\mathrm{sdpaBackK} = (d\mathrm{Scores})^T Q\) expands to
-    \(\sum_k d\mathrm{Scores}_{ki}\, Q_{kj}\) --- equal by
-    \texttt{mul\_comm} at the summand.}
-\end{enumerate}
+The same shape as Theorem~\ref{thm:sdpaBackQ_correct} with a leading
+transpose: \(K' \mapsto K'^T \mapsto Q \cdot {\prev}\), then the scale, the
+row softmax and the product with \(V\) (Theorems~\ref{thm:transposeHasVJP}
+and~\ref{thm:matmulLeftConstHasVJP}). The five links compose with
+Theorem~\ref{thm:vjpMatComp}; see
+\leandocref{Proofs.sdpaBackK\_correct}.
 \end{proof}
 
 \begin{theorem}[SDPA backward wrt V]
@@ -12676,16 +12118,11 @@ transpose link:
 
 \begin{proof}
 \leanok
-\begin{enumerate}
-  \item \(V'\) enters only through the final matmul:
-    \(\mathrm{sdpa}(Q, K, V') = W \cdot V'\) with
-    \(W := \mathrm{sdpaWeights}(Q, K)\) fixed.
-    \pf{Definitional (\texttt{sdpa\_eq\_mul\_weights}).}
-  \item \Qed{}
-    \pf{Theorem~\ref{thm:matmulLeftConstHasVJP}'s backward is
-    \(W^T \cdot d\mathrm{Out}\), which unfolds to exactly
-    \(\mathrm{sdpaBackV}\).}
-\end{enumerate}
+\(V'\) enters only through the last product: \(\mathrm{sdpa}(Q, K, V') = W
+\cdot V'\) with the attention weights \(W\) fixed.
+Theorem~\ref{thm:matmulLeftConstHasVJP} gives \(W^T \cdot d\mathrm{Out}\),
+which is \(\mathrm{sdpaBackV}\); see
+\leandocref{Proofs.sdpaBackV\_correct}.
 \end{proof}
 
 \begin{theorem}[Multi-head SDPA VJP]
@@ -12700,32 +12137,17 @@ transpose link:
 
 \begin{proof}
 \leanok
-\emph{Sketch: column-stacking --- each head touches only its own
-column slab, so the single-head SDPA backward lifts across the head
-axis the same way row-independence lifts vector VJPs across rows.}
-\begin{enumerate}
-  \item \(\mathrm{mhsaLayer}\) factors as
-    \((\text{per-token dense } W_o) \circ
-      \mathrm{colSlabApply}(\text{single-head SDPA}) \circ
-      (\text{per-token fused QKV dense})\).
-    \pf{Definitional (\texttt{mhsaLayer\_eq\_compose}).}
-  \item The middle factor's Jacobian is block-diagonal across heads:
-    \texttt{pdivMat\_colIndep}, the column-axis analogue of
-    row-independence (Theorem~\ref{ax:pdivMat_rowIndep}), lifts the
-    proved single-head backward
-    (Theorems~\ref{thm:sdpaBackQ_correct}--\ref{thm:sdpaBackV_correct})
-    over the head axis (\texttt{colSlabwiseHasVJPMat}).
-  \item Compose the three factors with the matrix chain rule
-    (Theorem~\ref{thm:vjpMatComp}) twice; the dense factors are
-    row-wise lifts of Theorem~\ref{thm:denseHasVJP}
-    (Theorem~\ref{thm:rowwiseHasVJPMat}), inlined where
-    Theorem~\ref{thm:densePerTokenHasVJPMat} packages them.
-  \item \Qed{}
-    \pf{The backward field is taken from the composed witness
-    directly (kernel-cheap projection); the composition-equality
-    transport of step 1 lives only in the \texttt{correct} field ---
-    a \texttt{Prop} the kernel never reduces.}
-\end{enumerate}
+\(\mathrm{mhsaLayer}\) is a per-token dense \(W_o\), after single-head
+attention applied to each head's column slab, after a per-token fused QKV
+dense. Each head touches only its own slab, so the middle factor's Jacobian is
+block-diagonal across heads, and the single-head backward
+(Theorems~\ref{thm:sdpaBackQ_correct}--\ref{thm:sdpaBackV_correct}) lifts over
+the head axis the way row-independence (Theorem~\ref{ax:pdivMat_rowIndep})
+lifts over rows. The dense factors are row-wise lifts of
+Theorem~\ref{thm:denseHasVJP} by Theorem~\ref{thm:rowwiseHasVJPMat} (the lift
+Theorem~\ref{thm:densePerTokenHasVJPMat} later packages), and the matrix chain rule
+(Theorem~\ref{thm:vjpMatComp}) composes the three; see
+\leandocref{Proofs.mhsaHasVJPMat}.
 \end{proof}
 
 \begin{theorem}[MHSA layer smoothness]
@@ -12761,41 +12183,13 @@ differentiability. \Qed{}
 
 \begin{proof}
 \leanok
-\emph{Sketch: the conv2d input-VJP recipe
-(Theorem~\ref{ax:conv2dHasVJP3}) reapplied to the strided patch
-convolution, with one new complication at the collapse: the CLS row.}
-\begin{enumerate}
-  \item Define \(B(\mathrm{img}, dy)\) at input position
-    \((c, h, w)\) as
-    \(\sum_{p, k_h, k_w} [\text{offset match}]
-      \sum_d W^{\mathrm{conv}}_{d, c, k_h, k_w} \cdot
-        dy_{\mathrm{flat}(p + 1,\, d)}\),
-    where patch \(p\) decodes to grid position
-    \((\lfloor p / W' \rfloor, p \bmod W')\).
-  \item \Suffices{} \(B\) matches the \(\pdiv\) contraction.
-    \pf{Definition~\ref{def:hasvjp}.}
-  \item The forward decomposes as
-    \((\text{img-linear part}) +
-      (\text{constant: pos-embed} + (\text{CLS} \mid \text{bias}))\),
-    where the linear part is the pad-guarded patch convolution,
-    identically zero on the CLS row, and is additive and homogeneous in
-    \(\mathrm{img}\).
-    \pf{Unfold; case split on the CLS row; the side conditions
-    distribute through the \((c, k_h, k_w)\) sum.}
-  \item Per-index Jacobian: the affine rule
-    (Theorem~\ref{thm:pdiv_of_affine}) with 3 reads the entry off the
-    patch convolution of \(\basisVec_{\mathrm{idx_{in}}}\): \(0\) on the
-    CLS row, and otherwise
-    \(\sum_{c, k_h, k_w} W^{\mathrm{conv}}_{d, c, k_h, k_w} \cdot
-      [\text{in range} \wedge \mathrm{idx_{in}} = \text{encoded position}]\).
-  \item Contract with \(dy\) and collapse as in
-    Theorem~\ref{ax:conv2dHasVJP3} step 5, with the new complication:
-    split the output-row sum over \(\mathrm{Fin}(N{+}1)\) into the
-    CLS row (contributes \(0\)) plus \(\sum_{p : \mathrm{Fin}\, N}\)
-    at rows \(n = p + 1\) (\texttt{Fin.sum\_univ\_succ}).
-  \item \Qed{}
-    \pf{What remains is \(B\); with 2, done.}
-\end{enumerate}
+The conv2d input-VJP recipe (Theorem~\ref{ax:conv2dHasVJP3}) on the strided
+patch convolution. The forward is linear in the image plus a constant (the
+positional embedding, the CLS token and the bias), so the affine rule
+(Theorem~\ref{thm:pdiv_of_affine}) gives the Jacobian. The one new step is at
+the collapse: the CLS row contributes nothing, and the patches sit at rows \(p
++ 1\) (Definition~\ref{def:hasvjp}); see
+\leandocref{Proofs.patchEmbedFlatHasVJP}.
 \end{proof}
 
 \begin{theorem}[Patch-embedding smoothness]
@@ -12926,17 +12320,10 @@ diagonal both across rows and within a row. \Qed{}
 
 \begin{proof}
 \leanok
-\begin{enumerate}
-  \item Inner composition \(\mathrm{gelu} \circ \mathrm{dense}_1\):
-    matrix chain rule (Theorem~\ref{thm:vjpMatComp}) on the two
-    per-token lifts (Theorems~\ref{thm:densePerTokenHasVJPMat},
-    \ref{thm:geluPerTokenHasVJPMat}); both flat forms are
-    differentiable (dense affine, GELU at either form), and the
-    composition inherits it.
-  \item \Qed{}
-    \pf{One more chain-rule application against the outer
-    \(\mathrm{dense}_2\) lift.}
-\end{enumerate}
+The matrix chain rule (Theorem~\ref{thm:vjpMatComp}) twice, over the per-token
+lifts of the dense layer and GELU (Theorems~\ref{thm:densePerTokenHasVJPMat}
+and~\ref{thm:geluPerTokenHasVJPMat}); see
+\leandocref{Proofs.transformerMlpHasVJPMat}.
 \end{proof}
 
 \begin{theorem}[Transformer attention sublayer with residual VJP]
@@ -12953,20 +12340,16 @@ diagonal both across rows and within a row. \Qed{}
 
 \begin{proof}
 \leanok
-\begin{enumerate}
-  \item Inner arm \(\mathrm{MHSA} \circ \mathrm{LN}_1\): matrix chain
-    rule (Theorem~\ref{thm:vjpMatComp}) on
-    Theorems~\ref{thm:layerNormPerTokenHasVJPMat} and
-    \ref{ax:mhsaHasVJPMat}, differentiabilities from the
-    \(\varepsilon > 0\) LN smoothness and
-    Theorem~\ref{ax:mhsaLayer_flat_differentiable}.
-  \item \Qed{}
-    \pf{Matrix additive fan-in
-    (Theorem~\ref{thm:biPathMatHasVJP}) of the identity arm
-    (Theorem~\ref{thm:identityMatHasVJP}) and the inner arm ---
-    the same residual pattern as
-    Theorem~\ref{thm:residualHasVJP}, one rank up.}
-\end{enumerate}
+The inner arm \(\mathrm{MHSA} \circ \mathrm{LN}_1\) is the matrix chain rule
+(Theorem~\ref{thm:vjpMatComp}) on
+Theorems~\ref{thm:layerNormPerTokenHasVJPMat} and~\ref{ax:mhsaHasVJPMat},
+differentiable by the
+\(\varepsilon > 0\) LayerNorm smoothness and
+Theorem~\ref{ax:mhsaLayer_flat_differentiable}. Adding the
+identity arm (Theorem~\ref{thm:identityMatHasVJP}) is matrix additive fan-in
+(Theorem~\ref{thm:biPathMatHasVJP}): the residual pattern of
+Theorem~\ref{thm:residualHasVJP}, one rank up; see
+\leandocref{Proofs.transformerAttnSublayerHasVJPMat}.
 \end{proof}
 
 \begin{theorem}[Transformer MLP sublayer with residual VJP]
@@ -13041,20 +12424,12 @@ arms (both are \(\mathrm{id} + \text{smooth}\)). \Qed{}
 
 \begin{proof}
 \leanok
-Induction on \(k\):
-\begin{enumerate}
-  \item \Case{} \(k = 0\): the tower is the identity.
-    \pf{Theorem~\ref{thm:identityMatHasVJP}.}
-  \item \Case{} \(k + 1\): the tower is
-    \(\mathrm{block} \circ \mathrm{tower}_k\).
-    \pf{Matrix chain rule (Theorem~\ref{thm:vjpMatComp}) on the
-    induction hypothesis and one block
-    (Theorem~\ref{thm:transformerBlockHasVJPMat}), with the
-    tower's flat differentiability carried through the same
-    induction.}
-  \item \Qed{}
-    \pf{By induction, 1 and 2 cover every depth.}
-\end{enumerate}
+Induction on \(k\). At \(k = 0\) the tower is the identity
+(Theorem~\ref{thm:identityMatHasVJP}). At \(k + 1\) it is one block after the
+\(k\)-block tower, and the matrix chain rule (Theorem~\ref{thm:vjpMatComp})
+composes the induction hypothesis with
+Theorem~\ref{thm:transformerBlockHasVJPMat}; see
+\leandocref{Proofs.transformerTowerHasVJPMat}.
 \end{proof}
 
 \begin{theorem}[The weight-tied ViT body]
@@ -13180,29 +12555,16 @@ Op by op along the graph, block by block along the tower; see
 
 \begin{proof}
 \leanok
-\begin{enumerate}
-  \item \texttt{vitForwardKVHasVJP}: for every depth \(k\), the flat
-    forward is \(\mathrm{head} \circ \mathrm{LN}_F \circ
-    \mathrm{tower}_k \circ \mathrm{patchEmbed}\), and each factor
-    carries a \(\HasVJP\) --- the patch embedding
-    (Theorem~\ref{ax:patchEmbedFlatHasVJP}), the tower by induction
-    on \(k\) with the vector-LN block (\texttt{transformerBlockVHasVJPMat}:
-    Theorem~\ref{thm:transformerBlockHasVJPMat}'s two sublayers with
-    Theorem~\ref{thm:layerNormVecHasVJP} in both LayerNorm slots) bridged
-    to the flat vector as the step, the per-token final LayerNorm
-    (Theorem~\ref{thm:layerNormVecHasVJP}, bridged the same way), and the
-    classifier (Theorem~\ref{thm:denseHasVJP} on the CLS row).
-    \pf{Three applications of \texttt{vjpComp}
-    (Theorem~\ref{thm:vjpComp}); every factor is smooth, so the
-    differentiability side conditions need only assumption 1.}
-  \item \texttt{vitForwardKVHasVJP\_correct}: the composed
-    backward's \texttt{correct} field, read out at any depth.
-  \item \texttt{vitInputGradK\_eq\_vitForwardKV\_vjp}: the chain is that
-    backward --- the tower fold \texttt{vitTowerBackK\_eq\_vjp} plus the
-    head, final-LayerNorm and patch-embedding endpoint ties.
-  \item \Qed{}
-    \pf{Rewrite by 3, then 2, at \(k = 12\) and the dimensions above.}
-\end{enumerate}
+For every depth \(k\) the flat forward is \(\mathrm{head} \circ \mathrm{LN}_F
+\circ \mathrm{tower}_k \circ \mathrm{patchEmbed}\), and each factor carries a
+VJP: the patch embedding (Theorem~\ref{ax:patchEmbedFlatHasVJP}), the tower by
+induction on \(k\) (Theorem~\ref{thm:transformerBlockHasVJPMat} with
+Theorem~\ref{thm:layerNormVecHasVJP} in both LayerNorm slots), the final
+LayerNorm and the classifier (Theorem~\ref{thm:denseHasVJP} on the CLS row).
+Three applications of Theorem~\ref{thm:vjpComp} compose them, and
+\texttt{vitInputGradK} is shown equal to the composed backward. The theorem is
+that statement at \(k = 12\); see
+\leandocref{Proofs.vitTinyHasVJP\_correct}.
 \end{proof}
 
 \begin{theorem}[The rendered backward is the VJP]
