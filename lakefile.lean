@@ -310,6 +310,7 @@ lean_lib «Certs» where
              `LeanMlir.Proofs.Foundation.Muon.MuonBridge,
              `LeanMlir.Proofs.Float.Binary32Bridge,
              `LeanMlir.Proofs.Architectures.ConvBridge,
+             `LeanMlir.Proofs.Training.SgdDescent.DescentBridge,
              `LeanMlir.Proofs.Float.Binary32Instance,
              `LeanMlir.Proofs.Training.Trained.LinearDescent,
              `LeanMlir.Proofs.Training.Trained.MlpDescent,
