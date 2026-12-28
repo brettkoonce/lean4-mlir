@@ -6,8 +6,9 @@
 #     PY_REL=.lake/build/generated_<net>_imagenet[_<recipe>].py   # relative to jax/
 #     . "$(dirname "${BASH_SOURCE[0]}")/../lib/jax_job.sh"
 #
-# and gets `CMD` (the launch), `epoch_now` (what supervise.sh resumes from) and `pc_jax_trainer`
-# (the PRECHECK half every JAX conf needs). Used by the mnv2/mnv4/vit JAX confs.
+# and gets `CMD` (the launch), `epoch_now` (what supervise.sh resumes from), `pc_jax_trainer`
+# (the PRECHECK half every JAX conf needs) and, where the trainer's stream survives a resume,
+# REST_EPOCHS every 25 epochs (PLANNED RESTS below). Used by the mnv2/mnv4/vit JAX confs.
 #
 # Resume semantics:
 #   * `LEAN_MLIR_CKPT_EVERY=1` writes `<base>_e<N>.bin` + `<base>_e<N>.state.npz` every epoch. The
@@ -64,6 +65,33 @@ epoch_now() {
   done
   echo "$n"
 }
+
+# PLANNED RESTS AS A FEED REFRESH (2026-12-28). The trainer's tf.data stream is built once and lives
+# for the whole run, and it slows with age: the DeiT-Ti reference on ares held 628 s an epoch for 35
+# epochs, then stepped to 688 / 727 / 740 at epochs 36 / 66 / 96, the cards 42% used and waiting on
+# the loader; a stop and resume at an epoch boundary cleared it. This is the JAX side of what
+# enet-default-4gpu.conf found on the shim producers on 2026-09-14, which the verified confs answer
+# with LEAN_MLIR_SHIM_RESPAWN_EPOCHS. Here the answer is a supervisor rest: kill right after the
+# epoch checkpoint, 15 s, resume with a fresh stream.
+#
+# Only for a trainer whose stream CONTINUES on a resume (`_stream_start`: the epoch-permutation and
+# file-deal trainers). The others restart their shuffle window from its first pass, so a rest every
+# 25 epochs would replay one 25-epoch order for the whole run; they get no rests from here.
+#
+#   JAX_REST_EVERY=<n>   epochs between rests (default 25; 0 = none). Set it before sourcing this.
+#   A conf that sets REST_EPOCHS itself, before or after sourcing this, keeps its own list.
+: "${JAX_REST_EVERY:=25}"
+# Read the COMMITTED trainer: pc_jax_trainer holds the .lake/build copy to it before any launch, and
+# a box that has not regenerated yet may still hold an older build copy.
+_jax_trainer="$(dirname "${BASH_SOURCE[0]}")/../../jax/generated/${PY_REL##*/}"
+[ -f "$_jax_trainer" ] || _jax_trainer="$(dirname "${BASH_SOURCE[0]}")/../../jax/$PY_REL"
+if [ -z "${REST_EPOCHS:-}" ] && [ "$JAX_REST_EVERY" -gt 0 ] && [ -n "${EPOCHS:-}" ] \
+   && grep -q '_stream_start' "$_jax_trainer" 2>/dev/null; then
+  _e="$JAX_REST_EVERY"
+  while [ "$_e" -le $(( EPOCHS - 10 )) ]; do REST_EPOCHS="${REST_EPOCHS:+$REST_EPOCHS }$_e"; _e=$(( _e + JAX_REST_EVERY )); done
+  [ -n "$REST_EPOCHS" ] && REST_SECS=15
+fi
+unset _jax_trainer _e
 
 # pc_jax_trainer — the trainer exists and is the committed one, the data is there, and the venv is
 # the pinned stack. Call from the conf's PRECHECK after sourcing scripts/lib/precheck.sh.

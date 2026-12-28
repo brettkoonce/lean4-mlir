@@ -39,8 +39,11 @@
 #                  for the ImageNet runners, i.e. any job whose name ends `-<n>gpu`.
 # OPTIONAL:
 #   ENV_EXTRA    — array of KEY=VAL passed to the run
-#   REST_EPOCHS  — space-separated epochs to rest after (default: none)
-#   REST_SECS    — cooldown length (default 1800)
+#   REST_EPOCHS  — space-separated epochs to rest after (default: none). A rest kills the run right
+#                  after that epoch's checkpoint and resumes it, so it is also a FEED REFRESH: a
+#                  data stream that has slowed with age starts fresh (enet-default-4gpu.conf,
+#                  2026-09-14). scripts/lib/jax_job.sh sets one every 25 epochs for the JAX jobs.
+#   REST_SECS    — pause before the resume (default 1800, a cooldown; 15 for a feed refresh)
 #   TEMP_MAX     — °C; rest when any watched GPU exceeds this (default 0 = disabled)
 #   TEMP_RESUME  — °C to cool back to before resuming (default TEMP_MAX-12)
 #   STALL_SECS   — kill+restart if the log is silent this long (default 1800, 0 = off)
