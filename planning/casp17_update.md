@@ -18,7 +18,8 @@ done now; Phase A waits for them.
 
 | Step | State |
 |---|---|
-| Phase 0: move data and tools to mars, parametrize the scripts by round | can start now |
+| Phase 0 steps 1–4: data, tools and the CASP16 gate on mars | done 2026-12-28 (§3a) |
+| Phase 0 steps 5–6: parametrize the scripts by round, the CASP17 table reader | can start now |
 | Phase A: score the existing weights on CASP17 | waits for target structures |
 | Phase B: move the cutoff and retrain | not planned; decision D2 |
 
@@ -79,6 +80,27 @@ Phase-0/1/2 stages exist as they did in CASP16.
    CASP16 path must produce byte-identical outputs after the change.
 6. Write the CASP17 score-table reader: map `monomer.csv` to the columns `casp16_score.py`
    and `casp16_table.py` expect (group, model, unit, TM, lDDT, GDT_TS), dropping the −1 rows.
+
+## 3a. Phase 0 steps 1–4, as run on mars 2026-12-28
+
+- Copied from ares: `data/casp16` without the training pool (1.0 GB; `packed/` keeps the
+  `targets_*` and `valsub_*` files), the book run's `_params.bin` / `_bn_stats.bin` into
+  `.lake/build`, and ares's own scores under `~/atlas-claude/casp16-ref/` for comparison.
+- `.venv-casp` on Python 3.12 with ares's pins (torch 2.11.0+cu128, fair-esm 2.0.0,
+  transformers 5.18.0). The OpenStructure registry timed out, so the image was copied from
+  ares with `docker save | docker load`: the same image (b61fd9426d92, OST 2.12.0).
+- Gate: predict (84 units, 135 s on one 3060) → assemble → ω/φ fold (13 min) → score gives
+  **Cβ-lDDT 0.627 / TM 0.646 over 78 units**, the ares figures. Contact precision differs on
+  3 of 84 units by one contact; the per-class fold means differ in the third decimal on one
+  class. `casp16_score.py validate` matches the official lDDT and TM on all nine models.
+- 12 GB card, ESM-2 3B in fp16: embeddings alone peak at 5.9 GB at 1300 residues and 6.2 GB
+  at 1700. With the contact head (the `pair=1` plane) it fits at 400 and runs out from 800 up.
+  On CPU the contact pass at 1300 residues takes 16 s and 66 GB of RAM, so
+  `casp16_targets.py` at its default `--device cpu` covers the long targets on mars.
+- 12 GB card, ESMFold: fits to 600 residues (10.2 GB, 97 s) and not at 800 at any chunk size.
+  CASP16's row used whole targets to 1,000 and 800-residue windows above that, so the
+  ESMFold row for CASP17 is produced on ares. `casp16_esmfold.py` also moves the model to the
+  card before halving the language model, which does not fit 12 GB at all; halving first does.
 
 ## 4. Phase A — score the existing weights (after structures are posted)
 
