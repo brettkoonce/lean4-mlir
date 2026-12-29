@@ -1,0 +1,80 @@
+name: Vast image
+
+# The rented-box image of deploy/vast/, built here instead of on a workstation and pushed to
+# ghcr.io/<owner>/lean4-mlir:<8-hex rev> (and :latest). Run by hand only: the image is large
+# (deploy/vast/build.sh gives its size) and its Lean build (Mathlib's cache, the verified
+# ImageNet trainers and their renders, the JAX trainers) is the long step on a hosted runner.
+#
+#     gh workflow run vast-image.yml                 # the default branch's tip
+#     gh workflow run vast-image.yml -f ref=<sha>    # another commit
+#
+# Disk is the constraint: the runner's preinstalled toolchains are removed first, and docker's
+# root moves to whichever of / and /mnt has more room. The job prints both before it builds.
+# The package must let this repository's Actions write to it (package settings, "Manage
+# Actions access"), or the push step fails with a 403 after a finished build.
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "commit, branch or tag to build (default: the ref the run is dispatched on)"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: vast-image
+  cancel-in-progress: false
+
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    env:
+      IMAGE: ghcr.io/${{ github.repository_owner }}/lean4-mlir
+    steps:
+      - name: Free the runner's disk
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/.ghcup \
+            /opt/hostedtoolcache /usr/share/swift /usr/local/share/boost /usr/local/julia* \
+            /usr/share/miniconda /usr/local/share/chromium /usr/local/share/powershell
+          sudo docker system prune -af > /dev/null
+          df -BG --output=target,avail / /mnt 2>/dev/null || df -BG /
+
+      - name: Docker's root on the larger disk
+        run: |
+          root=$(df -BG --output=avail / | tail -1 | tr -dc 0-9)
+          mnt=$(df -BG --output=avail /mnt 2>/dev/null | tail -1 | tr -dc 0-9); mnt=${mnt:-0}
+          if [ "$mnt" -gt "$root" ]; then
+            sudo systemctl stop docker docker.socket
+            sudo mkdir -p /mnt/docker /etc/docker
+            echo '{"data-root": "/mnt/docker"}' | sudo tee /etc/docker/daemon.json
+            sudo systemctl start docker
+          fi
+          docker info -f 'docker root: {{.DockerRootDir}}'
+          df -BG --output=target,avail "$(docker info -f '{{.DockerRootDir}}')"
+
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+
+      - name: Build
+        run: |
+          REV=$(git rev-parse --short=8 HEAD)
+          echo "REV=$REV" >> "$GITHUB_ENV"
+          # the classic builder reads only ./.dockerignore
+          cp deploy/vast/Dockerfile.dockerignore .dockerignore
+          docker build -f deploy/vast/Dockerfile --build-arg GIT_REV="$REV" \
+            -t "$IMAGE:$REV" -t "$IMAGE:latest" .
+          docker image inspect -f '{{.Size}}' "$IMAGE:$REV" | awk '{printf "built: %.1f GB unpacked\n", $1/1e9}'
+          df -BG --output=target,avail "$(docker info -f '{{.DockerRootDir}}')"
+
+      - name: Push
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          docker push "$IMAGE:$REV"
+          docker push "$IMAGE:latest"
+          echo "pushed $IMAGE:$REV" >> "$GITHUB_STEP_SUMMARY"
