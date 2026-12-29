@@ -16346,241 +16346,14 @@ def unet : NetSpec where
 \chapter{Other worlds}
 \label{chap:bestiary_beyond}
 
-The training signal stops being a label. It is the next token, the noise
-added to an image, a density, a chirp buried in detector noise, an energy,
+The training signal stops being a label. It is the noise added to an
+image, a density, a chirp buried in detector noise, the next token, an energy,
 the distance between two residues of a protein --- and where the field has
 an exact answer, quadrature, the matched filter's closed form, a solved spin
 chain, or a blind competition's table, the demo is scored against it rather
 than against a held-out set. The networks are built from the same
 layers; what changes is the outer loop. The games, whose signal is a reward and whose
 answers are theorems about the rules, are Chapter~\ref{chap:bestiary_games}.
-
-\section{Natural language processing: TinyGPT on Shakespeare}
-\label{sec:bestiary_nlp}
-
-A language model consumes a sequence of token IDs and emits next-token
-logits. At the layer level the one trained here is a stack of
-\texttt{.transformerEncoder} under a causal mask.
-What's different from the vision demos isn't the layers ---
-they are the same set of primitives Chapter~\ref{chap:attention}
-introduced --- it's everything around them: the data
-pipeline, the loss, and the inference loop.
-
-The demo is \texttt{demos/MainTinyGptShakespeare.lean}: a character-level
-transformer on tinyshakespeare, Karpathy's $1{,}115{,}394$ characters of
-the plays over a 65-character vocabulary, the last tenth of the file held
-out. Two rungs: \texttt{nano}, 212K parameters ($T{=}64$, $D{=}64$,
-2 heads, 4 blocks), and \texttt{tiny}, 1.2M ($T{=}128$, $D{=}128$,
-4 heads, 6 blocks), each 10,000 Adam steps at batch 32 under a cosine
-schedule, three and six and a half minutes on one RTX 4060 Ti through
-XLA. The runs are \texttt{runs/2026-09-09-tinygpt-nano-xla/} and
-\texttt{runs/2026-10-27-tinygpt-ladder-xla/}.
-
-The question is whether a transformer this small, on this little text,
-learns more than counts learn. The bracket is the classical one: a
-Kneser--Ney $n$-gram, the count-based model that was the state of the art
-in language modeling for twenty years. It has no training. It is fit
-from the counts of the training split in five seconds on CPU
-(\texttt{scripts/demos/ngram\_ladder.py}), and the ladder over $n$ is
-best at order 7, $2.188$ bits per character: the corpus's own limit under
-counts. Both sides are scored on the same held-out positions under the
-same rule, every character predicted from the full window before it, in
-bits per character. The
-bracket's bottom rung needs the same care: a trained dense bigram table
-reports $3.56$ bits per character, but that is its training loss, and the
-like-for-like row is the Kneser--Ney bigram on the held-out split,
-$3.583$. Table~\ref{tab:tinygpt_ladder} is the ladder and every
-transformer configuration that ran against it, three seeds each; the
-10,000-step nano row is \texttt{runs/2026-10-21-tinygpt-ngram-ladder/},
-the dropout rows \texttt{runs/2026-10-27-tinygpt-dropout-xla/}.
-Figure~\ref{fig:tinygpt_ladder} is one seed of the row that crossed the
-counts.
-
-\begin{table}[H]
-\centering
-\caption{The Kneser--Ney ladder and TinyGPT on tinyshakespeare's held-out
-split: bits per character with every position predicted from the full
-window before it, three seeds per transformer row, and each seed's gap to
-the 7-gram.}
-\label{tab:tinygpt_ladder}
-\footnotesize
-\setlength{\tabcolsep}{5pt}
-\begin{tabular}{l l c c c}
-\hline
- & steps $\times$ batch & bits/char, seeds 0 / 1 / 2 & gap to the 7-gram & mean gap \\
-\hline
-uniform over 65 characters & --- & 6.022 & & \\
-Kneser--Ney bigram & --- & 3.583 & & \\
-Kneser--Ney 7-gram, the best order & --- & 2.188 & & \\
-\hline
-\texttt{nano}, 212K & 10k $\times$ 32 & 2.244 / 2.228 / 2.226 & $+0.056$ / $+0.039$ / $+0.038$ & $+0.044$ \\
-\texttt{nano} & 20k $\times$ 32 & 2.238 / 2.239 / 2.230 & $+0.050$ / $+0.050$ / $+0.041$ & $+0.047$ \\
-\texttt{nano} & 40k $\times$ 32 & 2.302 / 2.290 / 2.274 & $+0.113$ / $+0.102$ / $+0.086$ & $+0.100$ \\
-\texttt{nano} & 10k $\times$ 64 & 2.256 / 2.255 / 2.228 & $+0.068$ / $+0.067$ / $+0.039$ & $+0.058$ \\
-\texttt{nano}, RoPE, no position table & 10k $\times$ 32 & 2.221 / 2.225 / 2.215 & $+0.033$ / $+0.036$ / $+0.027$ & $+0.032$ \\
-\hline
-\texttt{tiny}, 1.2M & 5k $\times$ 32 & 2.261 / 2.294 / 2.274 & $+0.072$ / $+0.105$ / $+0.085$ & $+0.087$ \\
-\texttt{tiny} & 10k $\times$ 32 & 2.809 / 2.807 / 2.799 & $+0.621$ / $+0.619$ / $+0.610$ & $+0.616$ \\
-\hline
-\texttt{tiny}, residual dropout 0.1 & 10k $\times$ 32 & 2.132 / 2.141 / 2.154 & $-0.057$ / $-0.048$ / $-0.035$ & $-0.047$ \\
-\texttt{tiny}, residual dropout 0.1 & 20k $\times$ 32 & 2.180 / 2.193 / 2.181 & $-0.009$ / $+0.004$ / $-0.008$ & $-0.004$ \\
-\texttt{tiny}, residual dropout 0.2 & 10k $\times$ 32 & \textbf{2.126 / 2.132 / 2.120} & $-0.062$ / $-0.057$ / $-0.069$ & $\mathbf{-0.063}$ \\
-\texttt{tiny}, residual dropout 0.2 & 20k $\times$ 32 & 2.130 / 2.129 / 2.101 & $-0.059$ / $-0.060$ / $-0.088$ & $-0.069$ \\
-\hline
-\end{tabular}
-\end{table}
-
-\begin{figure}[H]
-\centering
-\includegraphics[width=\textwidth]{demos/tinygpt_ngram_ladder.png}
-\caption{Seed 0 of the \texttt{tiny} row with residual dropout 0.2 at
-10,000 steps against the ladder
-(\texttt{runs/2026-10-27-tinygpt-dropout-xla/}). (a) Bits per character
-against $n$-gram order; the dashed line is the transformer, the hollow
-point at $n{=}2$ the dense bigram's training loss. (b) The loss at each
-history length: the counts are better over the first ten characters, the
-transformer over the rest. (c) Transformer minus 7-gram along ninety
-held-out characters; blue is where the transformer's loss is lower.}
-\label{fig:tinygpt_ladder}
-\end{figure}
-
-\noindent \textbf{The sign is the result.} Every transformer row trained
-the way its spec prints it is behind a six-character count on its
-own corpus: nano by $0.04$ to $0.06$ bits on every seed, and the levers
-that come to mind first, more steps, a bigger batch, rotary positions,
-move it by hundredths and never change the sign. \texttt{tiny}, with nearly six
-times the parameters, is worse still, because on 1 MB of text it has
-memorized the file by step 4,000 and spends the rest of the schedule
-overfitting. The nets were not undertrained. They were unregularized.
-
-One knob changes the sign. \texttt{.transformerEncoder (dropout := 0.2)}
-puts GPT-2's residual dropout on each block's two branches and nothing
-else in the recipe moves; the same \texttt{tiny} at the same 10,000 steps
-is $0.06$ bits per character \emph{ahead} of the 7-gram on every seed,
-every interval clear of zero. Panel~(b) of the figure says where it gains
-that: behind the counts at histories under ten characters, ahead from the
-eleventh on. A 7-gram sees six characters back; the transformer's margin
-is all in the history the counts cannot see.
-
-The rotary row answers one more question. Positions
-without a table make the checkpoint load at any $T$, but a net trained at
-64 characters is not coherent at 128 or 256 ($3.1$ and $4.9$ bits per
-character, seed means, against $2.28$ at its own length under the same
-chunked scoring; the table's streaming pass puts the row at $2.22$). The weights are
-length-independent; the function is not.
-
-\medskip\noindent What this is not: a scaling result, a tokenized model,
-or a second corpus. The ladder is one file of 1 MB scored at character
-level, where a 7-gram is a strong model; a byte-pair vocabulary over
-gigabytes is a different comparison. And the number the transformer beats
-is a count table's: the ladder says where in the window the net gained
-its margin, not what it learned there.
-
-\medskip\noindent The rest of the demo is the mechanics, and they are the
-same for the regularized net as for the first one. Sampling from the
-10,000-step nano checkpoint produces Shakespeare's cadence, real character
-names (NORTHUMBERLAND, QUEEN MARGARET, MERCUTIO, BRUTUS) and multi-line
-dialogue; the first eight characters of its \texttt{ROMEO:} sample are the
-rows of Figure~\ref{fig:tinygpt_causal_mask}. Three things change relative to the
-image trainers of Part~1, and they are what NLP training is:
-
-\begin{itemize}
-  \item \textbf{Input is a vocabulary index, not a pixel.} The first
-    layer of every NLP spec is \texttt{.tokenPositionEmbed} (one-hot
-    $\to$ learnable token embedding $+$ learnable position embedding).
-    Image stacks open with \texttt{.conv2d} or \texttt{.patchEmbed}
-    acting on $H \times W \times 3$ floats; the NLP stack starts with
-    vocabulary IDs flowing through a lookup table. Replace patches
-    with tokens and the rest of a ViT is shape-identical to a GPT.
-  \item \textbf{Loss is per-token, averaged over the sequence.} Image
-    classifiers compute one cross-entropy at the end of the network:
-    pool to a vector, dense to logits, compare to one ground-truth
-    class. Language models compute cross-entropy at every
-    position --- each of the $T$ tokens predicts the next one, and the
-    per-token losses are averaged. The trainer reuses the same
-    cross-entropy path by setting \texttt{lossKind := some .perPixelCE}
-    in its \texttt{TrainConfig}: the LM head's $[B, V, T, 1]$ logits ride
-    the per-pixel path as a segmentation of $T$ positions by one column,
-    which switches the loss from ``one vector
-    versus one class'' to ``$T$ vectors versus $T$ classes.'' No new
-    VJP machinery; the per-token softmax-CE backward is the same one
-    Chapter~\ref{chap:tensor} derived, applied $T$ times in parallel.
-  \item \textbf{Inference is autoregressive.} The training loop is a
-    single forward pass per batch, just like image classification, but
-    inference is a $T$-step loop: the network predicts token
-    $t{+}1$ from tokens $[0..t]$, the sampled token is appended to the
-    context, and the network runs again for $t{+}2$. The
-    \texttt{tinygpt-shakespeare sample} executable implements exactly
-    this loop --- $\sim$30 lines of plain Lean, no proof machinery,
-    running the same spec's forward graph at batch one through XLA on
-    the parameters the trainer saved. The architectural
-    cost is the causal mask (Figure~\ref{fig:tinygpt_causal_mask}):
-    during training, attention at position
-    $t$ must not see positions $t{+}1$ onward, or the model would
-    trivially predict the answer it can see. The \texttt{causalMask}
-    flag on \texttt{.transformerEncoder} is that mask; the rest of the
-    kit is shared with ViT.
-\end{itemize}
-
-\begin{figure}[H]
-\centering
-\begin{tikzpicture}[x=0.68cm, y=0.68cm, font=\small,
-  live/.style={fill=blue!25, draw=blue!50!black!40, line width=0.3pt},
-  dead/.style={fill=white, draw=black!25, line width=0.3pt},
-  tok/.style={font=\ttfamily\small},
-  hdr/.style={font=\footnotesize\itshape, text=black!70},
-  arrow/.style={->, >=stealth, thick, gray}]
-  % the prompt "ROMEO:", its newline, and the first sampled character of
-  % runs/2026-09-09-tinygpt-nano-xla/sample_romeo.txt ("O heaven ...") -- eight char tokens, position 0..7
-  \def\toks{R,O,M,E,O,:,{\textbackslash n},O}
-  \def\nexts{O,M,E,O,:,{\textbackslash n},O,?}
-  % grid: row t = query (top to bottom), column s = key (left to right)
-  \foreach \t in {0,...,7} {
-    \foreach \s in {0,...,7} {
-      \pgfmathparse{\s<=\t ? 1 : 0}
-      \ifnum\pgfmathresult=1
-        \path[fill,live] (\s,-\t) rectangle ++(1,-1);
-      \else
-        \path[fill,dead] (\s,-\t) rectangle ++(1,-1);
-        \node[font=\tiny, text=black!45] at (\s+0.5,-\t-0.5) {$-\infty$};
-      \fi
-    }
-  }
-  % key tokens across the top, query tokens down the left, targets down the right
-  \foreach \s [count=\i from 0] in \toks {
-    \node[tok, anchor=south] at (\i+0.5, 0.08) {\s};
-    \node[hdr, anchor=south] at (\i+0.5, 0.55) {\i};
-    \node[tok, anchor=east] at (-0.12, -\i-0.5) {\s};
-    \node[hdr, anchor=east] at (-0.95, -\i-0.5) {\i};
-  }
-  \foreach \n [count=\i from 0] in \nexts {
-    \node[tok, anchor=west] at (9.3, -\i-0.5) {\n};
-    \draw[arrow] (8.15, -\i-0.5) -- (9.05, -\i-0.5);
-  }
-  \node[hdr, anchor=south] at (4, 1.05) {keys $s$: positions row $t$ may look at};
-  \node[hdr, rotate=90, anchor=south] at (-1.6, -4) {queries $t$: position being predicted from};
-  \node[hdr, anchor=south, align=center] at (9.7, 0.08) {target\\ (token $t{+}1$)};
-  % the highlighted row: t = 4, the second O of ROMEO
-  \draw[red!70!black, line width=1.1pt] (0,-4) rectangle (8,-5);
-  \draw[red!70!black, line width=1.1pt] (9.0,-4) rectangle (10.0,-5);
-  \node[font=\footnotesize, text=red!70!black, anchor=north west, align=left] at (0, -8.35)
-    {row 4 sees \texttt{R O M E O} and nothing after it; its loss is the cross-entropy against \texttt{:}};
-  \node[font=\footnotesize, text=black!70, anchor=north west, align=left] at (0, -9.0)
-    {white cells: $-\infty$ is added to the score before the softmax, so their weight is exactly $0$};
-\end{tikzpicture}
-\caption{The causal mask on the sampler's first eight characters: the prompt \texttt{ROMEO:}, its newline and the first character it sampled. Rows are the
-position being predicted from, columns the positions it may attend to; a score
-survives (blue) only where the key is at or before the query, and $-\infty$ is
-added to every other score before the softmax, so its weight is exactly zero.
-Row 4 is the second O of ROMEO: it sees \texttt{ROMEO} and is scored against the
-colon. At the trainer's $T{=}64$ the same triangle keeps 2080 of the 4096 scores
-per head. The \texttt{causalMask} flag on \texttt{.transformerEncoder} is the
-whole difference between this block and a ViT's.}
-\label{fig:tinygpt_causal_mask}
-\end{figure}
-
-That's the entire delta. Same Adam optimizer, same VJP machinery, same
-StableHLO-through-XLA pipeline.
 
 \section{Diffusion: DDPM on MNIST}
 \label{sec:bestiary_diffusion}
@@ -17298,6 +17071,233 @@ at $7.5$. Training on the real detector is what teaches the glitch tail.
 veto and is handed the injected template, where a search runs a bank of
 them. The CNN answers one question about a $2$\,s window at one false alarm
 in a hundred or a thousand, and a pipeline is held to false alarms per year.
+
+\section{Natural language processing: TinyGPT on Shakespeare}
+\label{sec:bestiary_nlp}
+
+A language model consumes a sequence of token IDs and emits next-token
+logits. At the layer level the one trained here is a stack of
+\texttt{.transformerEncoder} under a causal mask.
+What's different from the vision demos isn't the layers ---
+they are the same set of primitives Chapter~\ref{chap:attention}
+introduced --- it's everything around them: the data
+pipeline, the loss, and the inference loop.
+
+The demo is \texttt{demos/MainTinyGptShakespeare.lean}: a character-level
+transformer on tinyshakespeare, Karpathy's $1{,}115{,}394$ characters of
+the plays over a 65-character vocabulary, the last tenth of the file held
+out. Two rungs: \texttt{nano}, 212K parameters ($T{=}64$, $D{=}64$,
+2 heads, 4 blocks), and \texttt{tiny}, 1.2M ($T{=}128$, $D{=}128$,
+4 heads, 6 blocks), each 10,000 Adam steps at batch 32 under a cosine
+schedule, three and six and a half minutes on one RTX 4060 Ti through
+XLA. The runs are \texttt{runs/2026-09-09-tinygpt-nano-xla/} and
+\texttt{runs/2026-10-27-tinygpt-ladder-xla/}.
+
+The question is whether a transformer this small, on this little text,
+learns more than counts learn. The bracket is the classical one: a
+Kneser--Ney $n$-gram, the count-based model that was the state of the art
+in language modeling for twenty years. It has no training. It is fit
+from the counts of the training split in five seconds on CPU
+(\texttt{scripts/demos/ngram\_ladder.py}), and the ladder over $n$ is
+best at order 7, $2.188$ bits per character: the corpus's own limit under
+counts. Both sides are scored on the same held-out positions under the
+same rule, every character predicted from the full window before it, in
+bits per character. The
+bracket's bottom rung needs the same care: a trained dense bigram table
+reports $3.56$ bits per character, but that is its training loss, and the
+like-for-like row is the Kneser--Ney bigram on the held-out split,
+$3.583$. Table~\ref{tab:tinygpt_ladder} is the ladder and every
+transformer configuration that ran against it, three seeds each; the
+10,000-step nano row is \texttt{runs/2026-10-21-tinygpt-ngram-ladder/},
+the dropout rows \texttt{runs/2026-10-27-tinygpt-dropout-xla/}.
+Figure~\ref{fig:tinygpt_ladder} is one seed of the row that crossed the
+counts.
+
+\begin{table}[H]
+\centering
+\caption{The Kneser--Ney ladder and TinyGPT on tinyshakespeare's held-out
+split: bits per character with every position predicted from the full
+window before it, three seeds per transformer row, and each seed's gap to
+the 7-gram.}
+\label{tab:tinygpt_ladder}
+\footnotesize
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{l l c c c}
+\hline
+ & steps $\times$ batch & bits/char, seeds 0 / 1 / 2 & gap to the 7-gram & mean gap \\
+\hline
+uniform over 65 characters & --- & 6.022 & & \\
+Kneser--Ney bigram & --- & 3.583 & & \\
+Kneser--Ney 7-gram, the best order & --- & 2.188 & & \\
+\hline
+\texttt{nano}, 212K & 10k $\times$ 32 & 2.244 / 2.228 / 2.226 & $+0.056$ / $+0.039$ / $+0.038$ & $+0.044$ \\
+\texttt{nano} & 20k $\times$ 32 & 2.238 / 2.239 / 2.230 & $+0.050$ / $+0.050$ / $+0.041$ & $+0.047$ \\
+\texttt{nano} & 40k $\times$ 32 & 2.302 / 2.290 / 2.274 & $+0.113$ / $+0.102$ / $+0.086$ & $+0.100$ \\
+\texttt{nano} & 10k $\times$ 64 & 2.256 / 2.255 / 2.228 & $+0.068$ / $+0.067$ / $+0.039$ & $+0.058$ \\
+\texttt{nano}, RoPE, no position table & 10k $\times$ 32 & 2.221 / 2.225 / 2.215 & $+0.033$ / $+0.036$ / $+0.027$ & $+0.032$ \\
+\hline
+\texttt{tiny}, 1.2M & 5k $\times$ 32 & 2.261 / 2.294 / 2.274 & $+0.072$ / $+0.105$ / $+0.085$ & $+0.087$ \\
+\texttt{tiny} & 10k $\times$ 32 & 2.809 / 2.807 / 2.799 & $+0.621$ / $+0.619$ / $+0.610$ & $+0.616$ \\
+\hline
+\texttt{tiny}, residual dropout 0.1 & 10k $\times$ 32 & 2.132 / 2.141 / 2.154 & $-0.057$ / $-0.048$ / $-0.035$ & $-0.047$ \\
+\texttt{tiny}, residual dropout 0.1 & 20k $\times$ 32 & 2.180 / 2.193 / 2.181 & $-0.009$ / $+0.004$ / $-0.008$ & $-0.004$ \\
+\texttt{tiny}, residual dropout 0.2 & 10k $\times$ 32 & \textbf{2.126 / 2.132 / 2.120} & $-0.062$ / $-0.057$ / $-0.069$ & $\mathbf{-0.063}$ \\
+\texttt{tiny}, residual dropout 0.2 & 20k $\times$ 32 & 2.130 / 2.129 / 2.101 & $-0.059$ / $-0.060$ / $-0.088$ & $-0.069$ \\
+\hline
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{demos/tinygpt_ngram_ladder.png}
+\caption{Seed 0 of the \texttt{tiny} row with residual dropout 0.2 at
+10,000 steps against the ladder
+(\texttt{runs/2026-10-27-tinygpt-dropout-xla/}). (a) Bits per character
+against $n$-gram order; the dashed line is the transformer, the hollow
+point at $n{=}2$ the dense bigram's training loss. (b) The loss at each
+history length: the counts are better over the first ten characters, the
+transformer over the rest. (c) Transformer minus 7-gram along ninety
+held-out characters; blue is where the transformer's loss is lower.}
+\label{fig:tinygpt_ladder}
+\end{figure}
+
+\noindent \textbf{The sign is the result.} Every transformer row trained
+the way its spec prints it is behind a six-character count on its
+own corpus: nano by $0.04$ to $0.06$ bits on every seed, and the levers
+that come to mind first, more steps, a bigger batch, rotary positions,
+move it by hundredths and never change the sign. \texttt{tiny}, with nearly six
+times the parameters, is worse still, because on 1 MB of text it has
+memorized the file by step 4,000 and spends the rest of the schedule
+overfitting. The nets were not undertrained. They were unregularized.
+
+One knob changes the sign. \texttt{.transformerEncoder (dropout := 0.2)}
+puts GPT-2's residual dropout on each block's two branches and nothing
+else in the recipe moves; the same \texttt{tiny} at the same 10,000 steps
+is $0.06$ bits per character \emph{ahead} of the 7-gram on every seed,
+every interval clear of zero. Panel~(b) of the figure says where it gains
+that: behind the counts at histories under ten characters, ahead from the
+eleventh on. A 7-gram sees six characters back; the transformer's margin
+is all in the history the counts cannot see.
+
+The rotary row answers one more question. Positions
+without a table make the checkpoint load at any $T$, but a net trained at
+64 characters is not coherent at 128 or 256 ($3.1$ and $4.9$ bits per
+character, seed means, against $2.28$ at its own length under the same
+chunked scoring; the table's streaming pass puts the row at $2.22$). The weights are
+length-independent; the function is not.
+
+\medskip\noindent What this is not: a scaling result, a tokenized model,
+or a second corpus. The ladder is one file of 1 MB scored at character
+level, where a 7-gram is a strong model; a byte-pair vocabulary over
+gigabytes is a different comparison. And the number the transformer beats
+is a count table's: the ladder says where in the window the net gained
+its margin, not what it learned there.
+
+\medskip\noindent The rest of the demo is the mechanics, and they are the
+same for the regularized net as for the first one. Sampling from the
+10,000-step nano checkpoint produces Shakespeare's cadence, real character
+names (NORTHUMBERLAND, QUEEN MARGARET, MERCUTIO, BRUTUS) and multi-line
+dialogue; the first eight characters of its \texttt{ROMEO:} sample are the
+rows of Figure~\ref{fig:tinygpt_causal_mask}. Three things change relative to the
+image trainers of Part~1, and they are what NLP training is:
+
+\begin{itemize}
+  \item \textbf{Input is a vocabulary index, not a pixel.} The first
+    layer of every NLP spec is \texttt{.tokenPositionEmbed} (one-hot
+    $\to$ learnable token embedding $+$ learnable position embedding).
+    Image stacks open with \texttt{.conv2d} or \texttt{.patchEmbed}
+    acting on $H \times W \times 3$ floats; the NLP stack starts with
+    vocabulary IDs flowing through a lookup table. Replace patches
+    with tokens and the rest of a ViT is shape-identical to a GPT.
+  \item \textbf{Loss is per-token, averaged over the sequence.} Image
+    classifiers compute one cross-entropy at the end of the network:
+    pool to a vector, dense to logits, compare to one ground-truth
+    class. Language models compute cross-entropy at every
+    position --- each of the $T$ tokens predicts the next one, and the
+    per-token losses are averaged. The trainer reuses the same
+    cross-entropy path by setting \texttt{lossKind := some .perPixelCE}
+    in its \texttt{TrainConfig}: the LM head's $[B, V, T, 1]$ logits ride
+    the per-pixel path as a segmentation of $T$ positions by one column,
+    which switches the loss from ``one vector
+    versus one class'' to ``$T$ vectors versus $T$ classes.'' No new
+    VJP machinery; the per-token softmax-CE backward is the same one
+    Chapter~\ref{chap:tensor} derived, applied $T$ times in parallel.
+  \item \textbf{Inference is autoregressive.} The training loop is a
+    single forward pass per batch, just like image classification, but
+    inference is a $T$-step loop: the network predicts token
+    $t{+}1$ from tokens $[0..t]$, the sampled token is appended to the
+    context, and the network runs again for $t{+}2$. The
+    \texttt{tinygpt-shakespeare sample} executable implements exactly
+    this loop --- $\sim$30 lines of plain Lean, no proof machinery,
+    running the same spec's forward graph at batch one through XLA on
+    the parameters the trainer saved. The architectural
+    cost is the causal mask (Figure~\ref{fig:tinygpt_causal_mask}):
+    during training, attention at position
+    $t$ must not see positions $t{+}1$ onward, or the model would
+    trivially predict the answer it can see. The \texttt{causalMask}
+    flag on \texttt{.transformerEncoder} is that mask; the rest of the
+    kit is shared with ViT.
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[x=0.68cm, y=0.68cm, font=\small,
+  live/.style={fill=blue!25, draw=blue!50!black!40, line width=0.3pt},
+  dead/.style={fill=white, draw=black!25, line width=0.3pt},
+  tok/.style={font=\ttfamily\small},
+  hdr/.style={font=\footnotesize\itshape, text=black!70},
+  arrow/.style={->, >=stealth, thick, gray}]
+  % the prompt "ROMEO:", its newline, and the first sampled character of
+  % runs/2026-09-09-tinygpt-nano-xla/sample_romeo.txt ("O heaven ...") -- eight char tokens, position 0..7
+  \def\toks{R,O,M,E,O,:,{\textbackslash n},O}
+  \def\nexts{O,M,E,O,:,{\textbackslash n},O,?}
+  % grid: row t = query (top to bottom), column s = key (left to right)
+  \foreach \t in {0,...,7} {
+    \foreach \s in {0,...,7} {
+      \pgfmathparse{\s<=\t ? 1 : 0}
+      \ifnum\pgfmathresult=1
+        \path[fill,live] (\s,-\t) rectangle ++(1,-1);
+      \else
+        \path[fill,dead] (\s,-\t) rectangle ++(1,-1);
+        \node[font=\tiny, text=black!45] at (\s+0.5,-\t-0.5) {$-\infty$};
+      \fi
+    }
+  }
+  % key tokens across the top, query tokens down the left, targets down the right
+  \foreach \s [count=\i from 0] in \toks {
+    \node[tok, anchor=south] at (\i+0.5, 0.08) {\s};
+    \node[hdr, anchor=south] at (\i+0.5, 0.55) {\i};
+    \node[tok, anchor=east] at (-0.12, -\i-0.5) {\s};
+    \node[hdr, anchor=east] at (-0.95, -\i-0.5) {\i};
+  }
+  \foreach \n [count=\i from 0] in \nexts {
+    \node[tok, anchor=west] at (9.3, -\i-0.5) {\n};
+    \draw[arrow] (8.15, -\i-0.5) -- (9.05, -\i-0.5);
+  }
+  \node[hdr, anchor=south] at (4, 1.05) {keys $s$: positions row $t$ may look at};
+  \node[hdr, rotate=90, anchor=south] at (-1.6, -4) {queries $t$: position being predicted from};
+  \node[hdr, anchor=south, align=center] at (9.7, 0.08) {target\\ (token $t{+}1$)};
+  % the highlighted row: t = 4, the second O of ROMEO
+  \draw[red!70!black, line width=1.1pt] (0,-4) rectangle (8,-5);
+  \draw[red!70!black, line width=1.1pt] (9.0,-4) rectangle (10.0,-5);
+  \node[font=\footnotesize, text=red!70!black, anchor=north west, align=left] at (0, -8.35)
+    {row 4 sees \texttt{R O M E O} and nothing after it; its loss is the cross-entropy against \texttt{:}};
+  \node[font=\footnotesize, text=black!70, anchor=north west, align=left] at (0, -9.0)
+    {white cells: $-\infty$ is added to the score before the softmax, so their weight is exactly $0$};
+\end{tikzpicture}
+\caption{The causal mask on the sampler's first eight characters: the prompt \texttt{ROMEO:}, its newline and the first character it sampled. Rows are the
+position being predicted from, columns the positions it may attend to; a score
+survives (blue) only where the key is at or before the query, and $-\infty$ is
+added to every other score before the softmax, so its weight is exactly zero.
+Row 4 is the second O of ROMEO: it sees \texttt{ROMEO} and is scored against the
+colon. At the trainer's $T{=}64$ the same triangle keeps 2080 of the 4096 scores
+per head. The \texttt{causalMask} flag on \texttt{.transformerEncoder} is the
+whole difference between this block and a ViT's.}
+\label{fig:tinygpt_causal_mask}
+\end{figure}
+
+That's the entire delta. Same Adam optimizer, same VJP machinery, same
+StableHLO-through-XLA pipeline.
 
 \section{Representations: neural quantum states on the Ising chain}
 \label{sec:bestiary_beyond}
@@ -19394,9 +19394,6 @@ its own:
     $240 \times 240$) and \texttt{unet-brats-r34} (the ResNet-34 encoder of
     \S\ref{sec:bestiary_segmentation}, which needs the $224$ center-cropped
     build since its stride-32 backbone does not divide 240).
-  \item \textbf{tiny Shakespeare}, a single 1\,MB character stream, is what
-    the TinyGPT char-level transformer (\texttt{tinygpt-shakespeare})
-    trains on.
   \item \textbf{LIDC-IDRI and Mayo's LDCT-and-Projection-data} are the
     image-synthesis pair, both chest CT from The Cancer Imaging Archive.
     LIDC-IDRI supplies the training set and the instrument: $1{,}018$ scans
@@ -19429,6 +19426,9 @@ its own:
     the CNN of \S\ref{sec:bestiary_signal}
     (\texttt{gw-detect}) trains on their spectrograms against the matched
     filter's closed form.
+  \item \textbf{tiny Shakespeare}, a single 1\,MB character stream, is what
+    the TinyGPT char-level transformer (\texttt{tinygpt-shakespeare})
+    trains on.
   \item \textbf{The transverse-field Ising chain} is the science demo's
     target and needs no data at all: the neural quantum state of
     \S\ref{sec:bestiary_beyond} (\texttt{nqs-ising}) trains on its own
@@ -19495,9 +19495,6 @@ MapBiomas Collection 4 & MBio & Souza et al., 2020 &
 MSD Task01 (BraTS) & BraTS & Antonelli et al., 2022 &
   \href{http://medicaldecathlon.com/}{\nolinkurl{medicaldecathlon.com}} &
   \texttt{download\_brats.sh}\newline $\to$ \texttt{data/brats/}  \\[2pt]
-tiny Shakespeare & TShk & Karpathy, 2015 &
-  \href{https://github.com/karpathy/char-rnn}{\nolinkurl{github.com/karpathy/char-rnn}} &
-  \texttt{download\_shakespeare.sh}\newline $\to$ \texttt{data/shakespeare/}  \\[2pt]
 LIDC-IDRI & LIDC & Armato et al., 2011 &
   \href{https://www.cancerimagingarchive.net/collection/lidc-idri/}{\nolinkurl{cancerimagingarchive.net}\newline\nolinkurl{/collection/lidc-idri}} &
   \texttt{download\_lidc.sh}\newline $\to$ \texttt{data/lidc/}  \\[2pt]
@@ -19510,6 +19507,9 @@ M\"uller-Brown density & MB & M\"uller \& Brown, 1979 &
 GWOSC O3a strain & GWOSC & Abbott et al., 2023 &
   \href{https://gwosc.org/}{\nolinkurl{gwosc.org}} &
   \texttt{preprocess\_gw.py} $\to$ \texttt{data/gw/}  \\[2pt]
+tiny Shakespeare & TShk & Karpathy, 2015 &
+  \href{https://github.com/karpathy/char-rnn}{\nolinkurl{github.com/karpathy/char-rnn}} &
+  \texttt{download\_shakespeare.sh}\newline $\to$ \texttt{data/shakespeare/}  \\[2pt]
 Ising chain & TFIM & Pfeuty, 1970 &
   --- (closed forms, no download) &
   \texttt{scripts/demos/\allowbreak nqs\_metrics.py}\newline (no \texttt{data/} path)  \\[2pt]
