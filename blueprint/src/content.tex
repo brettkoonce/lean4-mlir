@@ -325,8 +325,8 @@ The networks of Part~1 on real problems. Chapter~\ref{chap:bestiary_nets}
 is recognition in the field: crops, detection from
 drones, steel inspection, sign language, satellite images and brain
 scans, each a demo trained on that field's public data.
-Chapter~\ref{chap:bestiary_beyond} leaves recognition for language,
-diffusion, CT, physics, gravitational waves, quantum states and protein
+Chapter~\ref{chap:bestiary_beyond} leaves recognition for diffusion,
+CT, physics, gravitational waves, language, quantum states and protein
 structure. A closing chapter
 trains Pong, Leduc poker and tic-tac-toe, the last two against their
 exact solutions.
@@ -12923,8 +12923,8 @@ rank-one correction and outer product, are the whole framework.
 Part~\ref{part:scale} takes these networks to ImageNet at full size.
 Part~3 puts them to work: the chapter networks go to field leaves,
 detection, inspection, sign language, remote sensing and segmentation;
-the same primitives then carry language, diffusion, CT synthesis, a Boltzmann
-generator, gravitational-wave strain, a quantum spin chain and protein
+the same primitives then carry diffusion, CT synthesis, a Boltzmann
+generator, gravitational-wave strain, language, a quantum spin chain and protein
 structure; and the last chapter plays Pong, poker and tic-tac-toe, each
 scored against something exact: the state the pixels encode, the best
 response, the solved game.
@@ -18497,7 +18497,7 @@ lowerer.
 \hline \\[-6pt]
 \cellleft \texttt{lake run mnist}, \texttt{cifar}, \texttt{imagenette} & \cellleft the tier's nets, every one & \cellleft the ladder above; \texttt{imagenette-orin} on the Jetson \\[4pt]
 \cellleft \texttt{lake run train <net> [gpu] [backend]} & \cellleft linear, mlp, cnn; cifar8w, cifar8w-bn, cifar8wb-bbn; r34, r50, mnv2, mnv4, enet, cnx, vit & \cellleft one chapter net; any \texttt{lean\_exe} name, or a prefix that picks out one net, also works \\[4pt]
-\cellleft \texttt{lake run demo <group> [entry] [args]} & \cellleft yolo [visdrone, neudet, neudet448]; signs; plant-leaf; rs-bands; brats [train, r34, predict, eval] (Chapter~\ref{chap:bestiary_nets}) \newline shakespeare [bigram, gpt]; ddpm [train, sample, score]; lidc [train, sample]; diffusion-2d; gw; ising; casp (Chapter~\ref{chap:bestiary_beyond}) \newline pong [env, dqn]; leduc [env, cfr]; ttt [env, alphazero, muzero] (Chapter~\ref{chap:bestiary_games}) & \cellleft one demo; a one-entry group takes its arguments straight after the group, and everything after the entry goes to the demo \\[4pt]
+\cellleft \texttt{lake run demo <group> [entry] [args]} & \cellleft yolo [visdrone, neudet, neudet448]; signs; plant-leaf; rs-bands; brats [train, r34, predict, eval] (Chapter~\ref{chap:bestiary_nets}) \newline ddpm [train, sample, score]; lidc [train, sample]; diffusion-2d; gw; shakespeare [bigram, gpt]; ising; casp (Chapter~\ref{chap:bestiary_beyond}) \newline pong [env, dqn]; leduc [env, cfr]; ttt [env, alphazero, muzero] (Chapter~\ref{chap:bestiary_games}) & \cellleft one demo; a one-entry group takes its arguments straight after the group, and everything after the entry goes to the demo \\[4pt]
 \cellleft \texttt{lake run imagenet [start | once] [name ...]} & \cellleft r34, r50, a3, a2, a1, mnv2, mnv4, enet, cnx, cnxs, cnxb, vit, vits, vitb & \cellleft the ImageNet tier, Chapter~\ref{chap:imagenet}: with no name it plans, \texttt{start} supervises, \texttt{once} runs once; \texttt{list} names the jobs \\[4pt]
 \cellleft \texttt{lake run bench [plan] <name ...|all>} & \cellleft the same & \cellleft the net's verified job and its JAX reference, timed against each other; \texttt{--jax} or \texttt{--verified} for one side \\
 \end{tabular}
@@ -19345,7 +19345,7 @@ the two tarballs is \S\ref{sec:in_data}.
 The \texttt{demos/} trainers step past the chapter benchmarks into the
 task families of Chapters~\ref{chap:bestiary_nets} and~\ref{chap:bestiary_beyond}:
 agriculture, detection, inspection, sign language, remote sensing,
-segmentation, then language, image generation, physics, signal processing,
+segmentation, then image generation, physics, signal processing, language,
 a spin chain and protein structure. Chapter~\ref{chap:bestiary_games}'s games
 are their own environments and need no dataset, and the DDPM demo trains on
 the MNIST of Table~\ref{tab:datasets_core}; each of the rest has a dataset of
