@@ -19344,7 +19344,7 @@ the two tarballs is \S\ref{sec:in_data}.
 
 The \texttt{demos/} trainers step past the chapter benchmarks into the
 task families of Chapters~\ref{chap:bestiary_nets} and~\ref{chap:bestiary_beyond}:
-detection, inspection, three classifiers on data of their own,
+agriculture, detection, inspection, sign language, remote sensing,
 segmentation, then language, image generation, physics, signal processing,
 a spin chain and protein structure. Chapter~\ref{chap:bestiary_games}'s games
 are their own environments and need no dataset, and the DDPM demo trains on
@@ -19352,6 +19352,13 @@ the MNIST of Table~\ref{tab:datasets_core}; each of the rest has a dataset of
 its own:
 
 \begin{itemize}
+  \item \textbf{PlantVillage and PlantDoc} are the agriculture pair: $54{,}305$
+    laboratory photographs of single picked leaves on a gray background, 38
+    classes over 14 crops, and $2{,}578$ field photographs of 13 of the same
+    crops in 28 classes that all map into PlantVillage's 38. Chapter~\ref{chap:residual}'s
+    ResNet-34 (\texttt{plant-leaf}) trains on the first and is scored on the
+    second, and the demo of \S\ref{sec:bestiary_agriculture} is what the
+    second number does to the first.
   \item \textbf{VisDrone-DET2019} is drone-altitude imagery where the
     objects are the problem: the median box is $20 \times 25$\,px in the source frame and a frame
     holds some 70 of them, so a single $7\times7$ grid collapses outright and
@@ -19371,13 +19378,6 @@ its own:
     random split the literature reports on and under a split that keeps each
     class's capture order together; the pair of numbers is the demo of
     \S\ref{sec:bestiary_people}.
-  \item \textbf{PlantVillage and PlantDoc} are the agriculture pair: $54{,}305$
-    laboratory photographs of single picked leaves on a gray background, 38
-    classes over 14 crops, and $2{,}578$ field photographs of 13 of the same
-    crops in 28 classes that all map into PlantVillage's 38. Chapter~\ref{chap:residual}'s
-    ResNet-34 (\texttt{plant-leaf}) trains on the first and is scored on the
-    second, and the demo of \S\ref{sec:bestiary_agriculture} is what the
-    second number does to the first.
   \item \textbf{EuroSAT and the Brazil chips} are the remote-sensing pair:
     $27{,}000$ Sentinel-2 chips over 34 European countries, $64\times64$ at
     10~m in all 13 bands and ten land-cover classes, and $3{,}826$ chips over
@@ -19468,6 +19468,12 @@ at all.
 \hline
 Dataset & Abbrev. & Reference & Homepage & Script (in \texttt{scripts/datasets/}) $\to$ path \\
 \hline
+PlantVillage & PV & Hughes \& Salath\'e, 2015;\newline Mohanty et al., 2016 &
+  \href{https://github.com/spMohanty/PlantVillage-Dataset}{\nolinkurl{github.com/spMohanty/PlantVillage-Dataset}} &
+  \texttt{download\_plant.sh}\newline $\to$ \texttt{data/plant/}  \\[2pt]
+PlantDoc & PD & Singh et al., 2020 &
+  \href{https://github.com/pratikkayal/PlantDoc-Dataset}{\nolinkurl{github.com/pratikkayal/PlantDoc-Dataset}} &
+  \texttt{download\_plant.sh}\newline $\to$ \texttt{data/plant/}  \\[2pt]
 VisDrone-DET2019 & VisD & Zhu et al., 2021 &
   \href{https://github.com/VisDrone/VisDrone-Dataset}{\nolinkurl{github.com/VisDrone/VisDrone-Dataset}} &
   \texttt{download\_visdrone.sh}\newline $\to$ \texttt{data/visdrone/}  \\[2pt]
@@ -19477,12 +19483,6 @@ NEU-DET & NEU & Song \& Yan, 2013;\newline He et al., 2020 &
 ArASL & ArASL & Latif et al., 2019 &
   \href{https://data.mendeley.com/datasets/y7pckrw6z2/1}{\nolinkurl{data.mendeley.com/datasets/y7pckrw6z2}} &
   \texttt{download\_arasl.sh}\newline $\to$ \texttt{data/arasl/}  \\[2pt]
-PlantVillage & PV & Hughes \& Salath\'e, 2015;\newline Mohanty et al., 2016 &
-  \href{https://github.com/spMohanty/PlantVillage-Dataset}{\nolinkurl{github.com/spMohanty/PlantVillage-Dataset}} &
-  \texttt{download\_plant.sh}\newline $\to$ \texttt{data/plant/}  \\[2pt]
-PlantDoc & PD & Singh et al., 2020 &
-  \href{https://github.com/pratikkayal/PlantDoc-Dataset}{\nolinkurl{github.com/pratikkayal/PlantDoc-Dataset}} &
-  \texttt{download\_plant.sh}\newline $\to$ \texttt{data/plant/}  \\[2pt]
 EuroSAT & ES & Helber et al., 2019 &
   \href{https://zenodo.org/records/7711810}{\nolinkurl{zenodo.org/records/7711810}} &
   \texttt{download\_rs.sh}\newline $\to$ \texttt{data/rs/}  \\[2pt]
@@ -19526,91 +19526,12 @@ PDB, pre-CASP16 chains & PDB & Berman et al., 2000 &
 \begin{sloppypar}
 \noindent\small \texttt{preprocess\_shakespeare.py}, for one, builds
 \texttt{train.bin}, \texttt{val.bin} and \texttt{vocab.txt} between download
-and training. \texttt{preprocess\_visdrone.py} writes three
-record formats (single-grid, single-scale anchor, and multi-scale FPN), so
-one set of Lean loaders and one codegen serve every detector head.
-VisDrone's official Google-Drive/Baidu links are large-file-flaky, so
-\texttt{download\_visdrone.sh} pulls the byte-identical Ultralytics
-release-asset mirror over plain HTTPS (\emph{reference:} Zhu et al.,
-\emph{Detection and Tracking Meet Drones Challenge}, IEEE TPAMI~43, 2021).
+and training.
 The strain has no download script: which files to fetch is part of the
 preprocessing, so \texttt{preprocess\_gw.py} picks them off the GWOSC
 timeline, fetches them and builds the sets in one run.
 \normalsize
 \end{sloppypar}
-
-\medskip\noindent\textbf{Building the NEU-DET dataset.} NEU-DET is
-Kechen Song's group's hot-rolled steel strip surface-defect set at
-Northeastern University: $1{,}800$ grayscale $200\times200$ crops, $300$
-for each of crazing, inclusion, patches, pitted surface, rolled-in scale
-and scratches, with $4{,}189$ Pascal-VOC boxes (\emph{references:} Song \&
-Yan, \emph{A noise robust method based on completed local binary patterns
-for hot-rolled steel strip surface defects}, Appl.\ Surf.\ Sci.~285, 2013,
-the images; He, Song, Meng \& Yan, \emph{An End-to-end Steel Surface Defect
-Detection Approach via Fusing Multiple Hierarchical Features}, IEEE
-TIM~69(4), 2020, the boxes). No license is stated; the maintainer's page
-asks for a citation. \texttt{download\_neu.sh} therefore fetches the
-maintainer's own Google-Drive copy (26\,MB) and the repository
-redistributes nothing. The download
-checks the census (the file count and names) before anything else: $1{,}800$ images with $1{,}800$
-matching XMLs and exactly the six class names, because mirrors of this set
-differ in file extension and in whether the names carry underscores.
-
-The set ships no split. \texttt{preprocess\_neu\_det.py} draws
-$1{,}080/360/360$ --- train, validation, test --- stratified $180/60/60$
-per class from a fixed seed, so every split is balanced and the draw is
-the same on every machine; the anchor priors are then fitted on the
-training $1{,}080$ alone (\texttt{scripts/probes/\allowbreak neu\_anchors.py}). It writes the
-two record formats the VisDrone preprocessor writes --- the multi-scale
-FPN target to \texttt{data/neu\_det\_fpn/} and the single-grid target
-with the uncapped ground-truth sidecar to \texttt{data/neu\_det448/} ---
-so the detector's loaders, its code generation and its scorer run
-unchanged. The $200$-px crop is upsampled to the detector's $448$
-(the gray JPEGs are already three-channel), which keeps the ImageNet
-ResNet-34 stem a byte prefix of the initialization and lets the same
-bootstrap self-check pass as on VisDrone. Epochs are chosen on the
-validation $360$ and reported on the test $360$.
-
-\medskip\noindent\textbf{Building the ArASL dataset.} ArASL is Latif,
-Mohammad, Alghazo, AlKhalaf \& AlKhalaf's Arabic sign-language alphabet set
-(\emph{ArASL: Arabic Alphabets Sign Language Dataset}, Data in Brief~23,
-2019; Mendeley Data \texttt{y7pckrw6z2} v1, CC~BY~4.0): $54{,}049$
-grayscale $64\times64$ crops of static hand signs for the 32 letters,
-$1{,}293$ (\emph{yaa}) to $2{,}114$ (\emph{ain}) per class, performed by
-``more than 40 people''. The license permits redistribution, so
-\texttt{download\_arasl.sh} fetches the zip and the label CSV from Mendeley
-directly; the download URLs carry a per-file uuid, which the script resolves
-from Mendeley's public API at run time and checks against the sha256 the API
-reports. The census runs before anything trains: exactly $54{,}049$ files
-under exactly the 32 folder names, numbered $1$ to $n$ without a gap in every
-class, and the $658$ files that are not $64\times64$ gray --- $638$ at
-$256\times256$ in \emph{kaaf} and \emph{meem}, ten at $768\times1024$ in
-\emph{haa}, ten RGB --- listed, then resized and converted with one
-resampler.
-
-The file numbers are capture order and the images are video bursts.
-\texttt{preprocess\_arasl.py} measures it: sorted by number within a
-class, consecutive frames differ by a median $3.3$ gray levels per pixel
-where a random pair of the same class differs by $33$; $73.5\%$ of
-consecutive pairs are under $6$, and cutting where the gap exceeds $6$
-leaves $14{,}336$ chains of $3.8$ frames on average, the longest $58$, with
-the weakest class (\emph{al}) still at $64\%$. No signer, session or date
-is recorded anywhere in the release. The preprocessor therefore writes the
-same images under two protocols, $80/10/10$ per class from one seed: a
-stratified permutation (\texttt{random}, the protocol every published
-number uses), and each class's capture order cut at the $80\%$ and $90\%$
-marks with each cut moved to the nearest chain boundary so no burst
-straddles two parts (\texttt{blocked}). It then audits both: for every
-test image, the nearest training image of any class at $16\times16$. Under
-\texttt{random}, $92.3\%$ of test images have a training image within $6$
-gray levels (median nearest $1.2$) and $95.7\%$ of nearest neighbors carry
-the test image's own label; under \texttt{blocked}, $6.4\%$ and $28.6\%$.
-The residual $6\%$ is not a straddled burst --- the audit checks that none
-does --- but the same hand returning a median $306$ files later, which a
-release without signer ids cannot separate; the section reports it as the
-protocol's lower bound. Images are written as f32 in $[0,1]$, the range the
-chapter's CIFAR loader feeds, and epochs are chosen on the validation tenth
-and reported on the test tenth.
 
 \medskip\noindent\textbf{Building the PlantVillage and PlantDoc datasets.}
 PlantVillage is the Hughes--Salath\'e leaf-disease set (\emph{An open access
@@ -19658,6 +19579,107 @@ photometric-and-geometric variant, as two further training parts. PlantDoc's
 $256$ shorter side and center-cropped; and it is written whole, under its
 official split, and as five stratified folds, so a net fine-tuned on field
 images scores every field image once, held out.
+
+\medskip\noindent\textbf{Building the VisDrone dataset.} VisDrone-DET2019
+is the detection track of the VisDrone drone benchmark (\emph{reference:}
+Zhu et al., \emph{Detection and Tracking Meet Drones Challenge}, IEEE
+TPAMI~43, 2021): $6{,}471$ training images and $548$ validation images in
+ten classes, pedestrian, people, bicycle, car, van, truck, tricycle,
+awning-tricycle, bus and motor. The official Google-Drive and Baidu links
+are large-file-flaky, so \texttt{download\_visdrone.sh} pulls the
+byte-identical Ultralytics release-asset mirror over plain HTTPS, tests
+each zip before unpacking it, and fetches the training and validation
+splits only. An annotation row is dropped when its score is $0$, which
+marks an ignored region, or when its category is $0$ (ignored regions) or
+$11$ (others); the ten that remain are renumbered $0$--$9$.
+
+\texttt{preprocess\_visdrone.py} writes three record formats
+(single-grid, single-scale anchor, and multi-scale FPN), so one set of Lean
+loaders and one codegen serve every detector head. The demo uses two, both
+at $448$\,px. The FPN target goes to \texttt{data/visdrone\_fpn/}: each box
+is routed to one of three grids, $56$, $28$ or $14$ cells a side at strides
+$8/16/32$, by its longer side, under $24$\,px, under $64$\,px, or above.
+That routing gives $88.2\%$ of the ground-truth boxes a slot of their own,
+where the single $14\times14$ grid gives $60.9\%$. The single-grid target
+goes to \texttt{data/visdrone448/} with a ground-truth sidecar beside it.
+The training record holds at most $56$ boxes, and a validation image
+averages $70.7$, so a scorer reading the record would be missing $34.9\%$
+of the boxes; the sidecar is uncapped, and it is written in the same loop
+as the records so the two cannot fall out of order. There is no held-out
+test split here: every VisDrone number in \S\ref{sec:bestiary_detection}
+is on the validation $548$, at the final epoch, with no epoch chosen on it.
+
+\medskip\noindent\textbf{Building the NEU-DET dataset.} NEU-DET is
+Kechen Song's group's hot-rolled steel strip surface-defect set at
+Northeastern University: $1{,}800$ grayscale $200\times200$ crops, $300$
+for each of crazing, inclusion, patches, pitted surface, rolled-in scale
+and scratches, with $4{,}189$ Pascal-VOC boxes (\emph{references:} Song \&
+Yan, \emph{A noise robust method based on completed local binary patterns
+for hot-rolled steel strip surface defects}, Appl.\ Surf.\ Sci.~285, 2013,
+the images; He, Song, Meng \& Yan, \emph{An End-to-end Steel Surface Defect
+Detection Approach via Fusing Multiple Hierarchical Features}, IEEE
+TIM~69(4), 2020, the boxes). No license is stated; the maintainer's page
+asks for a citation. \texttt{download\_neu.sh} therefore fetches the
+maintainer's own Google-Drive copy (26\,MB) and the repository
+redistributes nothing. The download
+checks the census (the file count and names) before anything else: $1{,}800$ images with $1{,}800$
+matching XMLs and exactly the six class names, because mirrors of this set
+differ in file extension and in whether the names carry underscores.
+
+The set ships no split. \texttt{preprocess\_neu\_det.py} draws
+$1{,}080/360/360$ --- train, validation, test --- stratified $180/60/60$
+per class from a fixed seed, so every split is balanced and the draw is
+the same on every machine; the anchor priors are then fitted on the
+training $1{,}080$ alone (\texttt{scripts/probes/\allowbreak neu\_anchors.py}). It writes
+two record formats, one for each detector head: the multi-scale FPN
+target to \texttt{data/neu\_det\_fpn/}, and the single-grid target to
+\texttt{data/neu\_det448/} with an uncapped ground-truth sidecar for the
+scorer. The $200$-px crop is upsampled to the detector's $448$
+(the gray JPEGs are already three-channel), which keeps the ImageNet
+ResNet-34 stem a byte prefix of the initialization and lets the
+bootstrap self-check pass. Epochs are chosen on the
+validation $360$ and reported on the test $360$.
+
+\medskip\noindent\textbf{Building the ArASL dataset.} ArASL is Latif,
+Mohammad, Alghazo, AlKhalaf \& AlKhalaf's Arabic sign-language alphabet set
+(\emph{ArASL: Arabic Alphabets Sign Language Dataset}, Data in Brief~23,
+2019; Mendeley Data \texttt{y7pckrw6z2} v1, CC~BY~4.0): $54{,}049$
+grayscale $64\times64$ crops of static hand signs for the 32 letters,
+$1{,}293$ (\emph{yaa}) to $2{,}114$ (\emph{ain}) per class, performed by
+``more than 40 people''. The license permits redistribution, so
+\texttt{download\_arasl.sh} fetches the zip and the label CSV from Mendeley
+directly; the download URLs carry a per-file uuid, which the script resolves
+from Mendeley's public API at run time and checks against the sha256 the API
+reports. The census runs before anything trains: exactly $54{,}049$ files
+under exactly the 32 folder names, numbered $1$ to $n$ without a gap in every
+class, and the $658$ files that are not $64\times64$ gray --- $638$ at
+$256\times256$ in \emph{kaaf} and \emph{meem}, ten at $768\times1024$ in
+\emph{haa}, ten RGB --- listed, then resized and converted with one
+resampler.
+
+The file numbers are capture order and the images are video bursts.
+\texttt{preprocess\_arasl.py} measures it: sorted by number within a
+class, consecutive frames differ by a median $3.3$ gray levels per pixel
+where a random pair of the same class differs by $33$; $73.5\%$ of
+consecutive pairs are under $6$, and cutting where the gap exceeds $6$
+leaves $14{,}336$ chains of $3.8$ frames on average, the longest $58$, with
+the weakest class (\emph{al}) still at $64\%$. No signer, session or date
+is recorded anywhere in the release. The preprocessor therefore writes the
+same images under two protocols, $80/10/10$ per class from one seed: a
+stratified permutation (\texttt{random}, the protocol every published
+number uses), and each class's capture order cut at the $80\%$ and $90\%$
+marks with each cut moved to the nearest chain boundary so no burst
+straddles two parts (\texttt{blocked}). It then audits both: for every
+test image, the nearest training image of any class at $16\times16$. Under
+\texttt{random}, $92.3\%$ of test images have a training image within $6$
+gray levels (median nearest $1.2$) and $95.7\%$ of nearest neighbors carry
+the test image's own label; under \texttt{blocked}, $6.4\%$ and $28.6\%$.
+The residual $6\%$ is not a straddled burst --- the audit checks that none
+does --- but the same hand returning a median $306$ files later, which a
+release without signer ids cannot separate; the section reports it as the
+protocol's lower bound. Images are written as f32 in $[0,1]$, the range the
+chapter's CIFAR loader feeds, and epochs are chosen on the validation tenth
+and reported on the test tenth.
 
 \medskip\noindent\textbf{Building the EuroSAT and Brazil chip sets.}
 EuroSAT is Helber, Bischke, Dengel \& Borth's land-cover benchmark
@@ -19786,7 +19808,7 @@ slices each, every nodule slice first, validation patients every nodule
 slice and every fourth: $9{,}600$ and $4{,}282$ records of the scanned
 slice, $N$ low-dose realizations and the mask as uint16 HU and uint8,
 $N = 2$ at a quarter of the dose in
-\texttt{data/lidc/}, $N = 1$ at a tenth (Mayo's) in \texttt{data/lidc10/},
+\texttt{data/lidc/}, $N = 1$ at a tenth, the dose of Mayo's chest scans, in \texttt{data/lidc10/},
 25 and 18\,GB, four hours on 30 cores. Named simplifications: parallel-beam
 geometry, no bowtie filter, one $\mu_{\mathrm{water}}$, one apodization
 where every scanner had its own kernel. Everything Python lives in
@@ -19803,18 +19825,20 @@ scans with their projections, and a low-dose arm the vendors made by
 inserting noise in the projection domain at 25\,\% of routine dose for the
 abdomen and 10\,\% for the chest. TCIA's version 7 (August 2025) moved the
 chest and abdomen arms from controlled access to CC~BY~4.0 with no login;
-the 99 head patients stay under the NIH controlled-access policy. \texttt{preprocess\_mayo.py} does fetch and build in one pass,
-as the strain's does: of the chest patients, the 50 with both image arms
+the 99 head patients stay under the NIH controlled-access policy. \texttt{preprocess\_mayo.py} does fetch and build in one pass:
+of the chest patients, the 50 with both image arms
 (all Siemens, B50f, 120\,kVp, 1.5\,mm; the 49 GE patients have projections
 and routine-dose images only), one patient at a time from the NBIA API,
 the two arms' slices matched by table position (all $17{,}313$ match),
-every fourth written in the LIDC record layout with $N = 1$ and an all-zero
-mask --- $4{,}348$ records, 5.7\,GB, 25 minutes --- and the DICOM deleted
+every fourth written as one record --- the routine-dose slice and the
+low-dose slice as uint16 HU, and an all-zero nodule mask as uint8, the
+layout the training pairs are in --- $4{,}348$ records, 5.7\,GB, 25 minutes --- and the DICOM deleted
 behind it but one patient kept for the noise check. No Mayo image is used
 to train or to choose a knob. Two measurements belong beside the data. Both
 arms are reconstructions of one scan, so low $-$ full is exactly the
 inserted noise, and across the 50 patients it measures $3.43$ times the
-scan's own noise by the LIDC estimator against the $3.00$ a 10\,\% dose
+scan's own noise, by the median $7\times7$ local standard deviation over
+flat soft tissue that the training pairs were calibrated with, against the $3.00$ a 10\,\% dose
 predicts (the one patient the first check used sat at $2.99$, the low end;
 the ratio rises with the patient's own noise and tube current). And the
 inserted noise's power spectrum peaks at $0.425$\,mm$^{-1}$ against our
