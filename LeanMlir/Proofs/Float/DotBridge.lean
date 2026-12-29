@@ -12,11 +12,11 @@ public import TauCeti.NumericalAnalysis.BackwardError.InnerProduct
 `((1 + u) ^ (n + 1) − 1) · ∑ |xᵢ yᵢ|`. The compiled kernels do not promise that order: a backend
 may reduce pairwise, in blocks, or in whatever order its vectorizer picks.
 
-TauCeti's `NumericalAnalysis/BackwardError/InnerProduct` has the rounded dot product on any
+TauCeti's `TauCeti.NumericalAnalysis.BackwardError.InnerProduct` has the rounded dot product on any
 summation tree, `IsComputedDot`, with the standard constant `γₙ = n u / (1 − n u)` and the
 backward-error form. The lemmas here read ours off it:
 
-* `hasRelativeError_rnd`, `hasStableEvaluation`: a `FloatModel` is TauCeti's standard model, at
+* `hasRelativeError_rnd`, `hasStableEvaluation_rnd`: a `FloatModel` is TauCeti's standard model, at
   every rounding and so at every addition of every summation tree.
 * `dotTree`, `isComputedDot_dotTree`: the dot product rounded on a tree `t` whose leaves are
   `0, …, n − 1` in some order is a computed inner product.
@@ -145,7 +145,7 @@ theorem hasRelativeError_rnd (x : ℝ) : HasRelativeError M.u x (M.rnd x) := by
 
 /-- Every summation tree evaluates stably under a `FloatModel`: each addition has relative error
 at most `u`. -/
-theorem hasStableEvaluation {ι : Type*} (x : ι → ℝ) (t : FreeAddMagma ι) :
+theorem hasStableEvaluation_rnd {ι : Type*} (x : ι → ℝ) (t : FreeAddMagma ι) :
     t.HasStableEvaluation M.rnd x M.u := by
   induction t using FreeAddMagma.recOnAdd with
   | ih1 i => simp
@@ -165,7 +165,7 @@ theorem isComputedDot_dotTree {n : ℕ} (t : FreeAddMagma (Fin n))
     (hperm : t.leaves.Perm (List.finRange n)) (x y : Vec n) :
     IsComputedDot M.rnd M.u x y (dotTree M t x y) :=
   isComputedDot_iff.2 (.inr ⟨t, hperm, fun _ => hasRelativeError_rnd M _,
-    hasStableEvaluation M _ t, rfl⟩)
+    hasStableEvaluation_rnd M _ t, rfl⟩)
 
 /-- **Forward error in any order**: for `n u < 1`, the dot product rounded on any tree is within
 `γₙ · ∑ |xᵢ| |yᵢ|` of the exact one. -/
@@ -190,13 +190,13 @@ theorem dotTree_backward {n : ℕ} (t : FreeAddMagma (Fin n))
 theorem sumTree_close {n : ℕ} (t : FreeAddMagma (Fin n))
     (hperm : t.leaves.Perm (List.finRange n)) (x : Vec n) (hn : ((n - 1 : ℕ) : ℝ) * M.u < 1) :
     |t.roundedEval M.rnd x - ∑ i, x i| ≤ roundingGamma M.u t.depth * ∑ i, |x i| :=
-  (t.abs_roundedEval_sub_sum_le hperm hn (hasStableEvaluation M x t)).1
+  (t.abs_roundedEval_sub_sum_le hperm hn (hasStableEvaluation_rnd M x t)).1
 
 /-- **Pairwise summation**: for `r u < 1`, the sum of `2 ^ r` terms rounded on the balanced tree
 is within `γᵣ · ∑ |xᵢ|`, where the left fold has `γ` at `2 ^ r − 1`. -/
 theorem sumTree_balanced_close {r : ℕ} (x : Vec (2 ^ r)) (hr : (r : ℝ) * M.u < 1) :
     |(balanced r).roundedEval M.rnd x - ∑ i, x i| ≤ roundingGamma M.u r * ∑ i, |x i| :=
-  abs_roundedEval_balanced_sub_sum_le hr (hasStableEvaluation M x _)
+  abs_roundedEval_balanced_sub_sum_le hr (hasStableEvaluation_rnd M x _)
 
 /-! ### The left fold `FloatModel.dot` -/
 

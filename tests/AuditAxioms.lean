@@ -2107,7 +2107,7 @@ open Proofs
 #audit_axioms Proofs.DotBridge.rndP_intCast
 #audit_axioms Proofs.DotBridge.rndP_idem
 #audit_axioms Proofs.DotBridge.hasRelativeError_rnd
-#audit_axioms Proofs.DotBridge.hasStableEvaluation
+#audit_axioms Proofs.DotBridge.hasStableEvaluation_rnd
 #audit_axioms Proofs.DotBridge.isComputedDot_dotTree
 #audit_axioms Proofs.DotBridge.dotTree_close
 #audit_axioms Proofs.DotBridge.dotTree_backward
