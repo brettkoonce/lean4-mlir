@@ -209,6 +209,16 @@ import LeanMlir.Proofs.Certificates.IntervalBound
 import LeanMlir.Proofs.Certificates.IntervalBoundConv.Basic
 import LeanMlir.Proofs.Certificates.CrownBound
 import LeanMlir.Proofs.Certificates.TauCetiBridge
+import LeanMlir.Proofs.Certificates.SmoothingBridge
+import LeanMlir.Proofs.Certificates.CrownBridge
+import LeanMlir.Proofs.Architectures.SoftmaxBridge
+import LeanMlir.Proofs.Training.Optim.AdamBridge
+import LeanMlir.Proofs.Foundation.Muon.MuonBridge
+import LeanMlir.Proofs.Float.Binary32Bridge
+import LeanMlir.Proofs.Architectures.ConvBridge
+import LeanMlir.Proofs.Training.SgdDescent.DescentBridge
+import LeanMlir.Proofs.Float.DotBridge
+import LeanMlir.Proofs.Architectures.ErfBridge
 import LeanMlir.Proofs.Certificates.Smoothing.MC
 import LeanMlir.Proofs.Certificates.Smoothing.CP
 import LeanMlir.Proofs.Certificates.Smoothing.CPScorecard
@@ -1979,6 +1989,154 @@ open Proofs
 #audit_axioms Proofs.Robustness.mlp2_lipschitzL2_of_frobenius
 #audit_axioms Proofs.Robustness.posSemidef_lipSDPMatrix_of_slack
 #audit_axioms Proofs.Robustness.pair_sq_bound_mlp_of_lipSDP
+
+-- RANDOMIZED SMOOTHING READ AGAINST TAUCETI (Certificates/SmoothingBridge.lean)
+#audit_axioms Proofs.SmoothingBridge.stdNormalCDF_eq_cdf
+#audit_axioms Proofs.SmoothingBridge.stdNormalQuantile_eq_quantile
+#audit_axioms Proofs.SmoothingBridge.stdNormalCDF_neg'
+#audit_axioms Proofs.SmoothingBridge.stdNormalCDF_quantile'
+#audit_axioms Proofs.SmoothingBridge.stdNormalQuantile_cdf'
+#audit_axioms Proofs.SmoothingBridge.stdNormalQuantile_anti'
+#audit_axioms Proofs.SmoothingBridge.stdNormalCDF_panel'
+#audit_axioms Proofs.SmoothingBridge.smoothInt_eq_smooth
+#audit_axioms Proofs.SmoothingBridge.smoothProb_eq_classProb
+#audit_axioms Proofs.SmoothingBridge.smoothCertified_iff_forall
+#audit_axioms Proofs.SmoothingBridge.stdGaussian_np_shift'
+#audit_axioms Proofs.SmoothingBridge.smoothing_probit_lipschitz'
+#audit_axioms Proofs.SmoothingBridge.smoothing_certified_of_le'
+#audit_axioms Proofs.SmoothingBridge.binomTail_eq_tail
+#audit_axioms Proofs.SmoothingBridge.cpLower_eq_cpLower
+#audit_axioms Proofs.SmoothingBridge.sum_ite_eq_hitCount
+#audit_axioms Proofs.SmoothingBridge.quantile_gaussianReal_nonpos_of_le_half
+#audit_axioms Proofs.SmoothingBridge.smoothCertified_cp
+#audit_axioms Proofs.SmoothingBridge.smoothing_cp_certified'
+
+-- CROWN READ AGAINST TAUCETI (Certificates/CrownBridge.lean)
+#audit_axioms Proofs.Robustness.reluLB_crownRelax
+#audit_axioms Proofs.Robustness.crownRow_eq_vecMul
+#audit_axioms Proofs.Robustness.mlp2_toLp_eq
+#audit_axioms Proofs.Robustness.crown2_certifiedAtLinf_of_crownBound
+
+-- SOFTMAX, CROSS-ENTROPY AND ATTENTION READ AGAINST TAUCETI (Architectures/SoftmaxBridge.lean)
+#audit_axioms Proofs.SoftmaxBridge.softmax_eq
+#audit_axioms Proofs.SoftmaxBridge.crossEntropy_eq
+#audit_axioms Proofs.SoftmaxBridge.softmax_differentiable'
+#audit_axioms Proofs.SoftmaxBridge.pdiv_softmax'
+#audit_axioms Proofs.SoftmaxBridge.crossEntropy_differentiable'
+#audit_axioms Proofs.SoftmaxBridge.softmaxCE_grad'
+#audit_axioms Proofs.SoftmaxBridge.sdpaWeights_eq
+#audit_axioms Proofs.SoftmaxBridge.sdpa_eq
+#audit_axioms Proofs.SoftmaxBridge.sdpaDScaled_eq
+#audit_axioms Proofs.SoftmaxBridge.sdpaBackQ_eq
+#audit_axioms Proofs.SoftmaxBridge.sdpaBackK_eq
+#audit_axioms Proofs.SoftmaxBridge.sdpaBackV_eq
+#audit_axioms Proofs.SoftmaxBridge.sum_attentionDeriv_dotProduct_sdpaBack
+
+-- ADAM READ AGAINST TAUCETI (Training/Optim/AdamBridge.lean)
+#audit_axioms Proofs.AdamBridge.adamMNext_adamFirstMoment
+#audit_axioms Proofs.AdamBridge.adamVNext_adamSecondMoment
+#audit_axioms Proofs.AdamBridge.eq_adamFirstMoment
+#audit_axioms Proofs.AdamBridge.eq_adamSecondMoment
+#audit_axioms Proofs.AdamBridge.moment_eq_sum
+#audit_axioms Proofs.AdamBridge.secondMoment_eq_sum
+#audit_axioms Proofs.AdamBridge.adamStepBound_nonneg
+#audit_axioms Proofs.AdamBridge.abs_adaptive_le
+#audit_axioms Proofs.AdamBridge.abs_adamWParam_sub_le
+
+-- MUON AND NEWTON-SCHULZ READ AGAINST TAUCETI (Foundation/Muon/MuonBridge.lean)
+#audit_axioms Proofs.MuonBridge.nsScalar_eq_oddScalar
+#audit_axioms Proofs.MuonBridge.gCubic_eq
+#audit_axioms Proofs.MuonBridge.q5Scalar_eq
+#audit_axioms Proofs.MuonBridge.qScalar_eq
+#audit_axioms Proofs.MuonBridge.muonCoeffs_eq
+#audit_axioms Proofs.MuonBridge.gCubic_iterate_tendsto_one_of_lt_sqrt_three
+#audit_axioms Proofs.MuonBridge.one_sub_gCubic_iterate_succ_le
+#audit_axioms Proofs.MuonBridge.one_sub_q5Scalar_le
+#audit_axioms Proofs.MuonBridge.qScalar_mapsTo_band
+#audit_axioms Proofs.MuonBridge.qScalar_iterate_five_mem_band
+#audit_axioms Proofs.MuonBridge.qScalar_iterate_mem_band
+#audit_axioms Proofs.MuonBridge.nsStep_cubic_iterate_tendsto_polar_of_lt_sqrt_three
+#audit_axioms Proofs.MuonBridge.nsStep_muon_iterate_five_band
+#audit_axioms Proofs.MuonBridge.toEuclideanLin_nsStep
+#audit_axioms Proofs.MuonBridge.toEuclideanLin_nsStep_iterate
+#audit_axioms Proofs.MuonBridge.toEuclideanLin_muonStep_iterate
+#audit_axioms Proofs.MuonBridge.opNorm_nsStep_iterate_sub_polarFactor
+#audit_axioms Proofs.MuonBridge.tendsto_nsStep_cubic_iterate_polarFactor
+#audit_axioms Proofs.MuonBridge.tendsto_nsStep_q5_iterate_polarFactor
+#audit_axioms Proofs.MuonBridge.opNorm_muon_iterate_five_le
+#audit_axioms Proofs.MuonBridge.opNorm_muon_iterate_five_sub_polarFactor_le
+#audit_axioms Proofs.MuonBridge.nuclear_le_traceInner_muon_iterate_five
+#audit_axioms Proofs.MuonBridge.muon_five_descent
+
+-- BINARY32 READ AGAINST TAUCETI'S FORMAT (Float/Binary32Bridge.lean)
+#audit_axioms Proofs.Binary32Bridge.exponent_eq
+#audit_axioms Proofs.Binary32Bridge.quantum_eq
+#audit_axioms Proofs.Binary32Bridge.rndP_eq
+#audit_axioms Proofs.Binary32Bridge.rndP_mem_numbers
+#audit_axioms Proofs.Binary32Bridge.abs_rndP_sub_le
+#audit_axioms Proofs.Binary32Bridge.abs_sub_eq_abs_rndP_sub
+#audit_axioms Proofs.Binary32Bridge.eq_rndP_of_forall_lt
+#audit_axioms Proofs.Binary32Bridge.u32_eq_unitRoundoff
+#audit_axioms Proofs.Binary32Bridge.rndP_isNearest_binary32
+#audit_axioms Proofs.Binary32Bridge.binary32_abs_sub_eq
+#audit_axioms Proofs.Binary32Bridge.binary32_eq_rnd
+#audit_axioms Proofs.Binary32Bridge.binary32_abs_sub_le
+#audit_axioms Proofs.Binary32Bridge.binary32_abs_sub_le_of_abs_le_maxFinite
+
+-- THE CONV LAYER READ AGAINST TAUCETI (Architectures/ConvBridge.lean)
+#audit_axioms Proofs.ConvBridge.padTap_eq_padRead
+#audit_axioms Proofs.ConvBridge.conv2d_eq
+#audit_axioms Proofs.ConvBridge.flatConvStride2_eq
+#audit_axioms Proofs.ConvBridge.conv2dInputGradFormula_eq
+#audit_axioms Proofs.ConvBridge.conv2dWeightGrad_eq
+#audit_axioms Proofs.ConvBridge.conv2dBiasGrad_eq
+#audit_axioms Proofs.ConvBridge.sum_conv2d_mul_eq_sum_mul_inputGrad
+#audit_axioms Proofs.ConvBridge.conv2dInputGradFormula_eq_conv2d_flipTranspose
+#audit_axioms Proofs.ConvBridge.fderiv_conv2d_pairing
+
+-- THE DESCENT LEMMA READ AGAINST TAUCETI (Training/SgdDescent/DescentBridge.lean)
+#audit_axioms Proofs.DescentBridge.descent_segment_half
+#audit_axioms Proofs.DescentBridge.sgd_descent_inexact_half
+#audit_axioms Proofs.DescentBridge.sgd_descends_half
+#audit_axioms Proofs.DescentBridge.gradient_eq
+#audit_axioms Proofs.DescentBridge.norm_gradient_sq
+#audit_axioms Proofs.DescentBridge.sgd_exact_le_of_lipschitzSmoothWith
+#audit_axioms Proofs.DescentBridge.sum_gradAt_sq_le_of_lipschitzSmoothWith
+
+-- ROUNDED DOT PRODUCTS READ AGAINST TAUCETI (Float/DotBridge.lean)
+#audit_axioms Proofs.DotBridge.rndP_intCast
+#audit_axioms Proofs.DotBridge.rndP_idem
+#audit_axioms Proofs.DotBridge.hasRelativeError_rnd
+#audit_axioms Proofs.DotBridge.hasStableEvaluation
+#audit_axioms Proofs.DotBridge.isComputedDot_dotTree
+#audit_axioms Proofs.DotBridge.dotTree_close
+#audit_axioms Proofs.DotBridge.dotTree_backward
+#audit_axioms Proofs.DotBridge.sumTree_close
+#audit_axioms Proofs.DotBridge.sumTree_balanced_close
+#audit_axioms Proofs.DotBridge.dot_eq_dotTree_leftComb
+#audit_axioms Proofs.DotBridge.isComputedDot_dot
+#audit_axioms Proofs.DotBridge.dot_close_gamma
+#audit_axioms Proofs.DotBridge.dot_backward
+#audit_axioms Proofs.DotBridge.isComputedMulVec_dot
+#audit_axioms Proofs.DotBridge.mulVec_dot_backward
+#audit_axioms Proofs.DotBridge.binary32_rnd_idem
+#audit_axioms Proofs.DotBridge.binary32_dot_close_gamma
+
+-- THE EXACT GELU'S ERF READ AGAINST TAUCETI (Architectures/ErfBridge.lean)
+#audit_axioms Proofs.ErfBridge.erf_eq
+#audit_axioms Proofs.ErfBridge.erfc_eq
+#audit_axioms Proofs.ErfBridge.gaussPhi_eq
+#audit_axioms Proofs.ErfBridge.gaussPhi_zero
+#audit_axioms Proofs.ErfBridge.gaussPhi_neg
+#audit_axioms Proofs.ErfBridge.gaussPhi_pos
+#audit_axioms Proofs.ErfBridge.gaussPhi_lt_one
+#audit_axioms Proofs.ErfBridge.gaussPhi_strictMono
+#audit_axioms Proofs.ErfBridge.tendsto_gaussPhi_atTop
+#audit_axioms Proofs.ErfBridge.tendsto_gaussPhi_atBot
+#audit_axioms Proofs.ErfBridge.gaussPhi_sqrt_two_mul_erfInv
+#audit_axioms Proofs.ErfBridge.one_sub_gaussPhi_le
+#audit_axioms Proofs.ErfBridge.gaussPhi_le_of_nonpos
+#audit_axioms Proofs.ErfBridge.abs_geluErfScalar_sub_max_le
 
 -- IBP PAST THE TWO-LAYER DENSE WALL (Certificates/IntervalBoundConv/Basic.lean)
 #audit_axioms Proofs.IBP.BoxSound3.comp
