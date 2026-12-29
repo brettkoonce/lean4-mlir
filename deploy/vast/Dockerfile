@@ -27,13 +27,18 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
       bsdextrautils util-linux \
     && rm -rf /var/lib/apt/lists/*
 
-# ── the venv, from the lock alone, so a source edit does not reinstall 8 GB of wheels.
+# ── the venv, from the lock alone, so a source edit does not reinstall the wheels. In two
+#    layers, the lock's CUDA wheels and then everything else: a pull that breaks restarts one
+#    layer, and a host with a poor link could not finish the single layer (2026-12-28).
 #    The iree rc in the lock is not on PyPI; iree.dev's index has it.
 WORKDIR ${LEAN4MLIR}
 COPY jax/requirements-cuda-lock.txt jax/requirements-cuda-lock.txt
 RUN python3.12 -m venv .venv \
     && .venv/bin/pip install --no-cache-dir -q --upgrade pip \
-    && .venv/bin/pip install --no-cache-dir -q --find-links https://iree.dev/pip-release-links.html \
+    && grep -E '^nvidia-' jax/requirements-cuda-lock.txt > /tmp/nvidia-lock.txt \
+    && .venv/bin/pip install --no-cache-dir -q --no-deps -r /tmp/nvidia-lock.txt \
+    && rm /tmp/nvidia-lock.txt
+RUN .venv/bin/pip install --no-cache-dir -q --find-links https://iree.dev/pip-release-links.html \
          -r jax/requirements-cuda-lock.txt \
     && test -f .venv/lib/python3.12/site-packages/jax_plugins/xla_cuda12/xla_cuda_plugin.so
 
@@ -50,7 +55,9 @@ COPY . .
 ARG TRAINERS="resnet50-imagenet-verified vit-imagenet-verified vit-s-imagenet-verified vit-b-imagenet-verified convnext-imagenet-verified convnext-s-imagenet-verified convnext-b-imagenet-verified mobilenetv4-imagenet-verified vit-ema-drop-render"
 RUN gcc -fPIC -O2 -shared ffi/pjrt_ffi.c -ldl -o ffi/libpjrt_ffi.so \
     && gcc -O2 ffi/test_pjrt_smoke.c -ldl -lm -o ffi/test_pjrt_smoke
-RUN ulimit -n 65536 && lake exe cache get \
+# Mathlib's cache in its own layer, for the same reason as the venv's two
+RUN ulimit -n 65536 && lake exe cache get
+RUN ulimit -n 65536 \
     && for t in ${TRAINERS}; do echo "▸ lake build $t"; lake build "$t" || exit 1; done \
     && bash scripts/regen_jax_generated.sh sync
 
