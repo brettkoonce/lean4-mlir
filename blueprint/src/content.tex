@@ -18402,7 +18402,9 @@ instance. It takes four steps.
 \begin{itemize}
   \item \textbf{Build and push.} \texttt{deploy/vast/build.sh} builds the image
     on any box with Docker and about 70\,GB free, no GPU needed; push it to a
-    public registry so the instance pulls it without credentials.
+    public registry so the instance pulls it without credentials. Without
+    such a box, \texttt{gh workflow run vast-image.yml} builds it on a hosted
+    runner and pushes it to GitHub's container registry.
   \item \textbf{Rent.} Make a vast.ai template with that image, SSH as the
     launch mode, 80\,GB of disk, or 250 with ImageNet, and this as the
     on-start command:
@@ -18509,7 +18511,8 @@ lowerer.
 
 \S\ref{sec:contract} says what the proofs in this book claim and what they leave to the
 run, and names three kinds of certainty: proven, by construction and cross-checked. This
-appendix goes through the mechanisms behind each, grouped by kind.
+appendix goes through the mechanisms behind each, grouped by kind, and ends
+on finite precision.
 
 One property makes the whole structure auditable: \textbf{every chapter is
 pure composition}. Every primitive either inherits from Mathlib's
@@ -18941,7 +18944,7 @@ basic machinery in place. The ReLU bridge is the first with real content:
 The proof unfolds the denotation to $\text{if } x_i > 0 \text{ then } dy_i
 \text{ else } 0$ and shows it equals the pdiv-derived backward, but
 only under the hypothesis $h_{\text{smooth}}$ that no coordinate sits
-on the corner. That hypothesis is not a technicality. At a point with a zero
+on the corner. At a point with a zero
 coordinate ReLU has no derivative, \(\fderiv\) returns the zero map, and
 the pdiv-derived backward is the zero vector in every coordinate, while the
 emitted \texttt{compare GT 0} still passes $dy_i$ wherever $x_i > 0$; the
@@ -19099,9 +19102,7 @@ second, and where it runs, is the last row of Table~\ref{tab:platforms}.
 Every theorem in this book is over exact reals, and the GPU computes in
 finite precision. The empirical layer closes that gap to float32
 precision, where the oracles agree. A theorem layer closes part of it
-exactly, and it has two halves of different reach; keeping them apart
-matters, as does keeping the layer's generality apart from its usefulness
-(the paragraph on reach, below).
+exactly, and it has two halves of different reach.
 The \emph{closeness} half
 (\(|\,\text{float op} - \text{real op}\,| \le\) budget) is
 per-operator: the files under \texttt{LeanMlir/Proofs/Float/} budget
@@ -19129,11 +19130,11 @@ inhabited and collapses every budget to zero. Nothing about IEEE-754 is
 postulated, and the theorems are conditional on the standard model, the
 same way the ReLU theorems are conditional on being off the corner, and
 the axiom audit is untouched. Two further design choices are forced by
-the hardware. The dot-product budgets are proved for the left-fold
-association: the classical compounded bound holds for every summation
-order, and only that fold is formalized, so a backend that reassociates
-a reduction, as IREE does when it tiles, is outside the statement as
-proved. The cost either way is a fan-in factor \(n\cdot u\). And
+the hardware. The layer budgets are proved for the left-fold
+association. The dot product itself is bounded in every summation order
+(\texttt{dotTree\_close}), but the layers are not rebuilt on that, so a
+backend that reassociates a reduction, as IREE does when it tiles, is
+outside the layer statements as proved. The cost either way is a fan-in factor \(n\cdot u\). And
 \(\exp\) enters as a hypothesis
 (\(|\widehat{\exp}(t) - e^t| \le e_{\exp}\, e^t\))
 because GPU transcendentals have no IEEE specification.
@@ -19279,8 +19280,7 @@ corner it never samples, and a faithful bridge is blind to a wrong formula
 it renders perfectly. Verified code generation straddles two of the kinds,
 its bridge structural and its printer's text checked empirically. The
 finite-precision layer straddles the other pair, its budgets deductive and
-its interface constants (\(u\), \(e_{\exp}\)) named hypotheses, with
-\(e_{\exp}\) still to be measured. If it
+its interface constants (\(u\), \(e_{\exp}\)) named hypotheses. If it
 builds, the gradients are right over the reals. Everything past that is an oracle that
 has to agree.
 
