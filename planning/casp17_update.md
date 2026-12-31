@@ -11,7 +11,7 @@ of the same kind as the CASP16 one, with no retraining.
 Box: **ares** for Phase A, as of 2026-12-31 (4× RTX 4060 Ti 16 GB; checkout
 `~/lean/klawd_max_power/lean4-jax-mlir`, where the CASP16 data, tools and book run already
 are). The jobs that were on ares moved to mars, so mars is no longer the box for this.
-**Rule: one GPU only**, whatever the box has free.
+**Rule: cards 0, 1 and 3 on ares; leave card 2 alone** (another process has it).
 
 Phase 0 steps 1–4 were run on mars (4× RTX 3060 12 GB, 24 threads, 172 GB RAM), driven from
 atlas over ssh in the `atlas-claude` tmux session, checkout `~/atlas-claude/lean4-mlir`.
@@ -25,7 +25,7 @@ atlas over ssh in the `atlas-claude` tmux session, checkout `~/atlas-claude/lean
 |---|---|
 | Phase 0 steps 1–4: data, tools and the CASP16 gate on mars | done 2026-12-28 (§3a) |
 | Phase 0 steps 5–6: parametrize the scripts by round, the CASP17 table reader | done 2026-12-31 (§3b) |
-| Phase A: score the existing weights on CASP17 | waits for target structures; on ares, one GPU |
+| Phase A: score the existing weights on CASP17 | waits for target structures; on ares, cards 0, 1, 3 |
 | Phase B: move the cutoff and retrain | not planned; decision D2 |
 
 ## 1. What CASP17 has posted (checked 2026-12-22)
@@ -162,7 +162,8 @@ Checked:
 
 ## 4. Phase A — score the existing weights (after structures are posted)
 
-Everything below runs on ares with `CASP_ROUND=17` in the environment, on one GPU.
+Everything below runs on ares with `CASP_ROUND=17` in the environment, on cards 0, 1 and 3
+(the ESMFold row can run on a second card beside the fold).
 
 0. Re-run the CASP16 gate on ares with the round-aware scripts and `CASP_ROUND` unset:
    0.627 / 0.646 over 78 units. About 20 minutes on one card.
@@ -226,7 +227,7 @@ Book prose stays uncommitted until told otherwise.
 - Small sample. 22 units against CASP16's 84, 20 of them under the fold's 512-residue limit.
   One hard unit moves the mean by more than it did on CASP16.
 - 12 GB cards (Phase 0 step 4).
-- Phase A is on ares, one card, a few hours. Do not share a card with a timed run if ares
+- Phase A is on ares, a few card-hours. Do not share a card with a timed run if ares
   picks up jobs again before the structures are posted.
 - The table layout may change again when CASP finalizes results. The reader in Phase 0
   step 6 is small on purpose.
@@ -237,5 +238,5 @@ Book prose stays uncommitted until told otherwise.
 2. ~~Phase 0 steps 5–6 on atlas~~ (done 2026-12-31).
 3. Check the download area weekly for `targets/` and the sequence file. Last checked
    2026-12-31: neither is there.
-4. Phase A on ares when they appear (a day, one GPU).
+4. Phase A on ares when they appear (a day; cards 0, 1, 3).
 5. Book and docs.
