@@ -16,7 +16,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from casp16_embed import load_model, embed_batch
 from casp16_labels import labels, orient_labels, virtual_cb, EDGES, FAR, UNOBS
 
-ROOT = Path(os.environ.get("CASP16_DIR", Path(__file__).resolve().parents[2] / "data" / "casp16"))
+from casp_round import ROOT, POOL, SEQ_FILE
 AA3 = {"ALA": "A", "ARG": "R", "ASN": "N", "ASP": "D", "CYS": "C", "GLN": "Q", "GLU": "E", "GLY": "G",
        "HIS": "H", "ILE": "I", "LEU": "L", "LYS": "K", "MET": "M", "PHE": "F", "PRO": "P", "SER": "S",
        "THR": "T", "TRP": "W", "TYR": "Y", "VAL": "V", "MSE": "M"}
@@ -24,7 +24,7 @@ AA3 = {"ALA": "A", "ARG": "R", "ASN": "N", "ASP": "D", "CYS": "C", "GLN": "Q", "
 
 def read_targets():
     seqs, name = {}, None
-    for line in open(ROOT / "raw" / "casp16.T1.seq.txt"):
+    for line in open(SEQ_FILE):
         if line.startswith(">"):
             name = line[1:].split()[0]; seqs[name] = ""
         elif name:
@@ -117,10 +117,10 @@ if __name__ == "__main__":
         from casp16_embed import contact_logit_u8
         sfx = "" if a.out == "targets" else "_" + a.out.replace("targets_", "")
         packed = ROOT / "packed"
-        order = [x for x in (packed / "targets_order.txt").read_text().split() if x]
+        order = [x for x in (packed / f"{POOL}_order.txt").read_text().split() if x]
         by_eu = {e["eu"]: e for e in eus}
         n = 0
-        with open(packed / f"targets_pair{sfx}.bin", "wb") as f:
+        with open(packed / f"{POOL}_pair{sfx}.bin", "wb") as f:
             for eu in order:
                 e = by_eu[eu]; t = e["target"]
                 if t not in seqs and re.sub(r"v\d+$", "v1", t) in seqs:
@@ -131,9 +131,9 @@ if __name__ == "__main__":
                 idx = np.array([k for a_, b_ in segs for k in range(a_, b_ + 1)]) - 1
                 plane = contact_logit_u8(cache[t][np.ix_(idx, idx)])
                 f.write(plane.tobytes()); n += plane.size
-        lab_bytes = (packed / "targets_lab.bin").stat().st_size
+        lab_bytes = (packed / f"{POOL}_lab.bin").stat().st_size
         assert n == lab_bytes, (n, lab_bytes)
-        print(f"-> {packed / f'targets_pair{sfx}.bin'}: {n / 1e6:.1f} MB over {len(order)} EUs ({a.model}{', fp16' if a.half else ''})")
+        print(f"-> {packed / f'{POOL}_pair{sfx}.bin'}: {n / 1e6:.1f} MB over {len(order)} EUs ({a.model}{', fp16' if a.half else ''})")
         sys.exit(0)
     print(f"{'EU':12s} {'L':>4s} {'obs':>5s} {'mismatch':>8s} {'ESM-2 head P@L/5':>17s}  difficulty")
     rows = []

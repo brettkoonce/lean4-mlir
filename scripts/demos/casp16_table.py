@@ -19,7 +19,7 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "datasets"))
 from casp16_labels import OBINS, PBINS, EDGES, NBINS
-ROOT = Path("data/casp16")
+from casp_round import ROOT, POOL, field_table
 meta = {r["eu"]: r for r in csv.DictReader(open(ROOT / "targets" / "summary.csv"))}
 
 
@@ -96,8 +96,7 @@ def field_percentiles(d, sfx=""):
     so that percentile is approximate. Returns rows (eu, difficulty, lddt, field median, pct, tm,
     field median, pct, n groups)."""
     import pandas as pd
-    sc = pd.read_csv(ROOT / "raw" / "CASP16_prot_domains.scores.csv", sep=r"\s+")
-    sc.columns = [c.strip("#").strip() for c in sc.columns]
+    sc = field_table()
     m = sc["Model"].str.extract(r"^(T\d+s?\d*(?:v\d)?)TS(\d+)_(\d)-(D\d+)$")
     sc["eu"] = m[0] + "-" + m[3]; sc = sc[m[2] == "1"]
     sc["LDDT"] = pd.to_numeric(sc["LDDT"], errors="coerce"); sc["TMscore"] = pd.to_numeric(sc["TMscore"], errors="coerce")
@@ -129,7 +128,7 @@ if __name__ == "__main__":
     ef = ROOT / "esmfold" / "fold_scores.csv"
     esm_tm = {}
     if ef.exists():
-        sets = [{r["eu"] for r in csv.DictReader(open(f))} for f in glob.glob(".lake/build/distogram_*_targets/fold_scores*.csv")]
+        sets = [{r["eu"] for r in csv.DictReader(open(f))} for f in glob.glob(f".lake/build/distogram_*_{POOL}/fold_scores*.csv")]
         folded = set.intersection(*sets) if sets else set()   # the units every arm folded (≤ 512 residues)
         rows = [r for r in csv.DictReader(open(ef)) if not folded or r["eu"] in folded]
         esm_tm = {r["eu"]: float(r["tm"]) for r in csv.DictReader(open(ef))}
@@ -145,9 +144,9 @@ if __name__ == "__main__":
         rng = np.random.RandomState(0)
         bs = np.array([d[rng.randint(0, len(d), len(d))].mean() for _ in range(2000)])
         return f"ESMFold − this fold, TM {d.mean():+.3f} [{np.percentile(bs, 2.5):+.3f}, {np.percentile(bs, 97.5):+.3f}] over {len(d)}, ESMFold better on {(d > 0).sum()}"
-    for d in sorted(glob.glob(".lake/build/distogram_*_targets")):
-        d = Path(d); pfx = str(d)[:-len("_targets")]
-        arm = d.name[len("distogram_"):-len("_targets")]
+    for d in sorted(glob.glob(f".lake/build/distogram_*_{POOL}")):
+        d = Path(d); pfx = str(d)[:-len(f"_{POOL}")]
+        arm = d.name[len("distogram_"):-len(f"_{POOL}")]
         val = ""
         cf = Path(pfx + "_curve.csv")
         if cf.exists():

@@ -13,13 +13,14 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from casp16_predict import ROOT, NC, CENTRES, CONTACT_MAX, ORIENT, top_l5_precision
+from casp_round import POOL
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("name", help="-> .lake/build/distogram_ens-<name>_targets/")
     ap.add_argument("dirs", nargs="+", help="member prediction directories (<EU>.pred.npz from casp16_predict.py)")
     a = ap.parse_args()
-    out = Path(f".lake/build/distogram_ens-{a.name}_targets"); out.mkdir(parents=True, exist_ok=True)
+    out = Path(f".lake/build/distogram_ens-{a.name}_{POOL}"); out.mkdir(parents=True, exist_ok=True)
     dirs = [Path(d) for d in a.dirs]
     base = {r["eu"]: r for r in csv.DictReader(open(ROOT / "targets" / "summary.csv"))}
     eus = sorted(set.intersection(*[{f.name[:-9] for f in d.glob("*.pred.npz")} for d in dirs]))

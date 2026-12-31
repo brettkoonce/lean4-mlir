@@ -17,7 +17,7 @@ import argparse, csv, json, os, time
 from pathlib import Path
 import numpy as np, torch
 
-ROOT = Path(os.environ.get("CASP16_DIR", Path(__file__).resolve().parents[2] / "data" / "casp16"))
+from casp_round import ROOT
 LAYER = 12
 
 

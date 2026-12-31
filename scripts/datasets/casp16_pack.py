@@ -19,7 +19,7 @@ import argparse, csv, json, os, struct, sys, time
 from pathlib import Path
 import numpy as np
 
-ROOT = Path(os.environ.get("CASP16_DIR", Path(__file__).resolve().parents[2] / "data" / "casp16"))
+from casp_round import ROOT, ROUND, POOL
 NPOS = 9
 AA = "ACDEFGHIKLMNPQRSTVWY"
 # feature sets: name -> (per-residue width before the 9 position features, embedding dir, targets dir)
@@ -100,6 +100,8 @@ if __name__ == "__main__":
                    help="esm (ESM-2 35M, the default pools) | onehot | esm150 | esm650 | esm3b: the alternatives write only "
                         "<set>_<features>_feat.bin, over the same rows as the default pools")
     a = p.parse_args()
+    if ROUND != 16:      # a later round is a test set: the training pool and the val subset stay under CASP16's root
+        a.sets, a.val_targets = "targets", 0
     out = Path(a.out); out.mkdir(exist_ok=True)
     t0 = time.time()
     width, emb_dir, tdir = FEATURES[a.features]
@@ -117,7 +119,7 @@ if __name__ == "__main__":
               (lambda r: np.load(ROOT / emb_dir / f"{r['id']}.npy"))
     # training pool: every representative that has both an embedding and labels (the DEFAULT
     # set's membership, so every feature set shares one index and one label pool)
-    reps = list(csv.DictReader(open(ROOT / "train" / "reps.csv")))
+    reps = list(csv.DictReader(open(ROOT / "train" / "reps.csv"))) if ROUND == 16 else []
     # the pool's membership and order, frozen in packed/pool_order.txt the first time (so the per-chain
     # 35M embeddings it was defined by can be dropped once packed); otherwise every representative
     # with an embedding and labels
@@ -128,7 +130,7 @@ if __name__ == "__main__":
     else:
         have = lambda r: (ROOT / "emb" / f"{r['id']}.npy").exists() and (ROOT / "labels" / f"{r['id']}.npz").exists()
     pool_rows = [r for r in reps if have(r)]
-    if not order_f.exists():
+    if not order_f.exists() and ROUND == 16:
         order_f.write_text("\n".join(r["id"] for r in pool_rows) + "\n")
     pos = {r["id"]: k for k, r in enumerate(pool_rows)}
     lab_of = lambda r, L: np.load(ROOT / "labels" / f"{r['id']}.npz")["cls"]
@@ -137,15 +139,15 @@ if __name__ == "__main__":
         sys.path.insert(0, str(Path(__file__).resolve().parent))
         from casp16_embed import contact_logit_u8
         if "targets" in sets:
-            names = [e for e in (out / "targets_order.txt").read_text().split() if e]
-            with open(out / f"targets_pair{sfx}.bin", "wb") as f:
+            names = [e for e in (out / f"{POOL}_order.txt").read_text().split() if e]
+            with open(out / f"{POOL}_pair{sfx}.bin", "wb") as f:
                 n = 0
                 for eu in names:
                     plane = contact_logit_u8(np.load(ROOT / tdir / f"{eu}.npz")["esm_contacts"])
                     f.write(plane.tobytes()); n += plane.size
-            lab_bytes = (out / "targets_lab.bin").stat().st_size
+            lab_bytes = (out / f"{POOL}_lab.bin").stat().st_size
             assert n == lab_bytes, (n, lab_bytes)
-            print(f"-> {out / f'targets_pair{sfx}.bin'}: {n / 1e6:.1f} MB over {len(names)} EUs")
+            print(f"-> {out / f'{POOL}_pair{sfx}.bin'}: {n / 1e6:.1f} MB over {len(names)} EUs")
         if a.val_name not in sets:
             sys.exit(0)
         # the val subset's chains sit in the pool: slice their planes out at the pool's pair offsets
@@ -198,13 +200,13 @@ if __name__ == "__main__":
     t_feat = (lambda e: onehot(str(np.load(ROOT / "targets" / f"{e['eu']}.npz")["seq"]))) if a.features == "onehot" else \
              (lambda e: np.load(ROOT / tdir / f"{e['eu']}.npz")["emb"])
     if "targets" in sets:
-        tidx = pack(tr, t_feat, lambda e, L: np.load(ROOT / "targets" / f"{e['eu']}.npz")["cls"], out, "targets",
+        tidx = pack(tr, t_feat, lambda e, L: np.load(ROOT / "targets" / f"{e['eu']}.npz")["cls"], out, POOL,
                     width=width, fs=fs, labels=not alt)
         if not alt:
-            write_idx(out / "targets_idx.bin", tidx)
-            with open(out / "targets_order.txt", "w") as f:
+            write_idx(out / f"{POOL}_idx.bin", tidx)
+            with open(out / f"{POOL}_order.txt", "w") as f:
                 f.write("\n".join(e["eu"] for e in tr) + "\n")
-        print(f"targets: {len(tr)} EUs (skipped {[e['eu'] for e in eus if e not in tr]})")
+        print(f"{POOL}: {len(tr)} EUs (skipped {[e['eu'] for e in eus if e not in tr]})")
     # a val subset in the targets format: fold hyperparameters get tuned here, not on the EUs
     if a.val_targets and ("valsub" in sets or a.val_name in sets):
         lo, hi = a.val_len

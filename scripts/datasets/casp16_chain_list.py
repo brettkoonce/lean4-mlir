@@ -24,7 +24,7 @@ with two chains), and the first author chain id is the one steps 2 and 4 read.""
 import argparse, csv, json, os, random, subprocess, sys, time, urllib.request
 from pathlib import Path
 
-ROOT = Path(os.environ.get("CASP16_DIR", Path(__file__).resolve().parents[2] / "data" / "casp16"))
+from casp_round import ROOT, SEQ_FILE
 OUT = ROOT / "train"
 CUTOFF = "2024-05-01"
 SEARCH = "https://search.rcsb.org/rcsbsearch/v2/query"
@@ -166,7 +166,7 @@ def cmd_cluster(a):
 
 def cmd_purge(a):
     tgt = OUT / "targets.fasta"
-    with open(ROOT / "raw" / "casp16.T1.seq.txt") as f, open(tgt, "w") as g:
+    with open(SEQ_FILE) as f, open(tgt, "w") as g:
         for line in f:
             g.write(line.split()[0] + "\n" if line.startswith(">") else line)
     tmp = OUT / "mmseqs_tmp"; tmp.mkdir(exist_ok=True)

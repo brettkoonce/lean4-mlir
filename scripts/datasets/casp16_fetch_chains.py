@@ -13,7 +13,7 @@ import argparse, concurrent.futures, csv, gzip, json, os, time, urllib.parse, ur
 from pathlib import Path
 import gemmi, numpy as np
 
-ROOT = Path(os.environ.get("CASP16_DIR", Path(__file__).resolve().parents[2] / "data" / "casp16"))
+from casp_round import ROOT
 OUT = ROOT / "pdb"
 CDN = "https://files.rcsb.org/download/{entry}.cif.gz"
 MODELSERVER = "https://models.rcsb.org/v1/{entry}/atoms?label_asym_id={asym}&encoding=cif"

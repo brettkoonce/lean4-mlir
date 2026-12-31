@@ -16,7 +16,7 @@ import argparse, csv, glob, json, os, sys, time
 from pathlib import Path
 import numpy as np
 
-ROOT = Path(os.environ.get("CASP16_DIR", Path(__file__).resolve().parents[2] / "data" / "casp16"))
+from casp_round import ROOT
 NBINS, LO, HI = 64, 2.0, 22.0
 EDGES = np.linspace(LO, HI, NBINS + 1)
 FAR, UNOBS = 64, 65

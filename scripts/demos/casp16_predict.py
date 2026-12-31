@@ -16,7 +16,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "datasets"))
 from casp16_labels import EDGES, NBINS, FAR, UNOBS
 from casp16_targets import top_l5_precision
 
-ROOT = Path(os.environ.get("CASP16_DIR", Path(__file__).resolve().parents[2] / "data" / "casp16"))
+from casp_round import ROOT
 NC = NBINS + 2
 CENTRES = np.concatenate([(EDGES[:-1] + EDGES[1:]) / 2, [EDGES[-1] + 1.0, 0.0]])  # far bin: 23 Å
 CONTACT_MAX = int(np.searchsorted(EDGES, 8.0, side="right") - 2)                    # 19

@@ -23,7 +23,7 @@ from casp16_labels import EDGES, FAR, UNOBS
 from casp16_targets import top_l5_precision
 from casp16_score import score
 
-ROOT = Path(os.environ.get("CASP16_DIR", Path(__file__).resolve().parents[2] / "data" / "casp16"))
+from casp_round import ROOT, ROUND
 BLUE, INK, MUTED, PAPER = "#2a78d6", "#1f1e1b", "#6b6963", "#fbfbf8"
 NAMED = {"304": ("AF3-server", "^"), "051": ("MULTICOM", "s"), "145": ("ColabFold", "D")}
 CONTACT_MAX = int(np.searchsorted(EDGES, 8.0, side="right") - 2)
@@ -131,7 +131,7 @@ if __name__ == "__main__":
                 ha="left", va="bottom", fontsize=8, color=INK)
     for nm, mk in NAMED.values():
         ax.scatter([], [], marker=mk, s=42, facecolor=PAPER, edgecolor=INK, lw=1.1, label=nm)
-    ax.scatter([], [], s=14, color=MUTED, alpha=0.6, lw=0, label="one CASP16 group, model 1")
+    ax.scatter([], [], s=14, color=MUTED, alpha=0.6, lw=0, label=f"one CASP{ROUND} group, model 1")
     ax.scatter([], [], s=90, color=BLUE, label=f"{a.label}")
     leg = ax.legend(loc="upper center", fontsize=7.5, frameon=False, ncol=5, bbox_to_anchor=(0.42, -0.16), handletextpad=0.3, columnspacing=0.9)
     leg.set_in_layout(False)  # the row may overhang under (b), where nothing is; kept out of tight_layout so a long "ours" label cannot push (c) off the page
@@ -141,7 +141,7 @@ if __name__ == "__main__":
                   + (" in the named rows" if a.all_units else ""), color=MUTED, fontsize=8.5)
     for s_ in ("top", "right", "left"):
         ax.spines[s_].set_visible(False)
-    ax.set_title("(c) scored against the CASP16 field", loc="left", fontsize=11, color=INK)
+    ax.set_title(f"(c) scored against the CASP{ROUND} field", loc="left", fontsize=11, color=INK)
     for ax in axes:
         ax.tick_params(colors=MUTED, labelsize=8)
         for s in ax.spines.values():

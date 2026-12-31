@@ -22,7 +22,8 @@ import argparse, csv, html, json, os, re, subprocess, sys
 from pathlib import Path
 import numpy as np
 
-ROOT = Path(os.environ.get("CASP16_DIR", Path(__file__).resolve().parents[2] / "data" / "casp16"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "datasets"))
+from casp_round import ROOT, ROUND, VALIDATE, field_rows
 OST_IMAGE = "registry.scicore.unibas.ch/schwede/openstructure:latest"
 USALIGN = ROOT / "tools" / "USalign"
 
@@ -41,7 +42,8 @@ def eu_ranges():
         c = _cells(r)
         if len(c) >= 6 and re.match(r"T\d{4}", c[1]) and ":" in c[3]:
             eu, rng = c[3].split(":")
-            segs = [tuple(map(int, x.split("-"))) for x in rng.replace(" ", "").split(",")]
+            rng = rng.replace(" ", "")   # CASP17 lists a whole-target unit as `T1331-D0: -`
+            segs = [(1, int(c[2]))] if rng in ("", "-") else [tuple(map(int, x.split("-"))) for x in rng.split(",")]
             out[eu.strip()] = dict(target=c[1], segs=segs, len=int(c[4]), difficulty=c[5],
                                    pdb="" if len(c) < 7 or c[6] == "-" else c[6])
     return out
@@ -59,6 +61,8 @@ def group_names():
 
 def official():
     """Official rows keyed by model name, e.g. 'T1235TS304_1-D1'."""
+    if ROUND != 16:
+        return {r["Model"]: r for r in field_rows()}
     rows = {}
     with open(ROOT / "raw" / "CASP16_prot_domains.scores.csv") as f:
         hdr = f.readline().split()
@@ -262,8 +266,8 @@ if __name__ == "__main__":
     sp.add_parser("eus").set_defaults(fn=cmd_eus)
     sp.add_parser("groups").set_defaults(fn=cmd_groups)
     v = sp.add_parser("validate")
-    v.add_argument("--eus", nargs="+", default=["T1235-D1", "T1267s1-D1", "T1226-D1"])
-    v.add_argument("--groups", nargs="+", default=["304", "051", "145"])
+    v.add_argument("--eus", nargs="+", default=VALIDATE[0])
+    v.add_argument("--groups", nargs="+", default=VALIDATE[1])
     v.add_argument("--model", type=int, default=1)
     v.add_argument("--pseudo-cb", action="store_true")
     v.set_defaults(fn=cmd_validate)

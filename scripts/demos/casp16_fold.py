@@ -23,7 +23,7 @@ import numpy as np, torch
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "datasets"))
 from casp16_labels import EDGES, NBINS, FAR, UNOBS, OBINS, PBINS, ORIENT_CUT
 
-ROOT = Path(os.environ.get("CASP16_DIR", Path(__file__).resolve().parents[2] / "data" / "casp16"))
+from casp_round import ROOT, TRAIN_ROOT
 NC = NBINS + 2
 DEV = torch.device("cpu")                                                        # set by --device
 CENTRES = torch.tensor((EDGES[:-1] + EDGES[1:]) / 2, dtype=torch.float32)   # 64 bin centres
@@ -65,13 +65,13 @@ def build_reference(n_chains=3000, seed=0):
     background a prediction is read against (AlphaFold 1's reference state) — without it the
     'far' class, which most pairs share, dominates the potential and inflates the fold."""
     import csv, random
-    reps = list(csv.DictReader(open(ROOT / "train" / "train_full.csv")))
+    reps = list(csv.DictReader(open(TRAIN_ROOT / "train" / "train_full.csv")))
     random.Random(seed).shuffle(reps)
     counts = np.zeros((len(SEP_EDGES), NC - 1), np.float64)
     c_om = np.zeros((len(SEP_EDGES), OBINS), np.float64)      # ω over i < j, φ over both orderings
     c_ph = np.zeros((len(SEP_EDGES), PBINS), np.float64)
     for r in reps[:n_chains]:
-        lab = np.load(ROOT / "labels" / f"{r['id']}.npz")
+        lab = np.load(TRAIN_ROOT / "labels" / f"{r['id']}.npz")
         cls = lab["cls"]
         L = cls.shape[0]
         iu = np.triu_indices(L, 1)
@@ -86,10 +86,10 @@ def build_reference(n_chains=3000, seed=0):
                 np.add.at(c_ph, (sb[ok], f[ok]), 1.0)
     counts += 1.0
     ref = counts / counts.sum(1, keepdims=True)
-    np.save(ROOT / "packed" / "ref_by_sep.npy", ref.astype(np.float32))
+    np.save(TRAIN_ROOT / "packed" / "ref_by_sep.npy", ref.astype(np.float32))
     if c_om.sum() > 0:
         c_om += 1.0; c_ph += 1.0
-        np.savez(ROOT / "packed" / "ref_orient_by_sep.npz", omega=(c_om / c_om.sum(1, keepdims=True)).astype(np.float32),
+        np.savez(TRAIN_ROOT / "packed" / "ref_orient_by_sep.npz", omega=(c_om / c_om.sum(1, keepdims=True)).astype(np.float32),
                  phi=(c_ph / c_ph.sum(1, keepdims=True)).astype(np.float32))
     return ref
 
@@ -303,13 +303,13 @@ if __name__ == "__main__":
     torch.set_num_threads(a.threads)
     print(f"device {set_device(a.device)}")
     d = Path(a.dir); d.mkdir(parents=True, exist_ok=True)
-    ref_path = ROOT / "packed" / "ref_by_sep.npy"
+    ref_path = TRAIN_ROOT / "packed" / "ref_by_sep.npy"
     if a.build_ref or (not a.no_ref and not ref_path.exists()):
         ref = build_reference()
         print(f"reference state from the training labels -> {ref_path}  (P(far) at sep 1, 8, 24, >128: "
               f"{ref[sep_bin(1), FAR]:.2f} {ref[sep_bin(8), FAR]:.2f} {ref[sep_bin(24), FAR]:.2f} {ref[-1, FAR]:.2f})")
     ref = None if a.no_ref else np.load(ref_path)
-    oref_path = ROOT / "packed" / "ref_orient_by_sep.npz"
+    oref_path = TRAIN_ROOT / "packed" / "ref_orient_by_sep.npz"
     if a.orient and not a.no_ref and not oref_path.exists():
         build_reference()
     oref = None if (a.no_ref or not a.orient) else np.load(oref_path)
