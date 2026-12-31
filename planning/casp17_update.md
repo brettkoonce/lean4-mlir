@@ -8,19 +8,24 @@ Goal: a second blind test for the structure demo of Chapter 19, "Other worlds"
 2024-05-01, so they have seen nothing of CASP17. Scoring them on CASP17 gives a second row
 of the same kind as the CASP16 one, with no retraining.
 
-Box: mars (4× RTX 3060 12 GB, 24 threads, 172 GB RAM), driven from atlas over ssh in the
-`atlas-claude` tmux session, checkout `~/atlas-claude/lean4-mlir`.
+Box: **ares** for Phase A, as of 2026-12-31 (4× RTX 4060 Ti 16 GB; checkout
+`~/lean/klawd_max_power/lean4-jax-mlir`, where the CASP16 data, tools and book run already
+are). The jobs that were on ares moved to mars, so mars is no longer the box for this.
+**Rule: one GPU only**, whatever the box has free.
+
+Phase 0 steps 1–4 were run on mars (4× RTX 3060 12 GB, 24 threads, 172 GB RAM), driven from
+atlas over ssh in the `atlas-claude` tmux session, checkout `~/atlas-claude/lean4-mlir`.
 
 ## 0. Status
 
-**Blocked on CASP.** The experimental structures are not posted. Everything in Phase 0 can be
-done now; Phase A waits for them.
+**Blocked on CASP.** The experimental structures and the protein sequence file are not posted
+(rechecked 2026-12-31). Phase 0 is done; Phase A waits for them.
 
 | Step | State |
 |---|---|
 | Phase 0 steps 1–4: data, tools and the CASP16 gate on mars | done 2026-12-28 (§3a) |
-| Phase 0 steps 5–6: parametrize the scripts by round, the CASP17 table reader | can start now |
-| Phase A: score the existing weights on CASP17 | waits for target structures |
+| Phase 0 steps 5–6: parametrize the scripts by round, the CASP17 table reader | done 2026-12-31 (§3b) |
+| Phase A: score the existing weights on CASP17 | waits for target structures; on ares, one GPU |
 | Phase B: move the cutoff and retrain | not planned; decision D2 |
 
 ## 1. What CASP17 has posted (checked 2026-12-22)
@@ -33,7 +38,7 @@ Download area: https://predictioncenter.org/download_area/CASP17/
 | Domain-trimmed structures | `targets/casp16.targets_monomer_trimmed2domains.tgz` | `targets/` is empty |
 | Field scores | `results/tables/CASP16_prot_domains.scores.csv` | `results/monomer.csv`, new layout, dated 2026-11-30 |
 | Field predictions | `predictions/regular/<target>.tar.gz` | posted, 26 `T*` tarballs |
-| Unit and group tables | `domains_summary.cgi`, `docs.cgi?view=groupsbyname` | not checked yet |
+| Unit and group tables | `domains_summary.cgi`, `docs.cgi?view=groupsbyname` | posted, same layout (checked 2026-12-31) |
 
 What `results/monomer.csv` holds (7.9 MB, 17,819 rows, 102 columns):
 
@@ -48,8 +53,22 @@ What `results/monomer.csv` holds (7.9 MB, 17,819 rows, 102 columns):
   0.811. This is a rough figure from the raw table, not the number the book would print (the
   CASP16 row uses model 1 and evaluation units only).
 
-Not known yet: the official evaluation-unit list and difficulty classes, and whether
-Phase-0/1/2 stages exist as they did in CASP16.
+The official unit list (`casp17/domains_summary.cgi`, read 2026-12-31) has 39 rows:
+
+- 22 `T` units over 17 targets: 15 easy, 5 medium, 2 hard (T1420-D1 and T2342-D2), 6,209
+  residues in all. Sixteen are whole targets, listed as `-D0` with no residue range, which
+  CASP16 never did. The longest unit is T1378-D0 at 745; two units are over 512 residues.
+- 17 `H…_n` subunit units (hybrid-target chains). Their scores are in `results/subunits.csv`,
+  not `monomer.csv`. The scripts read `T` rows only; decision D3.
+- All 22 `T` units have field rows in `monomer.csv`, 72–89 groups each at model 1. The field's
+  model-1 median over those units is TM 0.796 / lDDT 0.761.
+- `monomer.csv` also scores rows that are not units (T1372, T2358, T2371, T2409–T2411, the
+  whole T1420 and T2342, and a combined T2342 domain 23). They are ignored.
+- T2342 is 1,455 residues, not the 1,300 its whole-target row covers. The embedding and
+  contact pass run on the full sequence, so 1,455 is the length to plan memory for.
+
+Not known yet: whether Phase-0/1/2 stages exist as they did in CASP16, and the names of the
+sequence file and the trimmed-structure tarball (the scripts assume CASP16's pattern).
 
 ## 2. Where the CASP16 demo lives today
 
@@ -102,14 +121,58 @@ Phase-0/1/2 stages exist as they did in CASP16.
   ESMFold row for CASP17 is produced on ares. `casp16_esmfold.py` also moves the model to the
   card before halving the language model, which does not fit 12 GB at all; halving first does.
 
+## 3b. Phase 0 steps 5–6, as done on atlas 2026-12-31
+
+`CASP_ROUND` (16 by default, or 17) is read in one place, `scripts/datasets/casp_round.py`,
+and every `casp16_*.py` script takes its paths from it:
+
+| Name | CASP16 | CASP17 |
+|---|---|---|
+| `ROOT` | `data/casp16` or `$CASP16_DIR` | `data/casp17` or `$CASP17_DIR` |
+| `TRAIN_ROOT` (fold reference state, val subset) | `data/casp16` | `data/casp16` |
+| `POOL` (packed file prefix, prediction directory suffix) | `targets` | `casp17` |
+| `SEQ_FILE` | `raw/casp16.T1.seq.txt` | `raw/casp17.T1.seq.txt` (name assumed) |
+| `SCORES_FILE` | `raw/CASP16_prot_domains.scores.csv` | `raw/monomer.csv` |
+
+- No Lean change. The trainer already takes `data=` and `pool=`, and writes to
+  `<run prefix>_<pool>/`, so `predict data=data/casp17/packed pool=casp17` reads the book run's
+  weights and writes beside CASP16's `_targets` directory, never into it.
+- The reader (`field_rows`, `field_table`) maps `monomer.csv` onto CASP16's column names:
+  `Model` as `T1378TS261_1-D1` (whole target as `-D0`), `GR#`, `GDT_TS`, `LDDT`, `TMscore`,
+  dropping the `tm_score = -1` rows. `casp16_score.py official` and `casp16_table.py --field`
+  read either round through it.
+- `eu_ranges` reads a `-D0: -` row as residues 1 to the target's length.
+- `casp16_pack.py` under `CASP_ROUND=17` packs the units only; the training pool and the val
+  subset stay CASP16's. The default feature set must be packed too, not only `esm3b`: the
+  labels, index and order files come from the default pass.
+- `download_casp16.sh` takes `CASP_ROUND=17`, fetches what is posted, lists what is not and
+  exits 1. Featured targets for the scorer check: T1378, T1420, T2342 (`CASP17_TARGETS`).
+- `casp16_score.py validate` defaults for CASP17: units T1378-D1, T1420-D1, T2342-D2 and
+  groups 261, 597, 840 (top, second and median by TM on those three).
+
+Checked:
+
+- On ares against the real CASP16 data, old code beside new, read-only: `eu_ranges` equals
+  `eu_list.csv` (85 rows), `official()` is equal over all rows, the sequence file is the same,
+  and `field_percentiles` is equal on both fold files of the book run (78 units each).
+- On atlas against the downloaded CASP17 tables: the unit list, group table (244 groups) and
+  score reader give the figures in §1, and the download script fetched everything posted.
+- Not run: the full CASP16 predict → fold → score pass after the change. The book run's window
+  sums are no longer on ares, so the pass needs a card. It is step 0 of Phase A.
+
 ## 4. Phase A — score the existing weights (after structures are posted)
 
-1. `download_casp17.sh`: sequences, domain-trimmed structures, `results/monomer.csv`, unit
+Everything below runs on ares with `CASP_ROUND=17` in the environment, on one GPU.
+
+0. Re-run the CASP16 gate on ares with the round-aware scripts and `CASP_ROUND` unset:
+   0.627 / 0.646 over 78 units. About 20 minutes on one card.
+
+1. `CASP_ROUND=17 scripts/datasets/download_casp16.sh`: sequences, domain-trimmed structures, `results/monomer.csv`, unit
    and group tables, and the prediction tarballs for the featured targets.
 2. Unit list: build the CASP17 equivalent of `eu_list.csv`. Apply the CASP16 rule for what is
    scorable (parent §2). Decide D3 before this step.
 3. Embed the targets with ESM-2 3B; build `targets/<unit>.npz`.
-4. Predict with the book run's weights, assemble crops, fold with the ω/φ restraints, score
+4. Predict with the book run's weights (`data=data/casp17/packed pool=casp17`), assemble crops, fold with the ω/φ restraints, score
    with US-align and OpenStructure at pseudo-Cβ, as in parent §5.
 5. Validate the scorer on CASP17: score a handful of posted field models and compare with
    their `tm_score` and `lddt` in `monomer.csv`. Parent §5 did this on nine models and got
@@ -149,7 +212,7 @@ Book prose stays uncommitted until told otherwise.
 |---|---|---|
 | D1 | Add CASP17 beside CASP16, or replace it? | Add. The CASP16 ablations stay valid and the second round costs no training. |
 | D2 | Retrain with a later cutoff? | No. The older cutoff is still a blind test, and the reruns need the cards. |
-| D3 | Which units count? `T` targets only, or `H` subunits too once they are scored? Antibody rows in or out? | Follow CASP's own monomer unit list when it is published; report antibodies inside the total unless CASP splits them. |
+| D3 | Which units count? `T` targets only, or `H` subunits too once they are scored? Antibody rows in or out? | CASP's list is published (§1): 22 `T` units and 17 `H` subunit units. Recommend the 22 `T` units, which is what CASP16's row is; the `H` units are chains of complexes, scored in a different table. Report antibodies inside the total unless CASP splits them. |
 | D4 | A CASP17 figure, or a table row only? | Table row only, unless the numbers land far from CASP16's. |
 | D5 | Wait for CASP's trimmed-domain tarball, or fetch released structures from the PDB and score whole chains now? | Wait. Whole-chain scores would not be comparable with `monomer.csv`'s domain rows. |
 
@@ -158,19 +221,21 @@ Book prose stays uncommitted until told otherwise.
 - The result may move. CASP17's field median is lower in the raw table (0.81 against 0.89
   for CASP16), which suggests harder targets. The book run could land well under 0.646 TM,
   and the section would need to say why.
-- Long targets. Crop 96 with assembly was tested to 1693 residues on CASP16; T2342 at 1300
-  is inside that, but its six units are the ones to check by eye.
+- Long targets. Crop 96 with assembly was tested to 1693 residues on CASP16; T2342 at 1,455
+  is inside that, but its four units are the ones to check by eye.
+- Small sample. 22 units against CASP16's 84, 20 of them under the fold's 512-residue limit.
+  One hard unit moves the mean by more than it did on CASP16.
 - 12 GB cards (Phase 0 step 4).
-- mars is scheduled for the DeiT-Ti pair on all four cards for about six days. Phase 0 and
-  Phase A want one card for a few hours each. Either run them before DeiT-Ti starts or
-  after it ends; do not share a card with a timed run.
+- Phase A is on ares, one card, a few hours. Do not share a card with a timed run if ares
+  picks up jobs again before the structures are posted.
 - The table layout may change again when CASP finalizes results. The reader in Phase 0
   step 6 is small on purpose.
 
 ## 9. Order of work
 
-1. Phase 0 steps 1–4 on mars (half a day, one card for under an hour).
-2. Phase 0 steps 5–6 on atlas (a day of scripting; no GPU).
-3. Check the download area weekly for `targets/` and the sequence file.
-4. Phase A when they appear (a day).
+1. ~~Phase 0 steps 1–4 on mars~~ (done 2026-12-28).
+2. ~~Phase 0 steps 5–6 on atlas~~ (done 2026-12-31).
+3. Check the download area weekly for `targets/` and the sequence file. Last checked
+   2026-12-31: neither is there.
+4. Phase A on ares when they appear (a day, one GPU).
 5. Book and docs.
