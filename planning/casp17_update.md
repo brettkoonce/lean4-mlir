@@ -157,16 +157,21 @@ Checked:
   and `field_percentiles` is equal on both fold files of the book run (78 units each).
 - On atlas against the downloaded CASP17 tables: the unit list, group table (244 groups) and
   score reader give the figures in §1, and the download script fetched everything posted.
-- Not run: the full CASP16 predict → fold → score pass after the change. The book run's window
-  sums are no longer on ares, so the pass needs a card. It is step 0 of Phase A.
+- The full CASP16 pass with the round-aware scripts, on ares card 0, 2026-12-31 (predict
+  140 s, ω/φ fold 44 min, into a scratch directory): `table.csv` is byte-identical to the book
+  run's and all 84 `pred.npz` are bit-identical, and the fold scores **Cβ-lDDT 0.627 / TM 0.647 over 78 units** against the book run's
+  0.627 / 0.646. Per unit the TM differs by 0.004 on average and by more than 0.01 on 9 units
+  (largest 0.036), which is the size of difference mars showed on 2026-12-28 with the old
+  scripts. The fold's inputs and seed were the same as the book run's, so the fold itself is
+  not bit-reproducible between runs on a card.
 
 ## 4. Phase A — score the existing weights (after structures are posted)
 
 Everything below runs on ares with `CASP_ROUND=17` in the environment, on cards 0, 1 and 3
 (the ESMFold row can run on a second card beside the fold).
 
-0. Re-run the CASP16 gate on ares with the round-aware scripts and `CASP_ROUND` unset:
-   0.627 / 0.646 over 78 units. About 20 minutes on one card.
+0. ~~Re-run the CASP16 gate on ares with the round-aware scripts~~ (done 2026-12-31, §3b:
+   0.627 / 0.647 over 78 units; about 55 minutes on one card).
 
 1. `CASP_ROUND=17 scripts/datasets/download_casp16.sh`: sequences, domain-trimmed structures, `results/monomer.csv`, unit
    and group tables, and the prediction tarballs for the featured targets.
