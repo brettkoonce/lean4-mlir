@@ -41,6 +41,7 @@ MAX_URLS = 50_000        # sitemap protocol hard cap
 WARN_URLS = 45_000       # leave headroom before the cap bites
 
 INDEXABLE = {".html"}
+REDIRECT_MARK = "<!-- graph-only-redirect -->"   # graph_only_site.py's
 
 
 def priority_for(rel: str) -> tuple[str, str]:
@@ -64,6 +65,9 @@ def collect(root: Path) -> list[str]:
         if parts[0] in SKIP_DIRS:
             continue
         if p.name in SKIP_FILES or p.name.startswith("google"):
+            continue
+        # blueprint/: the redirects graph_only_site.py leaves at the unpublished pages' addresses
+        if parts[0] == "blueprint" and REDIRECT_MARK in p.read_text(encoding="utf-8", errors="replace")[:400]:
             continue
         # docs/: keep only our own namespaces (see module docstring)
         if parts[0] == "docs":

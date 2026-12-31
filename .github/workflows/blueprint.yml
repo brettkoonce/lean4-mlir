@@ -43,6 +43,7 @@ on:
       - 'tests/DocstringCheckRefs.lean'
       - 'scripts/gates/docstring_ref_baseline.txt'
       - 'scripts/book/gen_sitemap.py'
+      - 'scripts/book/graph_only_site.py'
       - 'scripts/book/externalize_docs.py'
       - 'scripts/book/inject_umami.sh'
   workflow_dispatch:
@@ -527,9 +528,10 @@ jobs:
           # GitHub Pages process it with Jekyll.
           # No `|| true`: a site without its homepage must fail the job, not ship.
           cp -r home_page/* public/
-          # Blueprint web
-          mkdir -p public/blueprint
-          cp -r blueprint/web/* public/blueprint/ 2>/dev/null || true
+          # Blueprint web: the site serves the dependency graph only (the statements and their
+          # Lean links), with a redirect at every other page's address. The book's text is not
+          # published; the run artifact below is the same slice, and the PDF goes to the bucket.
+          python3 scripts/book/graph_only_site.py blueprint/web public/blueprint
           # doc-gen4 Lean API docs, so blueprint's \dochome links resolve.
           # Output from `lake ... build LeanMlir:docs` lands at
           # .lake/build/doc/ with declarations under /find/, /Proofs/, etc.
@@ -590,7 +592,7 @@ jobs:
               | xargs -r sed -i "s|declaration-data\.bmp|declaration-data.bmp?v=$v|g"
             echo "declaration index versioned as ?v=$v in $(grep -rl --include='*.html' --include='*.js' "declaration-data.bmp?v=$v" public/docs | wc -l) files"
           fi
-          # The PDF is not published: the site carries the web blueprint and the API docs only
+          # The PDF is not published: the site carries the dependency graph and the API docs only
           # (the typeset book is the publisher's). The build above stays as the LaTeX gate, and
           # the PDF comes down with the run's downloadable artifact below.
           # Ship latex diagnostic artifacts so we can curl them from the
