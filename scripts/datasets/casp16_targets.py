@@ -92,6 +92,10 @@ if __name__ == "__main__":
                          "did; casp16_pack.py --pair-only --sets targets reuses the npz's esm_contacts instead")
     ap.add_argument("--orient", action="store_true",
                     help="add the ω, θ, φ planes (casp16_labels.orient_labels) to every existing <out>/<EU>.npz and stop")
+    ap.add_argument("--no-structure", action="store_true",
+                    help="an EU with no raw/dom/<EU>.pdb is written with every residue unobserved instead of skipped, so "
+                         "a round can be embedded, packed and predicted before its structures are posted; rerun without "
+                         "the flag once they are, since the labels and the contact head's precision need them")
     a = ap.parse_args()
     if a.orient:
         out = ROOT / a.out; n = 0; binned = []
@@ -143,7 +147,8 @@ if __name__ == "__main__":
             t = re.sub(r"v\d+$", "v1", t)  # T1228v2 is T1228v1's sequence in another conformation
         if t not in seqs:
             print(f"{e['eu']:12s} no sequence for {t}"); continue
-        if not (ROOT / "raw" / "dom" / f"{e['eu']}.pdb").exists():
+        dom = ROOT / "raw" / "dom" / f"{e['eu']}.pdb"
+        if not dom.exists() and not a.no_structure:
             print(f"{e['eu']:12s} no domain structure (never scored)"); continue
         if t not in cache:
             cache[t] = embed_batch(model, alphabet, [(t, seqs[t])], contacts=True)[0]
@@ -152,7 +157,7 @@ if __name__ == "__main__":
         resnum = np.array([n for a, b in segs for n in range(a, b + 1)])
         idx = resnum - 1
         seq = "".join(seqs[t][k] for k in idx)
-        pdb = pdb_cb(ROOT / "raw" / "dom" / f"{e['eu']}.pdb")
+        pdb = pdb_cb(dom) if dom.exists() else {}
         cb = np.full((len(idx), 3), np.nan, np.float32); mism = 0
         for k, n in enumerate(resnum):
             if n in pdb:
@@ -163,7 +168,7 @@ if __name__ == "__main__":
                     mism += 1
         cls, obs, _ = labels(cb)
         con = con_full[np.ix_(idx, idx)].astype(np.float32)
-        prec, n_top = top_l5_precision(con, cls, obs)
+        prec, n_top = top_l5_precision(con, cls, obs) if obs.any() else (float("nan"), 0)
         np.savez_compressed(out / f"{e['eu']}.npz", seq=seq, resnum=resnum, emb=emb_full[idx], cls=cls, obs=obs,
                             cb=cb, esm_contacts=con.astype(np.float16))
         rows.append(dict(eu=e["eu"], L=len(idx), obs=float(obs.mean()), mismatch=mism, esm_p=prec, difficulty=e["difficulty"]))
