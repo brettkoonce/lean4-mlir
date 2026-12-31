@@ -18,14 +18,16 @@ atlas over ssh in the `atlas-claude` tmux session, checkout `~/atlas-claude/lean
 
 ## 0. Status
 
-**Blocked on CASP.** The experimental structures and the protein sequence file are not posted
-(rechecked 2026-12-31). Phase 0 is done; Phase A waits for them.
+**Blocked on CASP for the scoring only.** The experimental structures are not posted
+(rechecked 2026-12-31). Everything before the scoring is done (§4a): the 22 units are
+predicted and 20 are folded, from sequences taken off CASP's target pages.
 
 | Step | State |
 |---|---|
 | Phase 0 steps 1–4: data, tools and the CASP16 gate on mars | done 2026-12-28 (§3a) |
 | Phase 0 steps 5–6: parametrize the scripts by round, the CASP17 table reader | done 2026-12-31 (§3b) |
-| Phase A: score the existing weights on CASP17 | waits for target structures; on ares, cards 0, 1, 3 |
+| Phase A steps 1–4 up to the fold | done 2026-12-31 on ares (§4a) |
+| Phase A: labels, scoring, ESMFold and field rows | waits for target structures; on ares, cards 0, 1, 3 |
 | Phase B: move the cutoff and retrain | not planned; decision D2 |
 
 ## 1. What CASP17 has posted (checked 2026-12-22)
@@ -190,6 +192,28 @@ Everything below runs on ares with `CASP_ROUND=17` in the environment, on cards 
 
 Cost: a few GPU-hours on one 3060, most of it the fold and ESMFold. No training.
 
+### 4a. Done before the structures (2026-12-31, ares card 0)
+
+- Sequences: CASP's sequence file is months away by past rounds (CASP15's came in May,
+  CASP16's in March), but each target page carries the sequence
+  (`target.cgi?target=<T>&view=sequence`). The 17 targets' sequences are in
+  `data/casp17/raw/casp17.T1.seq.txt`, in CASP16's format.
+- `casp16_targets.py --no-structure` writes a unit with every residue unobserved when its
+  structure is missing, so embed, pack and predict run. Embeddings are CPU fp32, as CASP16's
+  units were.
+- Whole-target (`-D0`) units take the full sequence for now. CASP's length column disagrees
+  with the sequence on two of them (T1361-D0: 124 against 123 residues; T1431-D0: 171 against
+  173), so the unit's residues are settled when the structure is read.
+- Predict: 22 units, 1,799 windows, 28 s. Fold (ω/φ, `--max-len 512`): 20 units, about
+  15 minutes. Output: `.lake/build/<book run>_casp17/` on ares (22 `pred.npz`, 20 folds).
+- Past rounds posted the trimmed structures within about ten days of the conference; CASP17
+  is past that, so early January is the guess.
+
+When the structures land: download, rerun `casp16_targets.py` twice without the flag (labels
+and the contact heads' precision), `casp16_pack.py`, `casp16_predict.py` is not needed again
+unless a `-D0` unit's residues change, then `casp16_fold_score.py --suffix orient`, the scorer
+check (step 5), ESMFold (step 6) and the field row (step 7). About an hour.
+
 ## 5. Phase B — move the cutoff and retrain (not planned)
 
 Listed so the cost is on record.
@@ -241,7 +265,7 @@ Book prose stays uncommitted until told otherwise.
 
 1. ~~Phase 0 steps 1–4 on mars~~ (done 2026-12-28).
 2. ~~Phase 0 steps 5–6 on atlas~~ (done 2026-12-31).
-3. Check the download area weekly for `targets/` and the sequence file. Last checked
-   2026-12-31: neither is there.
-4. Phase A on ares when they appear (a day; cards 0, 1, 3).
-5. Book and docs.
+3. ~~Phase A up to the fold~~ (done 2026-12-31, §4a).
+4. Check the download area weekly for `targets/`. Last checked 2026-12-31: empty.
+5. The rest of Phase A on ares when it fills (about an hour; cards 0, 1, 3).
+6. Book and docs.
