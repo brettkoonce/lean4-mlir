@@ -4,6 +4,8 @@
 # deploy/vast/onstart.sh, which starts deploy/vast/bench.sh once. No ImageNet in it: the boot run is the
 # device-only half (stack check, peak memory and bare-card step per net); with imagenet2012 under
 # $TFDS_DATA_DIR it goes on to the loader and the fed rows.
+# The tour's trainers are built too: `deploy/tour.sh` fetches MNIST, CIFAR-10 and Imagenette and
+# runs the book's three small tiers on one card, timed.
 #
 #     deploy/vast/build.sh                       # docker build from the repo root; prints the push line
 #
@@ -60,6 +62,13 @@ RUN ulimit -n 65536 && lake exe cache get
 RUN ulimit -n 65536 \
     && for t in ${TRAINERS}; do echo "▸ lake build $t"; lake build "$t" || exit 1; done \
     && bash scripts/regen_jax_generated.sh sync
+
+# ── the tour's thirteen trainers (MNIST, CIFAR-10, Imagenette), so `deploy/tour.sh` starts
+#    training as soon as the three datasets are down. Their own layer, after the ImageNet
+#    trainers': a change to either list rebuilds only what follows it.
+ARG TOUR="mnist-linear-verified mnist-mlp-verified mnist-cnn-verified cifar8w-ablation cifar8w-bn-ablation cifar8wb-bbn-ablation resnet34-verified-adam resnet50-verified-adam mobilenetv2-verified-adam mobilenetv4-verified-adam efficientnet-verified-adam convnext-verified-adam vit-verified-adam"
+RUN ulimit -n 65536 \
+    && for t in ${TOUR}; do echo "▸ lake build $t"; lake build "$t" || exit 1; done
 
 ARG GIT_REV=unknown
 RUN echo "${GIT_REV}" > .image_rev

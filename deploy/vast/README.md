@@ -13,6 +13,18 @@ outside the venv's wheels.
 | `build.sh` | `docker build` with the revision as the tag; pushes nothing |
 | `bench.sh` | the boot run: box facts, JAX on every card, shim smoke, bare-card rows, fed rows if ImageNet is there |
 | `onstart.sh` | the on-start command: `bench.sh` in the background, to `/var/log/lean4-mlir-bench.log` |
+| [`../tour.sh`](../tour.sh) | the book's three small tiers (MNIST, CIFAR-10, Imagenette) on one card, timed and costed; their trainers are built into the image |
+
+## The tour on a rented card
+
+The image also carries the thirteen trainers of the README's tour, so on any single-card CUDA
+instance started from it the book's small tiers are one command:
+
+    cd /opt/lean4-mlir && PRICE=<dollars an hour> deploy/tour.sh
+
+It fetches the three datasets, runs `lake run mnist`, `cifar` and `imagenette`, and prints each
+tier's wall clock, every net's last-epoch accuracy, the total and the cost. `deploy/tour.sh mnist
+cifar` runs only those tiers. Nothing here needs ImageNet, many cores or much host RAM.
 
 ## 1. Build and push (any box with docker and ~70 GB free; no GPU needed)
 
