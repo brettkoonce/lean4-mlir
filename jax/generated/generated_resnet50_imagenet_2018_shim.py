@@ -39,6 +39,52 @@ _U8_ACTIVE = [False]                           # set at trace time when this str
 # ═══════════════════════════════════════════════════════════════════════
 
 import tensorflow as tf
+def _cpu_allowance():
+    import os
+    n = len(os.sched_getaffinity(0)); q = None
+    try:
+        rel = [l.strip().split(':', 2)[2] for l in open('/proc/self/cgroup') if l.startswith('0::')]
+        d = os.path.normpath('/sys/fs/cgroup/' + (rel[0] if rel else ''))
+        while d.startswith('/sys/fs/cgroup'):
+            try:
+                a, b = open(os.path.join(d, 'cpu.max')).read().split()
+                if a != 'max':
+                    q = min(q, int(a) / int(b)) if q else int(a) / int(b)
+            except (OSError, ValueError):
+                pass
+            if d == '/sys/fs/cgroup':
+                break
+            d = os.path.dirname(d)
+    except OSError:
+        pass
+    if q is None:
+        try:
+            a = int(open('/sys/fs/cgroup/cpu/cpu.cfs_quota_us').read())
+            b = int(open('/sys/fs/cgroup/cpu/cpu.cfs_period_us').read())
+            if a > 0:
+                q = a / b
+        except (OSError, ValueError):
+            pass
+    return max(1, min(n, int(q + 0.5))) if q else n
+
+def _data_threads():
+    import os
+    e = os.environ.get('SHIM_THREADS')
+    if e:
+        return max(1, int(e))
+    k = 1
+    try:
+        k = max(1, int(os.environ.get('SHIM_SHARD', '0/1').split('/')[1]))
+    except (IndexError, ValueError):
+        pass
+    return max(1, _cpu_allowance() // k)
+
+_DATA_THREADS = _data_threads()
+if os.environ.get('SHIM_THREADS_REPORT') == '1':
+    import sys as _sys
+    print('data threads: %d (allowance %d)' % (_DATA_THREADS, _cpu_allowance()), file=_sys.stderr)
+tf.config.threading.set_intra_op_parallelism_threads(_DATA_THREADS)
+tf.config.threading.set_inter_op_parallelism_threads(_DATA_THREADS)
 tf.config.set_visible_devices([], 'GPU')  # keep TF off the GPUs
 import tensorflow_datasets as tfds
 
@@ -135,6 +181,10 @@ def build_imagenet_iter(split, batch_size, training, augment, shard=None):
     ds = ds.map(_pp, num_parallel_calls=tf.data.AUTOTUNE)
     ds = ds.batch(batch_size, drop_remainder=training)
     ds = ds.prefetch(tf.data.AUTOTUNE)
+    _o = tf.data.Options()
+    _o.threading.private_threadpool_size = _DATA_THREADS
+    _o.autotune.cpu_budget = _DATA_THREADS
+    ds = ds.with_options(_o)
     return tfds.as_numpy(ds)
 
 def prefetch_to_device(it, sharding, depth=2):

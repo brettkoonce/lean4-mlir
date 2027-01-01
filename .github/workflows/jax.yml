@@ -62,6 +62,7 @@ on:
       - 'scripts/parity/*_timm_parity.py'
       - 'scripts/parity/_*_timm_dump.py'
       - 'scripts/gates/aug_bicubic_pil_check.py'
+      - 'scripts/gates/data_threads_gate.py'
       - 'scripts/gates/crop_sampler_gate.py'
       - 'scripts/gates/color_distort_gate.py'
       - 'scripts/gates/slim_eval_crop_gate.py'
@@ -102,6 +103,7 @@ on:
       - 'scripts/parity/*_timm_parity.py'
       - 'scripts/parity/_*_timm_dump.py'
       - 'scripts/gates/aug_bicubic_pil_check.py'
+      - 'scripts/gates/data_threads_gate.py'
       - 'scripts/gates/crop_sampler_gate.py'
       - 'scripts/gates/color_distort_gate.py'
       - 'scripts/gates/slim_eval_crop_gate.py'
@@ -250,6 +252,12 @@ jobs:
         # and the guard needs exactly those binaries. It first landed as a separate job in
         # proofs.yml, which duplicated this whole cold build for nothing.
         run: scripts/regen_jax_generated.sh check
+
+      - name: Loader thread sizing
+        # Every generated ImageNet loader sizes its tf.data pools from the CPUs it is ALLOWED, not
+        # the ones it can see: a rented container sees the whole host under a cgroup quota. No
+        # TensorFlow and no data; the real-quota tier skips itself where no user scope can start.
+        run: python3 scripts/gates/data_threads_gate.py
 
       - name: Per-net ImageNet shim wiring (handoff §0.9)
         # Every .imagenet net must stream the shim generated from ITS OWN reference recipe. This

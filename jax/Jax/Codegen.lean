@@ -559,6 +559,62 @@ private def epochPermTrainPy (cfg : TrainConfig) : String :=
   "                tf.boolean_mask(tf.gather(perm, p // _K), tf.equal(t % _W, _w)))\n" ++
   "        ds = _read(tf.data.Dataset.range(_e0, 1 << 40).flat_map(_epoch))\n"
 
+/-- How many threads one ImageNet loader process may use. tf.data sizes its pools from the CPUs it
+    can SEE, and a rented container sees every host CPU while a cgroup quota caps what it may use.
+    An unsized loader there spends most scheduler periods throttled, and the step runs at a
+    fraction of its pinned speed (a rented A100 pod on a 256-thread host, 2027-01-01). So the
+    allowance is the smaller of the affinity mask and the tightest cgroup CPU quota (v2 `cpu.max`,
+    walking up from this process's own group; v1 `cpu.cfs_quota_us`), and a producer on
+    `SHIM_SHARD=i/k` takes a k-th of it. `SHIM_THREADS` overrides. On a box with no quota the allowance is the affinity
+    mask, which is what a `taskset` wrapper or a core split already narrows. -/
+private def cpuAllowancePy : String := r#"def _cpu_allowance():
+    import os
+    n = len(os.sched_getaffinity(0)); q = None
+    try:
+        rel = [l.strip().split(':', 2)[2] for l in open('/proc/self/cgroup') if l.startswith('0::')]
+        d = os.path.normpath('/sys/fs/cgroup/' + (rel[0] if rel else ''))
+        while d.startswith('/sys/fs/cgroup'):
+            try:
+                a, b = open(os.path.join(d, 'cpu.max')).read().split()
+                if a != 'max':
+                    q = min(q, int(a) / int(b)) if q else int(a) / int(b)
+            except (OSError, ValueError):
+                pass
+            if d == '/sys/fs/cgroup':
+                break
+            d = os.path.dirname(d)
+    except OSError:
+        pass
+    if q is None:
+        try:
+            a = int(open('/sys/fs/cgroup/cpu/cpu.cfs_quota_us').read())
+            b = int(open('/sys/fs/cgroup/cpu/cpu.cfs_period_us').read())
+            if a > 0:
+                q = a / b
+        except (OSError, ValueError):
+            pass
+    return max(1, min(n, int(q + 0.5))) if q else n
+
+def _data_threads():
+    import os
+    e = os.environ.get('SHIM_THREADS')
+    if e:
+        return max(1, int(e))
+    k = 1
+    try:
+        k = max(1, int(os.environ.get('SHIM_SHARD', '0/1').split('/')[1]))
+    except (IndexError, ValueError):
+        pass
+    return max(1, _cpu_allowance() // k)
+
+_DATA_THREADS = _data_threads()
+if os.environ.get('SHIM_THREADS_REPORT') == '1':
+    import sys as _sys
+    print('data threads: %d (allowance %d)' % (_DATA_THREADS, _cpu_allowance()), file=_sys.stderr)
+tf.config.threading.set_intra_op_parallelism_threads(_DATA_THREADS)
+tf.config.threading.set_inter_op_parallelism_threads(_DATA_THREADS)
+"#
+
 private def emitDataLoading (ds : DatasetKind) (cfg : TrainConfig) (u8Wire : Bool := false) : String :=
   match ds with
   | .brats | .brats224 | .brats224Ctx _ => panic! "JAX backend does not support the brats segmentation dataset (MLIR backend only)"
@@ -645,6 +701,7 @@ private def emitDataLoading (ds : DatasetKind) (cfg : TrainConfig) (u8Wire : Boo
     "#  ImageNet streaming pipeline (tfds + tf.data)\n" ++
     "# ═══════════════════════════════════════════════════════════════════════\n\n" ++
     "import tensorflow as tf\n" ++
+    cpuAllowancePy ++
     "tf.config.set_visible_devices([], 'GPU')  # keep TF off the GPUs\n" ++
     "import tensorflow_datasets as tfds\n\n" ++
     "_IMG_SIZE = " ++ toString (if cfg.imgSize > 0 then cfg.imgSize else 224) ++ "\n" ++
@@ -1132,6 +1189,10 @@ private def emitDataLoading (ds : DatasetKind) (cfg : TrainConfig) (u8Wire : Boo
       "        ds = ds.map(lambda x, y: (tf.gather(x, _perm), tf.gather(y, _perm)))\n"
      else "") ++
     "    ds = ds.prefetch(tf.data.AUTOTUNE)\n" ++
+    "    _o = tf.data.Options()\n" ++
+    "    _o.threading.private_threadpool_size = _DATA_THREADS\n" ++
+    "    _o.autotune.cpu_budget = _DATA_THREADS\n" ++
+    "    ds = ds.with_options(_o)\n" ++
     "    return tfds.as_numpy(ds)\n" ++
     "\n" ++
     "def prefetch_to_device(it, sharding, depth=2):\n" ++
