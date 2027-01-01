@@ -237,7 +237,11 @@ jobs:
         run: |
           set -e
           lock() { sed -n "s/^$1==//p" jax/requirements-cuda-lock.txt; }
+          # numpy at the lockfile's version too: unpinned, pip takes the newest, and TensorFlow
+          # 2.21.0 does not import under numpy 2.6.0 (released 2026-12-28; `np.issubdtype` became a
+          # builtin, which tf_export cannot tag).
           python3 -m pip install --quiet "jax[cpu]==$(lock jax)" "tensorflow==$(lock tensorflow)" \
+              "numpy==$(lock numpy)" \
               "tensorflow-datasets==$(lock tensorflow-datasets)" pillow \
               iree-base-compiler==3.12.0 iree-base-runtime==3.12.0
 
