@@ -91,13 +91,14 @@ if t0 is None:
 if not (1 <= a0 <= len(mask)):
     fail('allowance %d is outside 1..%d, the affinity mask' % (a0, len(mask)))
 expect('no shard: the whole allowance', t0, a0)
-expect('SHIM_SHARD=1/4: a quarter of it', run({'SHIM_SHARD': '1/4'})[0], max(1, a0 // 4))
-expect('SHIM_SHARD=0/%d: never below one' % (4 * a0), run({'SHIM_SHARD': '0/%d' % (4 * a0)})[0], 1)
+expect('SHIM_SHARD=1/4: a quarter of it', run({'SHIM_SHARD': '1/4'})[0], max(2, a0 // 4))
+expect('SHIM_SHARD=0/%d: never below two' % (4 * a0), run({'SHIM_SHARD': '0/%d' % (4 * a0)})[0], 2)
+expect('SHIM_THREADS=1 is raised to two', run({'SHIM_THREADS': '1'})[0], 2)
 expect('SHIM_THREADS=5 wins over the shard', run({'SHIM_THREADS': '5', 'SHIM_SHARD': '0/4'})[0], 5)
 if len(mask) >= 2:
     two = set(mask[:2])
     expect('mask narrowed to 2 CPUs', run(cpus=two)[0], min(2, a0))
-    expect('mask narrowed to 2 CPUs, SHIM_SHARD=0/2', run({'SHIM_SHARD': '0/2'}, cpus=two)[0], 1)
+    expect('mask narrowed to 2 CPUs, SHIM_SHARD=0/2', run({'SHIM_SHARD': '0/2'}, cpus=two)[0], 2)
 
 # ── 3. under a real quota ────────────────────────────────────────────────────────────────────────
 scope = ['systemd-run', '--user', '--scope', '-q', '-p']
@@ -107,7 +108,7 @@ if not ok:
     print('· quota check SKIPPED: no user scope here, or fewer than 4 CPUs allowed')
 else:
     expect('CPUQuota=300%: the quota', run(wrap=scope + ['CPUQuota=300%'])[0], 3)
-    expect('CPUQuota=300%, SHIM_SHARD=0/2', run({'SHIM_SHARD': '0/2'}, wrap=scope + ['CPUQuota=300%'])[0], 1)
+    expect('CPUQuota=300%, SHIM_SHARD=0/2', run({'SHIM_SHARD': '0/2'}, wrap=scope + ['CPUQuota=300%'])[0], 2)
     expect('CPUQuota=250% rounds to nearest', run(wrap=scope + ['CPUQuota=250%'])[0], 3 if a0 >= 3 else a0)
     if len(mask) >= 2:
         expect('CPUQuota=300% inside a 2-CPU mask: the mask',

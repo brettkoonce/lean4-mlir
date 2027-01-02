@@ -70,15 +70,17 @@ def _cpu_allowance():
 
 def _data_threads():
     import os
+    # Never below two: a tf.data pipeline given a one-thread pool stops for good a few hundred
+    # batches in (an interleave and a map each waiting on the pool's only thread).
     e = os.environ.get('SHIM_THREADS')
     if e:
-        return max(1, int(e))
+        return max(2, int(e))
     k = 1
     try:
         k = max(1, int(os.environ.get('SHIM_SHARD', '0/1').split('/')[1]))
     except (IndexError, ValueError):
         pass
-    return max(1, _cpu_allowance() // k)
+    return max(2, _cpu_allowance() // k)
 
 _DATA_THREADS = _data_threads()
 if os.environ.get('SHIM_THREADS_REPORT') == '1':
