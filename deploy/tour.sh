@@ -40,9 +40,21 @@ card() {
     nvidia-smi -i "$g" --query-gpu=name,memory.total,driver_version --format=csv,noheader 2>/dev/null
   elif command -v rocm-smi >/dev/null; then
     rocm-smi -d "$g" --showproductname 2>/dev/null | sed -n 's/.*Card [Ss]eries:[[:space:]]*//p' | head -1
+  elif command -v amd-smi >/dev/null; then          # ROCm from wheels has amd-smi and no rocm-smi
+    amd-smi static -g "$g" --asic 2>/dev/null | sed -n 's/.*MARKET_NAME:[[:space:]]*//p' | head -1
   elif [ "$(uname -s)" = Darwin ]; then
     sysctl -n machdep.cpu.brand_string
   fi
+}
+# A rented container can be capped on threads by its host. The ViT trainer holds about a thousand,
+# so under a cap near that it can abort in pthread_create; say so before it happens.
+pidcap() {
+  local f c
+  for f in /sys/fs/cgroup/pids.max /sys/fs/cgroup/pids/pids.max; do
+    [ -r "$f" ] && { c=$(cat "$f"); break; }
+  done
+  case "${c:-max}" in max|'') return ;; esac
+  if [ "$c" -lt 2048 ]; then echo "⚠ threads  this container is capped at $c threads; the ViT trainer holds about 1,000 and may abort"; fi
 }
 hms() { printf '%dh %02dm %02ds' $(($1 / 3600)) $(($1 % 3600 / 60)) $(($1 % 60)); }
 
@@ -64,6 +76,7 @@ failed=(); total=0
   echo "tour      $(date -u '+%F %T UTC')  $(cat .image_rev 2>/dev/null || git rev-parse --short HEAD 2>/dev/null)"
   echo "card      $(card)"
   echo "cpu       $(nproc 2>/dev/null || sysctl -n hw.ncpu) threads"
+  pidcap
   echo "datasets  $(hms $tdl)"
 } > "$sum"
 

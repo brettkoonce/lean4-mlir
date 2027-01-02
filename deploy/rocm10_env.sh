@@ -15,17 +15,23 @@ else
   export PLATFORM_BACKEND=rocm
   export PATH=$_r10/bin:$PATH                       # rocminfo, amd-smi from the wheels
 
-  # MIOpen on gfx1100 under 10.1 — required, not tuning (deploy/ROCM_7900XTX.md §1, §3):
+  # MIOpen under 10.1 — required, not tuning (deploy/ROCM_7900XTX.md §1, §3):
   export MIOPEN_DEBUG_CONV_GEMM=0                   # im2col GEMM solvers: ViT's patch-embed wgrad
                                                     #   hits MIOpenIm2d2Col, which fails under HIPRTC
-  export MIOPEN_DEBUG_GROUP_CONV_IMPLICIT_GEMM_HIP_FWD_XDLOPS=0   # grouped implicit-GEMM fwd:
-  export MIOPEN_DEBUG_GROUP_CONV_IMPLICIT_GEMM_HIP_WRW_XDLOPS=0   #   bf16 garbage on gfx1100,
-  export MIOPEN_DEBUG_CONV_IMPLICIT_GEMM_HIP_GROUP_BWD_XDLOPS=0   #   which has no XDLOPS
+  # The card family rocm10_setup.sh installed for. The three switches below are for gfx1100 alone:
+  # it has no XDLOPS, and the grouped implicit-GEMM solvers return bf16 garbage there. A card that
+  # has XDLOPS (an Instinct) keeps those solvers.
+  _dev=$(cat "$_r10/rocm-device" 2>/dev/null || echo gfx1100)
+  if [ "$_dev" = gfx1100 ]; then
+    export MIOPEN_DEBUG_GROUP_CONV_IMPLICIT_GEMM_HIP_FWD_XDLOPS=0
+    export MIOPEN_DEBUG_GROUP_CONV_IMPLICIT_GEMM_HIP_WRW_XDLOPS=0
+    export MIOPEN_DEBUG_CONV_IMPLICIT_GEMM_HIP_GROUP_BWD_XDLOPS=0
+  fi
 
   # Keep 10.1's tuned-kernel database apart from 7.2.4's (MIOpen 3.6 vs 3.5).
   export MIOPEN_USER_DB_PATH=${MIOPEN_USER_DB_PATH:-$HOME/.cache/miopen-rocm10.1}
   export MIOPEN_CUSTOM_CACHE_DIR=${MIOPEN_CUSTOM_CACHE_DIR:-$MIOPEN_USER_DB_PATH}
   mkdir -p "$MIOPEN_USER_DB_PATH"
-  echo "ROCm 10.1: $PJRT_PLUGIN (MIOpen switches on, db $MIOPEN_USER_DB_PATH)"
+  echo "ROCm 10.1 for $_dev: $PJRT_PLUGIN (MIOpen switches on, db $MIOPEN_USER_DB_PATH)"
 fi
-unset _r10
+unset _r10 _dev

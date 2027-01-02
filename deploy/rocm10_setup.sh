@@ -2,6 +2,7 @@
 # ROCm 10.1 for the 7900 XTX (gfx1100) as pip wheels, in .venv-rocm10 — no root, no apt, no /opt/rocm.
 #
 #   bash deploy/rocm10_setup.sh          # from the repo root; makes .venv-rocm10, checks the card
+#   ROCM_DEVICE=gfx942 bash deploy/rocm10_setup.sh    # another card family: an Instinct MI300X here
 #   . deploy/rocm10_env.sh               # then, in each shell that trains
 #   lake run train mnv4 0 rocm
 #
@@ -17,7 +18,10 @@
 set -euo pipefail
 
 VENV=.venv-rocm10
-ROCM_PIN="rocm[libraries,device-gfx1100]==10.1.0"
+# The device package carries the kernels compiled for one card family. gfx1100 is the only one
+# measured here; any other is AMD's wheel for that family, untested by this repo until a run says so.
+ROCM_DEVICE=${ROCM_DEVICE:-gfx1100}
+ROCM_PIN="rocm[libraries,device-$ROCM_DEVICE]==10.1.0"
 PLUGIN_PIN="jax-rocm10-pjrt==0.11.1+rocm10.1.0"
 INDEX=https://stable.repo.amd.com/rocm/whl-next/
 
@@ -47,6 +51,7 @@ say "$VENV: $ROCM_PIN + $PLUGIN_PIN"
 PLUGIN=$(ls $VENV/lib/python3*/site-packages/jax_plugins/xla_rocm10/xla_rocm_plugin.so 2>/dev/null | head -1)
 [ -n "$PLUGIN" ] || { echo "plugin .so not found under $VENV"; exit 1; }
 echo "  plugin: $PLUGIN"
+echo "$ROCM_DEVICE" > $VENV/rocm-device          # rocm10_env.sh picks the MIOpen switches by it
 
 say "the card, as the wheels' runtime sees it"
 $VENV/bin/rocminfo 2>/dev/null | grep -m1 -E 'Name:[[:space:]]+gfx' || echo "  rocminfo sees no gfx agent (device access above)"
